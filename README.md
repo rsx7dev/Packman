@@ -122,15 +122,18 @@ Each area links to the part of the [manual](docs/MANUAL.md) that explains it.
 
 ## Get started
 
-### Use a CI build
+### Download a release
 
-Successful [Windows CI runs](https://github.com/rsx7dev/Packman/actions/workflows/build.yml)
-provide a **Packman-community-windows** artifact. Extract the entire archive and launch
-`Packman.exe` after installing the runtimes listed under [Requirements](#requirements). CI artifacts
-are development builds, not a separately signed installer or stable release. Tagged versions are
-published as GitHub Releases; see [Releases](CONTRIBUTING.md#releases). On first launch Packman asks
-only for the folder to write packages to; the PSADT template is included, and `IntuneWinAppUtil.exe`
-is downloaded from Microsoft on your first publish.
+Download `Packman-<version>-win-x64.zip` from the
+[latest release](https://github.com/rsx7dev/Packman/releases/latest), extract the entire archive and
+launch `Packman.exe` after installing the runtimes listed under [Requirements](#requirements).
+`Packman.exe` and `Packman.dll` are Authenticode-signed, and the `.sha256` file beside the zip holds
+its checksum. On first launch Packman asks only for the folder to write packages to; the PSADT
+template is included, and `IntuneWinAppUtil.exe` is downloaded from Microsoft on your first publish.
+
+Successful [Windows CI runs](https://github.com/rsx7dev/Packman/actions/workflows/build.yml) also
+provide a **Packman-community-windows** artifact. Those are unsigned development builds, not
+releases.
 
 ### Build and run from source
 
@@ -175,7 +178,6 @@ and publish.
 - [SECURITY.md](SECURITY.md) — how to report a vulnerability privately.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — what is expected of everyone taking part.
 - [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) — licenses of bundled components.
-- [docs/UI-DESIGN.md](docs/UI-DESIGN.md) — the desktop UI's structure and validation.
 
 ---
 
