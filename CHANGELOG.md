@@ -7,6 +7,10 @@ All notable changes to Packman are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
+The first public release.
+
 ### Accessibility
 
 - Status text marked as a live region is now announced by screen readers: generation and publish
@@ -228,7 +232,3 @@ All notable changes to Packman are recorded here. The format follows
 - Tag-triggered release job: builds with the tag's version, signs `Packman.exe` and `Packman.dll`,
   and publishes a zip and its SHA256 as a GitHub Release.
 - HOWTO instructions for checking the signature and hash of an `IntuneWinAppUtil.exe` of your own.
-
-## [1.1.0]
-
-Baseline for this changelog: the version in `Packman.csproj` before these entries. It was not tagged.
