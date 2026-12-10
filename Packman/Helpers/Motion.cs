@@ -10,7 +10,9 @@ namespace Packman.Helpers;
 /// </summary>
 public static class Motion
 {
-    public static bool Enabled => SystemParameters.ClientAreaAnimation;
+    // Remote Desktop clears the animation flag to save bandwidth, not because the user asked
+    // for less motion, so a remote session keeps the motion.
+    public static bool Enabled => SystemParameters.ClientAreaAnimation || SystemParameters.IsRemoteSession;
 
     /// <summary>Fades an element in while it rises a few pixels into place.</summary>
     public static void Enter(UIElement element, double rise = 8, int ms = 220)

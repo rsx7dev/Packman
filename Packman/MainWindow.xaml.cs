@@ -273,8 +273,7 @@ public partial class MainWindow : FluentWindow
         var left = item.TranslatePoint(new Point(0, 0), MenuBarItems).X;
         var right = left + item.ActualWidth;
 
-        // Windows' "Animation effects" setting off means no motion.
-        if (!animate || !SystemParameters.ClientAreaAnimation)
+        if (!animate || !Packman.Helpers.Motion.Enabled)
         {
             BeginAnimation(PillLeftProperty, null);
             BeginAnimation(PillRightProperty, null);
