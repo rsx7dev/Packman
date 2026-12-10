@@ -80,6 +80,10 @@ public sealed class ApplicationsViewModel : ObservableObject
             OnPropertyChanged(nameof(ShowEmpty));
             OnPropertyChanged(nameof(ShowConnectPrompt));
             OnPropertyChanged(nameof(ShowPager));
+            // Once the page has been opened, a sign-in that finishes later (the silent one at
+            // startup, or one in Settings) loads the list instead of leaving it empty.
+            if (_auth.IsSignedIn && _requested)
+                ErrorReporter.FireAndForget(() => LoadAsync());
         };
     }
 
@@ -206,8 +210,12 @@ public sealed class ApplicationsViewModel : ObservableObject
 
     public bool ShowEmpty => !IsLoading && _auth.IsSignedIn && _all.Count == 0;
 
+    // The page has asked for the list at least once.
+    private bool _requested;
+
     public async Task LoadAsync(bool force = false)
     {
+        _requested = true;
         if (IsLoading) return;
 
         if (!_auth.IsSignedIn)

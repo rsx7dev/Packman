@@ -46,6 +46,45 @@ public static class DetectionRuleFactory
         };
     }
 
+    /// <summary>A registry value compared as a version, text or number (<see cref="RegistryComparison.GraphType"/>).</summary>
+    public static DetectionRule RegistryValueCompare(string hive, string keyPath, string valueName,
+        string graphType, string graphOperator, string value, bool is32BitApp = false)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(hive);
+        ArgumentException.ThrowIfNullOrWhiteSpace(keyPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(valueName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(graphType);
+
+        return new()
+        {
+            Type = DetectionRuleType.Registry,
+            Path = RegistryHiveNames.Combine(hive, keyPath),
+            FileOrFolderName = valueName.Trim(),
+            DetectionType = graphType,
+            Operator = string.IsNullOrWhiteSpace(graphOperator) ? "equal" : graphOperator,
+            DetectionValue = value.Trim(),
+            Check32BitOn64System = is32BitApp,
+        };
+    }
+
+    /// <summary>
+    /// A PowerShell detection script. Graph takes the file's bytes base64-encoded; the script
+    /// detects the app when it exits 0 and writes something to standard output.
+    /// </summary>
+    public static DetectionRule Script(byte[] scriptFile, bool runAs32Bit = false, bool enforceSignatureCheck = false)
+    {
+        ArgumentNullException.ThrowIfNull(scriptFile);
+        if (scriptFile.Length == 0) throw new ArgumentException("The detection script is empty.", nameof(scriptFile));
+
+        return new()
+        {
+            Type = DetectionRuleType.Script,
+            ScriptContent = Convert.ToBase64String(scriptFile),
+            RunAs32Bit = runAs32Bit,
+            EnforceSignatureCheck = enforceSignatureCheck,
+        };
+    }
+
     public static DetectionRule Msi(string productCode)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(productCode);

@@ -34,6 +34,9 @@ public partial class IntuneUploadService
     public bool? RollbackSucceeded { get; private set; }
     private readonly List<string> _followUpWarnings = [];
 
+    /// <summary>Notifications and timing applied to every assignment of the current upload.</summary>
+    private AssignmentOptions _assignmentOptions = new();
+
     /// <summary>Why packman.id could not be written after a successful upload; null when it was.</summary>
     public string? LinkWarning { get; private set; }
 
@@ -70,10 +73,14 @@ public partial class IntuneUploadService
         IEnumerable<AssignedGroup>? pickedGroups = null,
         string? restartBehavior = null,
         int? maxRunTimeMinutes = null,
+        PublishMetadata? metadata = null,
+        AssignmentOptions? assignmentOptions = null,
         CancellationToken ct = default)
     {
         using var log = new UploadLogger(appInfo.Name);
         LocalBuild? build = null;
+        _assignmentOptions = assignmentOptions ?? new AssignmentOptions();
+        metadata ??= new PublishMetadata();
         string? createdAppId = null;
         string? committedAppId = null;
         RollbackSucceeded = null;
@@ -94,6 +101,12 @@ public partial class IntuneUploadService
             log.LogMetadata("Restart Behavior", RestartBehavior(restartBehavior));
             log.LogMetadata("Max Run Time", $"{maxRunTimeMinutes ?? AppSettings.IntuneDefaultsConfig.DefaultMaxRunTimeMinutes} min");
             log.LogMetadata("Detection Rules", $"{detectionRules.Count} rule(s)");
+            if (metadata.CategoryIds.Count > 0) log.LogMetadata("Categories", $"{metadata.CategoryIds.Count}");
+            if (!_assignmentOptions.IsDefault)
+                log.LogMetadata("Assignment Options", $"notifications {_assignmentOptions.Notifications}, " +
+                    $"available {_assignmentOptions.AvailableFrom?.ToString("yyyy-MM-dd HH:mm") ?? "now"}, " +
+                    $"deadline {_assignmentOptions.Deadline?.ToString("yyyy-MM-dd HH:mm") ?? "none"}" +
+                    (_assignmentOptions.UseDeviceLocalTime ? " (device time)" : " (UTC)"));
             log.Info($"Upload log file: {log.LogFilePath}");
 
             log.Section("UPLOAD PROCESS");
@@ -108,9 +121,10 @@ public partial class IntuneUploadService
             ct.ThrowIfCancellationRequested();
 
             Report(progress, log, 35, "Registering application in Intune...");
-            var appId = await CreateWin32LobAppAsync(appInfo, installCommand, uninstallCommand, description, detectionRules,
+            var appId = await CreateWin32LobAppAsync(appInfo, installCommand, uninstallCommand,
+                string.IsNullOrWhiteSpace(metadata.Description) ? description : metadata.Description, detectionRules,
                 installContext, intuneWin, iconPath, requirements, returnCodes, privacyUrl, informationUrl,
-                restartBehavior, maxRunTimeMinutes, ct);
+                restartBehavior, maxRunTimeMinutes, metadata, ct);
             createdAppId = appId;
             log.Success($"Application registered with ID: {appId}");
 
@@ -131,13 +145,16 @@ public partial class IntuneUploadService
             {
                 // Intune only accepts relationships and assignments on a published app, so the
                 // rest of the run cannot happen. Say exactly what is still to do.
-                var message = NotPublishedInTime(PublishWait, SkippedFollowUp(appInfo, supersedence, groupAssignment, picked));
+                var message = NotPublishedInTime(PublishWait, SkippedFollowUp(appInfo, supersedence, groupAssignment, picked, metadata.CategoryIds.Count));
                 log.Warning(message);
                 throw new IntuneFollowUpException(appId, message);
             }
 
             if (supersedence is { Count: > 0 })
                 await WriteSupersedenceAsync(appId, supersedence, log, ct);
+
+            if (metadata.CategoryIds.Count > 0)
+                await AddCategoriesAsync(appId, metadata.CategoryIds, log, ct);
 
             if (picked.Count > 0 || (groupAssignment?.HasAnyAssignment() ?? false))
             {
@@ -184,11 +201,13 @@ public partial class IntuneUploadService
 
     /// <summary>What a publish still had to do after the wait, one entry per thing the packager would have to do by hand.</summary>
     internal static List<string> SkippedFollowUp(ApplicationInfo appInfo, IReadOnlyList<SupersedenceLink>? supersedence,
-        AppSettings.GroupAssignmentConfig? groupAssignment, IReadOnlyList<AssignedGroup> picked)
+        AppSettings.GroupAssignmentConfig? groupAssignment, IReadOnlyList<AssignedGroup> picked, int categoryCount = 0)
     {
         var skipped = new List<string>();
         if (supersedence is { Count: > 0 })
             skipped.Add(supersedence.Count == 1 ? "supersedence of 1 app" : $"supersedence of {supersedence.Count} apps");
+        if (categoryCount > 0)
+            skipped.Add(categoryCount == 1 ? "1 category" : $"{categoryCount} categories");
 
         var groups = picked.Select(g => string.IsNullOrWhiteSpace(g.GroupName) ? g.GroupId : g.GroupName).ToList();
         if (groupAssignment != null)
@@ -391,6 +410,31 @@ public partial class IntuneUploadService
         {
             RollbackSucceeded = false;
             log.Warning($"Could not remove the incomplete app {appId}: {ex.Message}");
+        }
+    }
+
+    /// <summary>Files the app under tenant categories. A category Intune refuses is a follow-up warning, never a rollback.</summary>
+    private async Task AddCategoriesAsync(string appId, IReadOnlyList<string> categoryIds, UploadLogger log, CancellationToken ct)
+    {
+        foreach (var id in categoryIds.Where(i => !string.IsNullOrWhiteSpace(i)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var payload = new Dictionary<string, string>
+            {
+                ["@odata.id"] = $"{GraphClient.MobileAppCategories}/{Uri.EscapeDataString(id)}",
+            };
+            try
+            {
+                var response = await _graph.PostAsync($"{GraphClient.MobileApps}/{appId}/categories/$ref", payload, "Add category", ct, throwOnError: false);
+                if (response.IsSuccess)
+                    log.Success($"Added category {id}");
+                else
+                    RecordFollowUpWarning($"Intune did not add category {id} (HTTP {response.StatusCode}): {GraphException.ExtractMessage(response.Body)}", log);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                RecordFollowUpWarning($"Could not add category {id}: {ex.Message}", log);
+            }
         }
     }
 

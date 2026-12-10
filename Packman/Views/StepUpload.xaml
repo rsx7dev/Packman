@@ -67,6 +67,63 @@
 
             <Border Style="{StaticResource SectionRule}"/>
 
+            <!-- ═══ App information ═══ -->
+            <controls:SectionHeader Title="App information" Caption="What users and admins see about the app in Intune and Company Portal. All optional."/>
+
+            <TextBlock Text="Description" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
+            <TextBox AutomationProperties.Name="Description" Style="{StaticResource TextField}"
+                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="140" VerticalContentAlignment="Top"
+                     VerticalScrollBarVisibility="Auto"
+                     local:PlaceholderText.Text="Blank uses the name in Intune"
+                     Text="{Binding Upload.Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+
+            <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Owner" Style="{StaticResource FieldLabel}"/>
+                    <TextBox AutomationProperties.Name="Owner" Style="{StaticResource TextField}"
+                             Text="{Binding Upload.Owner, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Developer" Style="{StaticResource FieldLabel}"/>
+                    <TextBox AutomationProperties.Name="Developer" Style="{StaticResource TextField}"
+                             Text="{Binding Upload.Developer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Text="Notes" Style="{StaticResource FieldLabel}" Margin="0,14,0,6"/>
+            <TextBox AutomationProperties.Name="Notes" Style="{StaticResource TextField}"
+                     local:PlaceholderText.Text="Only admins see these"
+                     Text="{Binding Upload.Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+
+            <TextBlock Text="Categories" Style="{StaticResource FieldLabel}" Margin="0,14,0,6"/>
+            <ItemsControl ItemsSource="{Binding Upload.Categories}" Focusable="False"
+                          Visibility="{Binding Upload.HasCategories, Converter={StaticResource BoolToVis}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                  AutomationProperties.Name="{Binding Name}" Margin="0,0,18,6" FontSize="12.5"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Style="{StaticResource SubText}" FontSize="12" TextWrapping="Wrap"
+                       Text="{Binding Upload.CategoriesHint}"
+                       Visibility="{Binding Upload.CategoriesHint, Converter={StaticResource NonEmptyToVis}}"/>
+            <TextBlock Style="{StaticResource SubText}" FontSize="12" TextWrapping="Wrap"
+                       Text="Sign in to choose from the tenant's categories."
+                       Visibility="{Binding Upload.IsNotSignedIn, Converter={StaticResource BoolToVis}}"/>
+
+            <Border Style="{StaticResource SectionRule}"/>
+
             <!-- ═══ Detection rule ═══ -->
             <controls:SectionHeader Title="Detection rule" Caption="How Intune detects that the application is installed."/>
 
@@ -126,12 +183,63 @@
                              Text="{Binding Upload.RegistryKeyPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="4">
-                    <TextBlock Text="Value name (optional)" Style="{StaticResource FieldLabel}"/>
-                    <TextBox AutomationProperties.Name="Value name (optional)" Style="{StaticResource MonoField}"
-                             local:PlaceholderText.Text="blank checks the key itself"
+                    <TextBlock Text="{Binding Upload.RegistryValueLabel}" Style="{StaticResource FieldLabel}"/>
+                    <TextBox AutomationProperties.Name="{Binding Upload.RegistryValueLabel}" Style="{StaticResource MonoField}"
+                             local:PlaceholderText.Text="DisplayVersion"
                              Text="{Binding Upload.RegistryValueName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
             </Grid>
+
+            <!-- Registry value comparison: the row under hive, key and value name -->
+            <Grid Margin="0,14,0,0" Visibility="{Binding Upload.IsRegistryValueDetection, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="200"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Compare as" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox AutomationProperties.Name="Compare as"
+                              ItemsSource="{Binding Upload.RegistryComparisons}"
+                              SelectedItem="{Binding Upload.SelectedRegistryComparison, Mode=TwoWay}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Operator" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox AutomationProperties.Name="Operator"
+                              ItemsSource="{Binding Upload.RegistryOperators}"
+                              SelectedItem="{Binding Upload.SelectedRegistryOperator, Mode=TwoWay}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="Value" Style="{StaticResource FieldLabel}"/>
+                    <TextBox AutomationProperties.Name="Value to compare" Style="{StaticResource MonoField}"
+                             local:PlaceholderText.Text="1.2.3"
+                             Text="{Binding Upload.RegistryCompareValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- PowerShell script -->
+            <StackPanel Margin="0,14,0,0" Visibility="{Binding Upload.IsScriptDetection, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Detection script" Style="{StaticResource FieldLabel}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox AutomationProperties.Name="Detection script" Style="{StaticResource MonoField}"
+                             local:PlaceholderText.Text="C:\Scripts\Detect-App.ps1"
+                             Text="{Binding Upload.ScriptPath, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
+                    <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Browse" Margin="10,0,0,0"
+                            AutomationProperties.Name="Browse for the detection script" Click="BrowseScript_Click"/>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <CheckBox Content="Run as 32-bit on 64-bit devices" IsChecked="{Binding Upload.ScriptRunAs32Bit, Mode=TwoWay}" FontSize="12.5"/>
+                    <CheckBox Content="Enforce signature check" IsChecked="{Binding Upload.ScriptEnforceSignature, Mode=TwoWay}" FontSize="12.5" Margin="22,0,0,0"/>
+                </StackPanel>
+                <TextBlock Style="{StaticResource SubText}" FontSize="12" TextWrapping="Wrap" Margin="0,7,0,0"
+                           Text="Intune counts the app as installed when the script exits 0 and writes anything to standard output."/>
+            </StackPanel>
 
             <!-- MSI product code -->
             <StackPanel Margin="0,14,0,0" Visibility="{Binding Upload.IsMsiDetection, Converter={StaticResource BoolToVis}}">
@@ -264,6 +372,44 @@
             <controls:SectionHeader Title="Assignments" Caption="The Microsoft Entra groups and intent for this application. Pre-filled from Settings ▸ Groups."/>
             <controls:GroupPickerControl DataContext="{Binding Upload.GroupPicker}" Margin="0,16,0,0"/>
             <TextBlock Text="{Binding Upload.PerPackageGroupsSummary}" Style="{StaticResource SubText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,12,0,0"/>
+
+            <!-- Applied to every assignment this publish makes, as in the admin center's assignment settings. -->
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="End-user notifications" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox AutomationProperties.Name="End-user notifications"
+                              ItemsSource="{Binding Upload.NotificationChoices}"
+                              SelectedItem="{Binding Upload.SelectedNotification, Mode=TwoWay}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Available from" Style="{StaticResource FieldLabel}"/>
+                    <TextBox AutomationProperties.Name="Available from" Style="{StaticResource MonoField}"
+                             local:PlaceholderText.Text="as soon as possible"
+                             Text="{Binding Upload.AvailableFrom, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="Deadline (Required only)" Style="{StaticResource FieldLabel}"/>
+                    <TextBox AutomationProperties.Name="Deadline (Required only)" Style="{StaticResource MonoField}"
+                             local:PlaceholderText.Text="as soon as possible"
+                             Text="{Binding Upload.Deadline, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                </StackPanel>
+            </Grid>
+            <DockPanel Margin="0,8,0,0">
+                <CheckBox DockPanel.Dock="Right" Content="Use the device's local time" FontSize="12.5"
+                          IsChecked="{Binding Upload.UseDeviceLocalTime, Mode=TwoWay}"/>
+                <TextBlock Style="{StaticResource SubText}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Text="Dates as yyyy-MM-dd HH:mm, in UTC unless the device's local time is used. Uninstall assignments take the notifications only."/>
+            </DockPanel>
+            <TextBlock Margin="0,7,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource WarnBrush}"
+                       Text="{Binding Upload.AssignmentOptionsProblem}"
+                       Visibility="{Binding Upload.AssignmentOptionsProblem, Converter={StaticResource NonEmptyToVis}}"/>
 
             <Border Style="{StaticResource SectionRule}"/>
 

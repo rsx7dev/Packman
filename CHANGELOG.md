@@ -7,6 +7,17 @@ All notable changes to Packman are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The publish step's detection rule can now compare a registry value (as a version, text or
+  number, with an operator such as "greater than or equal") or run a PowerShell detection script
+  (up to 200 KB, with options to run as 32-bit and to enforce the signature check).
+- **App information** in the publish step: description, owner, developer, notes and Intune
+  categories (loaded from the tenant once you sign in). The description falls back to the one
+  Packman wrote before when left blank.
+- Assignment options in the publish step: end-user notifications, an **Available from** time, a
+  **Deadline** for Required assignments, and whether those times use the device's local time.
+
 ### Changed
 
 - Motion: pages fade in when you switch to them, the left nav highlight slides to the current
@@ -26,6 +37,8 @@ All notable changes to Packman are recorded here. The format follows
 
 ### Fixed
 
+- The Applications list now loads by itself after you sign in, instead of staying empty until
+  you press Refresh.
 - EXE packages now uninstall through `Uninstall-ADTApplication`, which runs the uninstaller the
   app registered in Apps & features (matched by a display name starting with the app name).
   Running the setup file again with uninstall switches never removed NSIS or Inno apps.

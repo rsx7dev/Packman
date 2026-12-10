@@ -7,8 +7,45 @@ public static class DetectionMethod
     public const string FileVersion = "File version";
     public const string RegistryKey = "Registry key exists";
     public const string MsiProductCode = "MSI product code";
+    public const string RegistryValue = "Registry value comparison";
+    public const string Script = "PowerShell script";
 
     public static List<string> All => new() { FileExists, FileVersion, RegistryKey, MsiProductCode };
+
+    /// <summary>The wizard's choices: the four above, a registry value compared as text, number or version, and a script.</summary>
+    public static List<string> Wizard => new() { FileExists, FileVersion, RegistryKey, RegistryValue, MsiProductCode, Script };
+}
+
+/// <summary>How a registry value is compared: the label shown, and Graph's detectionType.</summary>
+public sealed record RegistryComparison(string Label, string GraphType)
+{
+    public static IReadOnlyList<RegistryComparison> All { get; } =
+    [
+        new("Version", "version"),
+        new("Text", "string"),
+        new("Number", "integer"),
+    ];
+
+    public override string ToString() => Label;
+}
+
+/// <summary>A comparison operator: the label shown, and Graph's operator value.</summary>
+public sealed record DetectionOperator(string Label, string GraphValue)
+{
+    public static IReadOnlyList<DetectionOperator> All { get; } =
+    [
+        new("Equal to", "equal"),
+        new("Not equal to", "notEqual"),
+        new("Greater than or equal to", "greaterThanOrEqual"),
+        new("Greater than", "greaterThan"),
+        new("Less than or equal to", "lessThanOrEqual"),
+        new("Less than", "lessThan"),
+    ];
+
+    /// <summary>Intune compares text for equality only.</summary>
+    public static IReadOnlyList<DetectionOperator> ForText { get; } = All.Take(2).ToList();
+
+    public override string ToString() => Label;
 }
 
 /// <summary>Registry root keys accepted by the Intune registry detection rule.</summary>
@@ -65,6 +102,11 @@ public static partial class DetectionInput
 
     public const string ProductCodeProblem = "The MSI product code must be a GUID like {12345678-ABCD-1234-ABCD-1234567890AB}.";
     public const string VersionProblem = "The version must be one to four numbers separated by dots, like 1.2.3.4.";
+    public const string IntegerProblem = "The number must be a whole number, like 1 or 42.";
+
+    /// <summary>Whether Intune's integer comparison can read <paramref name="value"/>.</summary>
+    public static bool IsInteger(string? value) =>
+        long.TryParse(value?.Trim(), System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out _);
 
     /// <summary>The product code as Windows Installer registers it, "{UPPER-CASE-GUID}", or null when it is not a GUID.</summary>
     public static string? NormalizeProductCode(string? value)

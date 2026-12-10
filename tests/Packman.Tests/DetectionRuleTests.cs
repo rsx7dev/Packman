@@ -1500,12 +1500,45 @@ public sealed class DetectionPickerTests : IDisposable
     public void EveryMethodTheDropdownOffersCanBuildARule()
     {
         Assert.Equal(
-            [DetectionMethod.FileExists, DetectionMethod.FileVersion, DetectionMethod.RegistryKey, DetectionMethod.MsiProductCode],
+            [DetectionMethod.FileExists, DetectionMethod.FileVersion, DetectionMethod.RegistryKey, DetectionMethod.RegistryValue,
+             DetectionMethod.MsiProductCode, DetectionMethod.Script],
             new UploadStepViewModel(_create, _settings, _auth).DetectionMethods);
 
         foreach (var method in DetectionMethod.All)
             Assert.NotNull(DetectionRuleFactory.FromMethod(method, @"C:\App", "app.exe", "1.0", null,
                 RegistryHiveNames.LocalMachine, @"SOFTWARE\Contoso", "", ProductCode));
+    }
+
+    [Fact]
+    public void RegistryValueAndScriptMethodsValidateAndBuildTheirRules()
+    {
+        var vm = new UploadStepViewModel(_create, _settings, _auth);
+
+        vm.SelectedDetectionMethod = DetectionMethod.RegistryValue;
+        vm.RegistryKeyPath = @"SOFTWARE\Contoso";
+        Assert.Equal("Detection needs the name of the registry value to compare.", vm.DetectionIssue);
+        vm.RegistryValueName = "DisplayVersion";
+        vm.RegistryCompareValue = "not a version";
+        Assert.Equal(DetectionInput.VersionProblem, vm.DetectionIssue);
+        vm.RegistryCompareValue = "2.0";
+        Assert.True(vm.DetectionReady);
+
+        // Text allows equality only, so a >= operator falls back to "equal".
+        vm.SelectedRegistryComparison = RegistryComparison.All.Single(c => c.GraphType == "string");
+        Assert.Equal("equal", vm.SelectedRegistryOperator.GraphValue);
+
+        vm.SelectedDetectionMethod = DetectionMethod.Script;
+        Assert.False(vm.DetectionReady);
+        var script = Path.Combine(Path.GetTempPath(), $"packman-detect-{Guid.NewGuid():N}.ps1");
+        File.WriteAllText(script, "'found'");
+        try
+        {
+            vm.ScriptPath = script;
+            Assert.True(vm.DetectionReady, vm.DetectionIssue);
+            vm.ScriptPath = Path.ChangeExtension(script, ".txt");
+            Assert.Equal("Choose a PowerShell script (.ps1).", vm.DetectionIssue);
+        }
+        finally { File.Delete(script); }
     }
 
     [Fact]

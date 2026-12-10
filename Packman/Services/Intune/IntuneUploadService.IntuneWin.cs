@@ -227,6 +227,7 @@ public partial class IntuneUploadService
         string? informationUrl,
         string? restartBehavior,
         int? maxRunTimeMinutes,
+        PublishMetadata metadata,
         CancellationToken ct)
     {
         // A guessed rule uploads fine and then never detects the app, so refuse instead.
@@ -261,6 +262,13 @@ public partial class IntuneUploadService
                 .Select(rc => new Dictionary<string, object> { ["returnCode"] = rc.Code, ["type"] = rc.GraphType })
                 .ToList(),
         };
+
+        if (!string.IsNullOrWhiteSpace(metadata.Owner))
+            payload["owner"] = metadata.Owner.Trim();
+        if (!string.IsNullOrWhiteSpace(metadata.Developer))
+            payload["developer"] = metadata.Developer.Trim();
+        if (!string.IsNullOrWhiteSpace(metadata.Notes))
+            payload["notes"] = metadata.Notes.Trim();
 
         if (!string.IsNullOrWhiteSpace(privacyUrl))
             payload["privacyInformationUrl"] = privacyUrl.Trim();
