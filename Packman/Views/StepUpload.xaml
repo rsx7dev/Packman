@@ -261,7 +261,7 @@
             <Border Style="{StaticResource SectionRule}"/>
 
             <!-- ═══ Assignments ═══ -->
-            <controls:SectionHeader Title="Assignments" Caption="The Microsoft Entra groups and intent for this application. Pre-filled from Settings ▸ Group assignment."/>
+            <controls:SectionHeader Title="Assignments" Caption="The Microsoft Entra groups and intent for this application. Pre-filled from Settings ▸ Groups."/>
             <controls:GroupPickerControl DataContext="{Binding Upload.GroupPicker}" Margin="0,16,0,0"/>
             <TextBlock Text="{Binding Upload.PerPackageGroupsSummary}" Style="{StaticResource SubText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,12,0,0"/>
 

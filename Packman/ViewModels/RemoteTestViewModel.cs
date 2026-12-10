@@ -249,7 +249,7 @@ public sealed class RemoteTestViewModel : ObservableObject
     {
         RemoteTestMethod.PsExec =>
             "PsExec: for computers without WinRM. Needs the admin shares (File and Printer Sharing) on the target and your own PsExec " +
-            "from Microsoft Sysinternals (Settings ▸ Paths, or on PATH). A run accepts the Sysinternals license terms for your account.",
+            "from Microsoft Sysinternals (Settings ▸ Remote test, or on PATH). A run accepts the Sysinternals license terms for your account.",
         RemoteTestMethod.Sandbox =>
             "Windows Sandbox: a clean, disposable Windows on this computer. Nothing is installed on a real device, and closing the sandbox " +
             "discards the test. Needs the Windows Sandbox feature (Windows Pro, Enterprise or Education).",

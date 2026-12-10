@@ -1003,7 +1003,7 @@ public sealed class PackagingEndToEndTests(ITestOutputHelper output) : IDisposab
             // Without an output share nothing is attempted.
             var unset = new CreatePackageViewModel { AppName = "App" };
             Assert.Null(await unset.GenerateAsync(new AppSettings()));
-            Assert.Contains("Intune Applications Path", unset.StatusText);
+            Assert.Contains("Intune applications path", unset.StatusText);
         }
         finally
         {

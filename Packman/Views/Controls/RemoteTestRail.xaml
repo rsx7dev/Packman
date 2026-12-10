@@ -50,7 +50,7 @@
                 <RadioButton Style="{StaticResource ContextToggle}" Content="PsExec"
                              IsChecked="{Binding IsPsExec, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
                              AutomationProperties.Name="Test with PsExec"
-                             ToolTip="Sysinternals PsExec over the admin shares, for a computer without WinRM. Needs your own PsExec (Settings → Paths, or on PATH)."/>
+                             ToolTip="Sysinternals PsExec over the admin shares, for a computer without WinRM. Needs your own PsExec (Settings ▸ Remote test, or on PATH)."/>
                 <RadioButton Style="{StaticResource ContextToggle}" Content="Sandbox"
                              IsChecked="{Binding IsSandbox, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
                              AutomationProperties.Name="Test in Windows Sandbox"

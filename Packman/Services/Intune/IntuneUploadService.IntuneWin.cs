@@ -68,7 +68,7 @@ public partial class IntuneUploadService
     private async Task<string> CreateIntuneWinFileAsync(string packagePath, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(_converterPath) || !File.Exists(_converterPath))
-            throw new FileNotFoundException($"IntuneWinAppUtil.exe not found at: '{_converterPath}'. Set IntuneWinAppUtil Path under Settings → Paths, or clear it to use the build Packman downloads.");
+            throw new FileNotFoundException($"IntuneWinAppUtil.exe not found at: '{_converterPath}'. Set IntuneWinAppUtil path under Settings → Paths, or clear it to use the build Packman downloads.");
 
         var applicationFolder = PsadtLayout.ApplicationFolder(packagePath);
         var setupFile = Path.Combine(applicationFolder, PsadtLayout.SetupFileName);
@@ -79,7 +79,7 @@ public partial class IntuneUploadService
 
         if (!File.Exists(setupFile))
             throw new FileNotFoundException(
-                $"{PsadtLayout.SetupFileName} not found in: {applicationFolder}. Packman builds PSADT v4 packages; check the PSADT Template Path on the Settings page.");
+                $"{PsadtLayout.SetupFileName} not found in: {applicationFolder}. Packman builds PSADT v4 packages; check the PSADT template path on the Settings page.");
 
         Directory.CreateDirectory(outputFolder);
 

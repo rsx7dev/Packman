@@ -66,6 +66,7 @@ internal static class SetupTests
             ("A folder edited while it is checked is not saved on the old result", FolderEditDuringCheck),
             ("Completing setup saves only the packages folder", CompletingSavesOnlyTheFolder),
             ("A layout saved in Settings applies to the next package and leaves the first untouched", SettingsLayoutAppliesToNewPackages),
+            ("Settings marks unsaved edits until they are saved or discarded", SettingsTracksUnsavedChanges),
             ("Every visible onboarding input has a non-empty AutomationProperties.Name", InputsAreNamed),
         };
 
@@ -259,6 +260,37 @@ internal static class SetupTests
         IsFalse(Directory.Exists(Path.Combine(second, "Docs")), "second package has no Docs");
         IsTrue(Directory.Exists(Path.Combine(first, "Docs")), "first package keeps Docs");
         IsFalse(Directory.Exists(Path.Combine(first, "Tools")), "first package gets no Tools");
+    }
+
+    private static void SettingsTracksUnsavedChanges()
+    {
+        var settings = TempSettings();
+        Seed(settings.Service, TempDir(), FakeTemplate(TempDir()), FakeTool(TempDir()));
+        var vm = new SettingsViewModel(settings.Service, AppServices.Auth);
+        IsFalse(vm.HasUnsavedChanges, "a freshly loaded form has no unsaved changes");
+        IsFalse(vm.ResetCommand.CanExecute(null), "Discard changes is off with nothing to discard");
+
+        var original = vm.UploadLogsFolder;
+        vm.UploadLogsFolder = @"D:\Logs";
+        vm.RecheckUnsavedChanges();
+        IsTrue(vm.HasUnsavedChanges, "an edit is an unsaved change");
+        IsTrue(vm.ResetCommand.CanExecute(null), "Discard changes is on after an edit");
+
+        vm.UploadLogsFolder = original;
+        vm.RecheckUnsavedChanges();
+        IsFalse(vm.HasUnsavedChanges, "undoing the edit by hand clears it");
+
+        vm.PublishWaitMinutes = "25";
+        vm.RecheckUnsavedChanges();
+        vm.ResetCommand.Execute(null);
+        IsFalse(vm.HasUnsavedChanges, "Discard changes clears it");
+        IsTrue(vm.PublishWaitMinutes == settings.Service.Settings.IntuneDefaults.PublishWaitMinutes.ToString(), "Discard changes restores the saved value");
+
+        vm.ReturnCodes.RemoveAt(0);
+        vm.RecheckUnsavedChanges();
+        IsTrue(vm.HasUnsavedChanges, "removing a return code is an unsaved change");
+        vm.SaveCommand.Execute(null);
+        IsFalse(vm.HasUnsavedChanges, "Save clears it");
     }
 
     private static void InputsAreNamed()

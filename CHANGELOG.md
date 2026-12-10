@@ -16,6 +16,13 @@ All notable changes to Packman are recorded here. The format follows
   dropdowns grow out of their field, the group members panel slides in, publish steps pop their
   check or cross as they finish, a failed publish shakes its result, and confirmation dialogs
   fade out. Motion now also plays over Remote Desktop, which turns Windows' animation flag off.
+- Settings is easier to read. Remote test (staging folder, PsExec) and Logs have their own tabs
+  instead of sitting under Paths. The footer shows **Unsaved changes** while the form differs
+  from the saved settings, and **Reset** is now **Discard changes**, enabled only when there is
+  something to discard. Authentication puts the connection status and **Test connection** first,
+  with shorter help text. Field labels use sentence case. The status rail names what it checks
+  (Intune applications path, install commands), and **Wait for Intune processing** moved to its
+  own Publishing section, since it is not sent to Intune.
 
 ## [1.1.0] - 2026-12-03
 

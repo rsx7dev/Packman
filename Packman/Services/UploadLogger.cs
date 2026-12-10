@@ -6,7 +6,7 @@ namespace Packman.Services;
 
 /// <summary>
 /// Per-package log for an upload or a content update, written to
-/// {logs folder}\{Upload|Update}\{App}-{date}.log. The logs folder is Settings ▸ Paths ▸
+/// {logs folder}\{Upload|Update}\{App}-{date}.log. The logs folder is Settings ▸ Logs ▸
 /// Upload logs folder (a share, for a team audit trail), else %LocalAppData%\Packman\Logs.
 /// Tokens and SAS URIs never go through here. Every line except metadata is also shown in the
 /// live console (<see cref="ActivityLog"/>).

@@ -25,7 +25,7 @@ namespace Packman.Services;
 public class RemoteTestService
 {
     // The default staging folder. Literal, not %ProgramData%: the admin-share path must name the
-    // same folder. Settings ▸ Paths can move it; see RemoteStaging.
+    // same folder. Settings ▸ Remote test can move it; see RemoteStaging.
     internal const string RemoteBasePath = RemoteStaging.DefaultParent + @"\" + RemoteStaging.FolderName;
     private const string TaskName = "Packman_RemoteTest";
     private const string ExitCodeSentinel = "PACKMAN_EXIT_CODE:";
@@ -66,7 +66,7 @@ public class RemoteTestService
     /// only labels the run.
     /// <paramref name="runAsUser"/>: false runs as SYSTEM (what Intune does), true runs in
     /// the logged-on user's session. <paramref name="copyProgress"/> reports 0-100, then null.
-    /// <paramref name="stagingParent"/> is the Settings ▸ Paths value; empty stages in C:\ProgramData\Packman.
+    /// <paramref name="stagingParent"/> is the Settings ▸ Remote test value; empty stages in C:\ProgramData\Packman.
     /// <paramref name="method"/> picks the transport; a Sandbox run ignores <paramref name="computerName"/>
     /// and <paramref name="stagingParent"/>, and <paramref name="cleanupAfterDeploy"/> closes the sandbox.
     /// Throws PSRemotingTransportException when WinRM is unreachable, and
@@ -332,7 +332,7 @@ public class RemoteTestService
     }
 
     internal const string PsExecMissing =
-        "PsExec was not found. Download PsTools from Microsoft Sysinternals, then set PsExec Path under Settings → Paths " +
+        "PsExec was not found. Download PsTools from Microsoft Sysinternals, then set PsExec path under Settings ▸ Remote test " +
         "or put PsExec64.exe in a folder on PATH. Packman cannot ship it: its license does not allow redistribution.";
 
     /// <summary>
@@ -779,7 +779,7 @@ public class RemoteTestService
 
         if (-not (Test-TrustedBase)) { throw "$base is not limited to SYSTEM and Administrators" }
         $unsafe = Get-UntrustedAncestor
-        if ($unsafe) { throw "$base is not a safe place to stage an install that runs as SYSTEM: $unsafe. Use a folder only administrators can change, or leave Staging Folder on Target empty." }
+        if ($unsafe) { throw "$base is not a safe place to stage an install that runs as SYSTEM: $unsafe. Use a folder only administrators can change, or leave Staging folder on target empty." }
         "[OK] $base is limited to SYSTEM and Administrators"
         """
         .Replace("__BASE__", PowerShellLiteral.SingleQuoted(basePath));

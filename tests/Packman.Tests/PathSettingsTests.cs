@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Packman.Tests;
 
-/// <summary>Settings ▸ Paths: the Remote test staging folder, the template's log folder and the upload logs folder.</summary>
+/// <summary>Settings ▸ Paths, Remote test and Logs: the staging folder on the target, the template's log folder and the upload logs folder.</summary>
 public sealed class PathSettingsTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("packman-tests-paths-").FullName;

@@ -47,7 +47,7 @@ Nothing else is asked. The PSADT v4 template (PSADT 4.1.8 with its runtime, in `
 beside `Packman.exe`) is included. `IntuneWinAppUtil.exe` 1.8.7 is not, because Microsoft's license
 terms do not allow redistributing it: Packman downloads it from Microsoft's repository on your first
 publish, checks its SHA-256 and keeps it in `%LocalAppData%\Packman\Tools`. Both are
-used while **PSADT Template Path** and **IntuneWinAppUtil Path** are empty. Connect to Intune,
+used while **PSADT template path** and **IntuneWinAppUtil path** are empty. Connect to Intune,
 choose package folders and change any path in Settings when you need to.
 
 Until you dismiss it, the **Create** page opens with a **Before your first package** card that
@@ -57,7 +57,9 @@ checks the output share, PSADT template, `IntuneWinAppUtil.exe` and Intune sign-
 
 The sections below describe the options on the Settings page. **Authentication** is needed to
 publish and **Paths** only for the packages folder; the rest have working defaults. Press
-**Save settings** when done — except Appearance, which applies and saves immediately.
+**Save settings** when done — except Appearance, which applies and saves immediately. While the
+form has edits that are not saved, the footer shows **Unsaved changes**; **Discard changes** puts
+the form back to the last saved settings.
 
 ### Authentication
 
@@ -141,7 +143,7 @@ you@contoso.com*.
 
 Switch code signing to **Enabled** to Authenticode-sign the deploy script (`Invoke-AppDeployToolkit.ps1`) and every other unsigned PowerShell file in the package (not the installer payload in `Files`) before the `.intunewin`
 is built. Pick the signing certificate from the store with **Select from store** (or use
-**Enter manually**) and set a **Timestamp Server** (defaults to DigiCert). Signing runs in-process —
+**Enter manually**) and set a **Timestamp server** (defaults to DigiCert). Signing runs in-process —
 no temporary PFX is written. If signing is enabled and the certificate or signing operation fails,
 publishing stops before building or uploading content.
 
@@ -149,22 +151,32 @@ publishing stops before building or uploading content.
 
 | Setting | What it is |
 |---|---|
-| **Intune Applications Path** | Root folder where packages are written, typically a share. |
-| **PSADT Template Path** | Optional. Your own PSADT v4 folder — either the folder containing `Invoke-AppDeployToolkit.ps1` or the script path itself. Empty uses the bundled template. |
-| **IntuneWinAppUtil Path** | Optional. Full path to your own `IntuneWinAppUtil.exe`. Empty uses version 1.8.7, which Packman downloads from Microsoft on your first publish. Set it on a computer that cannot reach `raw.githubusercontent.com`. |
-| **PSADT Log Folder** | Read-only. `LogPath` from the template's `Config\config.psd1`. Suggested `/log` switches write here. Change it in the template. |
-| **Staging Folder on Target** | Optional. A local folder on Remote test targets, such as `D:\Staging`. Packman always stages in its own `Packman` subfolder there. Empty uses `C:\ProgramData`. Network paths and environment variables are refused. The folder and every folder above it must be changeable by administrators only (owned by Administrators or SYSTEM, with no delete or permission rights for anyone else); otherwise the run stops before anything is copied, because the package runs as SYSTEM from there. |
-| **PsExec Path** | Optional. Full path to your own `PsExec64.exe` or `PsExec.exe`, used by Remote test with **PsExec**. Empty looks for it in the folders on `PATH`. Packman does not include PsExec. |
-| **Upload Logs Folder** | Optional. Where upload and update logs go, for example a share for a team audit trail. Each log names the user and computer. If the folder can't be written during a publish, the log goes to the local folder and the console says so. **Open logs folder** opens it. Empty uses `%LocalAppData%\Packman\Logs`. |
+| **Intune applications path** | Root folder where packages are written, typically a share. |
+| **PSADT template path** | Optional. Your own PSADT v4 folder — either the folder containing `Invoke-AppDeployToolkit.ps1` or the script path itself. Empty uses the bundled template. |
+| **IntuneWinAppUtil path** | Optional. Full path to your own `IntuneWinAppUtil.exe`. Empty uses version 1.8.7, which Packman downloads from Microsoft on your first publish. Set it on a computer that cannot reach `raw.githubusercontent.com`. |
+| **PSADT log folder** | Read-only. `LogPath` from the template's `Config\config.psd1`. Suggested `/log` switches write here. Change it in the template. |
 
-Package generation is blocked until the Intune Applications Path is set.
+Package generation is blocked until the Intune applications path is set.
+
+### Remote test
+
+| Setting | What it is |
+|---|---|
+| **Staging folder on target** | Optional. A local folder on Remote test targets, such as `D:\Staging`. Packman always stages in its own `Packman` subfolder there. Empty uses `C:\ProgramData`. Network paths and environment variables are refused. The folder and every folder above it must be changeable by administrators only (owned by Administrators or SYSTEM, with no delete or permission rights for anyone else); otherwise the run stops before anything is copied, because the package runs as SYSTEM from there. |
+| **PsExec path** | Optional. Full path to your own `PsExec64.exe` or `PsExec.exe`, used by Remote test with **PsExec**. Empty looks for it in the folders on `PATH`. Packman does not include PsExec. |
+
+### Logs
+
+| Setting | What it is |
+|---|---|
+| **Upload logs folder** | Optional. Where upload and update logs go, for example a share for a team audit trail. Each log names the user and computer. If the folder can't be written during a publish, the log goes to the local folder and the console says so. **Open logs folder** opens it. Empty uses `%LocalAppData%\Packman\Logs`. |
 
 ### Package layout
 
 Every new package gets `Application` (the PSADT files and installer; only this folder is packed
 into the `.intunewin`) and `Intune` (the built `.intunewin` and `packman.id`). Three things are up to you:
 
-- **Package folder name** — how the app's folder under the Intune Applications Path is named.
+- **Package folder name** — how the app's folder under the Intune applications path is named.
   The default is `%vendor%_%appName%`; `%appName%` drops the vendor and `%vendor%\%appName%`
   gives each vendor a folder. Tokens are `%vendor%` and `%appName%`, with one `\` at most; spaces
   in the names become underscores. The version is always its own subfolder below, so
@@ -214,7 +226,7 @@ Defaults applied to every upload started from the **Create** wizard:
 
 Dark (default), Light, or System (follows the Windows app theme). Applied and saved on change.
 
-Only implemented settings are shown. Appearance saves immediately; other changes use **Save settings**. Save and error feedback stays below the settings content.
+Only implemented settings are shown. Appearance saves immediately; other changes use **Save settings**. Save and error feedback stays below the settings content, next to the **Unsaved changes** marker.
 
 ---
 
@@ -302,7 +314,7 @@ on; **Back** steps back.
 What generation does: Packman copies your PSADT template into
 
 ```text
-<Intune Applications Path>\<Vendor>_<AppName>\<Version>\
+<Intune applications path>\<Vendor>_<AppName>\<Version>\
     Application\      <- the PSADT template; your installer lands in Application\Files\
     Intune\           <- the .intunewin is built here at upload time, plus packman.id linking it to its Intune app
     Icon\             <- the icon extracted from the installer
@@ -375,8 +387,8 @@ scheduled task, so what you see is the same; they differ in what the target must
 | **Windows Sandbox** | You have no test machine, or want a clean Windows every time. | The Windows Sandbox feature on this computer (Windows Pro, Enterprise or Education, with virtualization enabled). |
 
 **Testing with PsExec.** Packman does not include PsExec, because the Sysinternals license does not
-allow redistributing it. Download PsTools from Microsoft Sysinternals and either set **PsExec Path**
-under Settings ▸ Paths or put `PsExec64.exe` in a folder on `PATH`. Packman starts it with
+allow redistributing it. Download PsTools from Microsoft Sysinternals and either set **PsExec path**
+under Settings ▸ Remote test or put `PsExec64.exe` in a folder on `PATH`. Packman starts it with
 `-accepteula`, which records your acceptance of the Sysinternals license terms for your account on
 this computer, and with `-s`, so the staging and task scripts run on the target as SYSTEM. Each
 script is copied to the target's `Windows\Temp` over the `ADMIN$` share and is only run if its
@@ -432,7 +444,7 @@ Management Extension does, so the launcher, PowerShell edition and module isolat
    a re-run only copies what changed). The setting is remembered.
 6. **Install** first checks the package as Review does and lists anything wrong as a warning
    (a leftover EXE placeholder, say); the run still goes ahead. It then makes sure
-   the staging folder on the target (`C:\ProgramData\Packman` unless Settings ▸ Paths sets another
+   the staging folder on the target (`C:\ProgramData\Packman` unless Settings ▸ Remote test sets another
    parent) is owned by Administrators, with inheritance off and
    access for SYSTEM and Administrators only. A folder there that anyone else could change is
    renamed to `Packman.untrusted-<timestamp>` and a fresh one is created; if the folder still
@@ -502,7 +514,7 @@ every field here is pre-filled from Settings and then editable for this one pack
    editable per package, with **Restore defaults**.
 
 5. **Assignments** — who gets the app. Pre-filled with the groups from
-   Settings ▸ Group assignment (each resolved against Entra when the step opens). To change it:
+   Settings ▸ Groups (each resolved against Entra when the step opens). To change it:
    pick an intent — **Required** (installs it), **Available** (offers it in Company Portal) or
    **Uninstall** (removes it) — type at least part of a group name, and click a result to add it as
    a chip. Each row keeps its own intent, so one package can push to a pilot group as Required,
@@ -718,11 +730,11 @@ hidden behind a **Grant access** button.
 | What | Where |
 |---|---|
 | Settings | `%LocalAppData%\Packman\appsettings.json` (a legacy copy next to the executable is read once and migrated) |
-| Upload logs | `<Upload Logs Folder>\Upload\<App>-<date>.log`; default `%LocalAppData%\Packman\Logs` |
-| Update logs | `<Upload Logs Folder>\Update\<App>-<date>.log` |
+| Upload logs | `<Upload logs folder>\Upload\<App>-<date>.log`; default `%LocalAppData%\Packman\Logs` |
+| Update logs | `<Upload logs folder>\Update\<App>-<date>.log` |
 | Crash / error logs | `%LocalAppData%\Packman\Logs\Errors\error-<date>.log` |
 | Editor cache | `%LocalAppData%\Packman\WebView2\` |
-| Packages | `<Intune Applications Path>\<Vendor>_<AppName>\<Version>\` (the folder name follows Settings ▸ Package layout) |
+| Packages | `<Intune applications path>\<Vendor>_<AppName>\<Version>\` (the folder name follows Settings ▸ Package layout) |
 | `packman.id` link file | `<package>\Intune\`, next to the `.intunewin`; written on a successful upload or republish |
 | Staged test copy | `<Staging Folder>\Packman\...` on the target, default `C:\ProgramData\Packman` (SYSTEM and Administrators only) |
 
@@ -801,9 +813,9 @@ Known limits, so you do not go looking:
 
 | Symptom | Fix |
 |---|---|
-| *Set the Intune Applications Path in Settings first.* | Set it under Settings ▸ Paths. |
+| *Set the Intune applications path in Settings first.* | Set it under Settings ▸ Paths. |
 | *PSADT template not found.* | The template path must be the folder containing `Invoke-AppDeployToolkit.ps1` (or that script's path). |
-| *IntuneWinAppUtil finished but produced no .intunewin file.* | A template of your own needs the full PSADT v4 runtime, not just the script. Clear **PSADT Template Path** to use the bundled one. |
+| *IntuneWinAppUtil finished but produced no .intunewin file.* | A template of your own needs the full PSADT v4 runtime, not just the script. Clear **PSADT template path** to use the bundled one. |
 | *Package version … already exists.* | Confirm the replace prompt (create), or delete the version folder / pick another version (upgrade). |
 | *Sign in to Intune on the Settings page first.* | Sign in, then press **Test connection**, before uploading. |
 | Connection test shows a failed read check | Review the HTTP status, consent and tenant access for that service. The write checks run separately. |
@@ -815,7 +827,7 @@ Known limits, so you do not go looking:
 | An EXE package "succeeds" but installs nothing | The `<silent flags>` placeholder was never replaced. Open the script and put the installer's real silent switches in. |
 | The in-app editor shows a plain note instead of code | The Edge WebView2 Runtime is missing. Install it, or use **Open externally**. |
 | Remote test: *WinRM connection failed* | Run `Enable-PSRemoting -Force` on the target and allow WinRM through its firewall. To test on this computer, enter `localhost`: that needs no WinRM. |
-| Remote test: *PsExec was not found* | Download PsTools from Microsoft Sysinternals and set **PsExec Path** under Settings ▸ Paths, or put `PsExec64.exe` in a folder on `PATH`. |
+| Remote test: *PsExec was not found* | Download PsTools from Microsoft Sysinternals and set **PsExec path** under Settings ▸ Remote test, or put `PsExec64.exe` in a folder on `PATH`. |
 | Remote test: *Could not write to \\\\PC\\ADMIN$* or *PsExec could not run the script* | The target needs File and Printer Sharing (the admin shares) reachable and your account must be an administrator there. Security software may block the `PSEXESVC` service PsExec installs. |
 | Remote test: *Windows Sandbox is not installed* | Turn on the **Windows Sandbox** Windows feature (Pro, Enterprise or Education; virtualization enabled in firmware) and restart. |
 | Remote test: *Windows Sandbox is already open* | Close the open sandbox window. Windows runs one sandbox at a time. |
@@ -824,7 +836,7 @@ Known limits, so you do not go looking:
 | Remote test: the status reads *unreachable* | The target did not answer a ping — check the name and that it is powered on. Some networks block ICMP while WinRM still works; try the run anyway. |
 | Remote test: *No user is logged on…* | A **User** context run needs somebody signed in to the target. Use **System**, or log on first. |
 | Remote test: *No matching application files found* | Detection discovery could not find the installed executable — set the detection rule by hand on the Configure step. |
-| Upload failed partway | Read the per-upload log under `<Upload Logs Folder>\Upload\` (default `%LocalAppData%\Packman\Logs`); its path is printed at the start of the run. Packman tries to delete a known half-created app. If publication was confirmed or is uncertain it keeps the app and shows its ID, so check Intune before retrying. |
+| Upload failed partway | Read the per-upload log under `<Upload logs folder>\Upload\` (default `%LocalAppData%\Packman\Logs`); its path is printed at the start of the run. Packman tries to delete a known half-created app. If publication was confirmed or is uncertain it keeps the app and shows its ID, so check Intune before retrying. |
 | Publish warning: *Intune did not report it as published within … minutes* | The app and its content are in Intune, but Intune was still processing them. The warning lists the supersedence and group assignments that were not done; add them on the app's Deployment tab once the app reads *Published*. Raise **Wait for Intune processing** under Settings ▸ Intune defaults to wait longer next time. |
 | Group not assigned after upload | The name did not resolve to an Entra group. The log names it under *GROUP ASSIGNMENT*. |
 | Settings will not save | Packman writes to `%LocalAppData%\Packman\`; the page reports the actual error under the **Save settings** button. |

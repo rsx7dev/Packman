@@ -12,7 +12,7 @@ namespace Packman.Services;
 /// and an account that is an administrator on the target.
 ///
 /// PsExec is not shipped with Packman: its license does not allow redistribution, so the
-/// packager supplies it (Settings ▸ Paths, or on PATH).
+/// packager supplies it (Settings ▸ Remote test, or on PATH).
 ///
 /// The script travels as a file in the target's Windows\Temp, which only administrators can
 /// replace, and is run by a short bootstrap that checks its SHA-256 first.

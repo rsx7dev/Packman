@@ -1,15 +1,41 @@
 using Packman.Services;
 using Packman.ViewModels;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
 
 namespace Packman.Views;
 
 public partial class SettingsView : UserControl
 {
+    private readonly SettingsViewModel _vm;
+
     public SettingsView()
     {
         InitializeComponent();
-        DataContext = new SettingsViewModel(AppServices.Settings, AppServices.Auth);
+        DataContext = _vm = new SettingsViewModel(AppServices.Settings, AppServices.Auth);
+
+        // Any edit in the form (typing, a toggle or radio, a list pick, an Add or Remove button)
+        // re-checks for unsaved changes once its binding has written the value back.
+        SectionScroll.AddHandler(TextBoxBase.TextChangedEvent, new RoutedEventHandler(OnFormEdited), true);
+        SectionScroll.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(OnFormEdited), true);
+        SectionScroll.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(OnFormEdited), true);
+        SectionScroll.AddHandler(Selector.SelectionChangedEvent, new RoutedEventHandler(OnFormEdited), true);
+        SectionScroll.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnFormEdited), true);
+    }
+
+    private bool _recheckQueued;
+
+    private void OnFormEdited(object sender, RoutedEventArgs e)
+    {
+        if (_recheckQueued) return;
+        _recheckQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            _recheckQueued = false;
+            _vm.RecheckUnsavedChanges();
+        });
     }
 
     /// <summary>Opens the Authentication section; the "Sign in" links land here.</summary>

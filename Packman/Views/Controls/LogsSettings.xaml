@@ -1,0 +1,21 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Packman" xmlns:controls="clr-namespace:Packman.Views.Controls" x:Class="Packman.Views.Controls.LogsSettings">
+    <Border Background="Transparent" BorderThickness="0" Padding="0">
+        <StackPanel>
+            <!-- ═══ Logs ═══ -->
+            <controls:SectionHeader Title="Logs" Caption="Every upload and content update writes a log. Point this at a share to keep a team audit trail." Margin="0,0,0,20"/>
+            <TextBlock Text="Upload logs folder" Style="{StaticResource FieldLabel}"/>
+            <Grid Margin="0,7,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox AutomationProperties.Name="Upload logs folder" Style="{StaticResource TextField}"
+                         Text="{Binding UploadLogsFolder, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="%LocalAppData%\Packman\Logs"/>
+                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Margin="10,0,0,0" Content="Open logs folder"
+                        Command="{Binding OpenLogsFolderCommand}"/>
+            </Grid>
+            <TextBlock Style="{StaticResource SubText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                       Text="Empty keeps logs on this computer. If the folder can't be written during a publish, the log goes to the local folder and the console says so."/>
+        </StackPanel>
+    </Border>
+</UserControl>

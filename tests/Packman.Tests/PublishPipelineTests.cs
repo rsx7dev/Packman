@@ -402,7 +402,7 @@ public sealed class PublishPipelineConverterTests : PublishPipelineFixture
 
         var ex = await Assert.ThrowsAsync<FileNotFoundException>(() => Upload(service, package));
 
-        Assert.Contains("Set IntuneWinAppUtil Path under Settings", ex.Message);
+        Assert.Contains("Set IntuneWinAppUtil path under Settings", ex.Message);
         Assert.Empty(Intune.Where("POST", "/mobileApps"));
         Assert.Null(Link(package));
         Assert.Null(service.RollbackSucceeded);

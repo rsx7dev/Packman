@@ -10,7 +10,7 @@ public static class AppServices
     {
         Auth.StateChanged += Apps.InvalidateApplicationCache;
 
-        // Upload logs follow Settings ▸ Paths ▸ Upload logs folder.
+        // Upload logs follow Settings ▸ Logs ▸ Upload logs folder.
         UploadLogger.ConfiguredFolder = Settings.Settings.NetworkPaths.UploadLogsFolder;
         Settings.Saved += () => UploadLogger.ConfiguredFolder = Settings.Settings.NetworkPaths.UploadLogsFolder;
     }
