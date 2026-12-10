@@ -693,11 +693,14 @@ public sealed class SettingsViewModel : ObservableObject
                 return;
             }
 
-            // The test verifies publishing, so it asks for the scope a publish would. Group
-            // creation is granted on Advanced; the test reports whether it is there yet.
-            if (!await _auth.EnsureScopesAsync(IntuneAuthService.PublishScopes, IntuneAuthService.MainWindowHandle()))
+            // The test verifies publishing, so it asks for the scopes a publish would: group
+            // creation too, while one of the create-a-group toggles on screen is on.
+            var scopes = CreateGroupPerPackage || CreateUninstallGroupPerPackage
+                ? IntuneAuthService.PublishScopes.Concat(IntuneAuthService.GroupCreateScopes).ToArray()
+                : IntuneAuthService.PublishScopes;
+            if (!await _auth.EnsureScopesAsync(scopes, IntuneAuthService.MainWindowHandle()))
             {
-                ConnectionStatus = IntuneAuthService.ConsentDeclinedMessage(IntuneAuthService.PublishScopes);
+                ConnectionStatus = IntuneAuthService.ConsentDeclinedMessage(scopes);
                 return;
             }
 

@@ -111,7 +111,7 @@ public static class LocalTestRunner
             Send "Copying files to $staged..."
             $timer = [Diagnostics.Stopwatch]::StartNew()
             # Same switches as the remote copy; no /SEC, so files inherit the staging folder's ACL.
-            $copyOutput = & ([Environment]::SystemDirectory + '\robocopy.exe') $source $staged /MIR /MT:16 /J /R:2 /W:5 /NP /NFL /NDL
+            $copyOutput = & ([Environment]::SystemDirectory + '\robocopy.exe') $source $staged /MIR /XJ /MT:16 /J /R:2 /W:5 /NP /NFL /NDL
             if ($LASTEXITCODE -ge 8) { throw "Robocopy failed with exit code $LASTEXITCODE. $($copyOutput -join ' ')" }
             $files = @(Get-ChildItem -LiteralPath $staged -Recurse -File -Force)
             $bytes = ($files | Measure-Object -Property Length -Sum).Sum

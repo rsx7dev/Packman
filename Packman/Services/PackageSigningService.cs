@@ -16,7 +16,7 @@ public static class PackageSigningService
         var scriptPath = PsadtScript.Find(packagePath)
             ?? throw new FileNotFoundException("The deployment script could not be found for signing.");
 
-        foreach (var file in FilesToSign(scriptPath))
+        foreach (var file in FilesToSign(scriptPath, signer.CertificateThumbprint))
         {
             var result = await signer.SignFileAsync(file, ct);
             ct.ThrowIfCancellationRequested();
@@ -38,9 +38,19 @@ public static class PackageSigningService
     /// signature yet (the template's Extensions module, which the script imports on every run).
     /// Files PSADT already signed keep their signature, and the installer payload in Files\ is
     /// the vendor's and is left alone.
+    ///
+    /// A signature block is kept only when Windows verifies it: intact and trusted, or intact
+    /// and made with <paramref name="ownThumbprint"/> (a self-signed or private-CA certificate
+    /// this computer need not trust). Anything else means the file changed after it was signed,
+    /// or only looks signed, and the whole publish stops before a file is touched: re-signing
+    /// it would put your signature on content nobody reviewed, and leaving it would ship a
+    /// script AllSigned devices refuse.
     /// </summary>
-    public static IReadOnlyList<string> FilesToSign(string scriptPath)
+    /// <param name="verify">WinVerifyTrust by default; tests may stand in for it.</param>
+    public static IReadOnlyList<string> FilesToSign(string scriptPath, string? ownThumbprint = null, Func<string, int>? verify = null)
     {
+        verify ??= Authenticode.Verify;
+        var broken = new List<string>();
         var files = new List<string> { scriptPath };
         var folder = Path.GetDirectoryName(scriptPath);
         if (folder == null) return files;
@@ -52,9 +62,39 @@ public static class PackageSigningService
             if (!PowerShellExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase)) continue;
             if (file.Equals(scriptPath, StringComparison.OrdinalIgnoreCase)) continue;
             if (file.StartsWith(payload, StringComparison.OrdinalIgnoreCase)) continue;
-            if (File.ReadAllText(file).Contains(PsadtScript.SignatureBegin, StringComparison.Ordinal)) continue;
+            if (File.ReadAllText(file).Contains(PsadtScript.SignatureBegin, StringComparison.Ordinal))
+            {
+                if (SignatureProblem(file, ownThumbprint, verify) is { } problem)
+                    broken.Add($"{Path.GetRelativePath(folder, file)}: {problem}");
+                continue;
+            }
             files.Add(file);
         }
+
+        if (broken.Count > 0)
+            throw new InvalidOperationException(
+                "Code signing stopped before anything was signed. These PowerShell files carry a signature that does not verify, " +
+                "so they were changed after signing or are not signed by anyone this computer trusts:\n  " +
+                string.Join("\n  ", broken) +
+                "\nRestore them from the PSADT template. If you have reviewed a file and want it signed with your certificate, " +
+                "delete its signature block (from \"# SIG # Begin signature block\" to the end) and publish again.");
         return files;
+    }
+
+    /// <summary>Why the signature on <paramref name="file"/> can't be kept, or null when it can.</summary>
+    private static string? SignatureProblem(string file, string? ownThumbprint, Func<string, int> verify)
+    {
+        var result = verify(file);
+        if (result == 0) return null;
+
+        // Intact, but its root is not trusted on this computer: fine when the signer is the
+        // certificate Packman signs with, as on a re-publish with a self-signed certificate.
+        if (result is Authenticode.UntrustedRoot or Authenticode.Chaining && !string.IsNullOrEmpty(ownThumbprint))
+        {
+            using var signer = Authenticode.PowerShellSigner(file);
+            if (signer != null && string.Equals(signer.Thumbprint, ownThumbprint, StringComparison.OrdinalIgnoreCase))
+                return null;
+        }
+        return Authenticode.Describe(result);
     }
 }

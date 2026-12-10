@@ -135,7 +135,9 @@ public partial class App : Application
             var entry = new StringBuilder()
                 .AppendLine(new string('=', 80))
                 .AppendLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}")
-                .AppendLine(ex.ToString())
+                // Same redaction as the console: an exception's text can carry a Graph error
+                // body, a SAS URL or, from older MSAL builds, HTTP response headers.
+                .AppendLine(ActivityLog.Redact(ex.ToString()))
                 .AppendLine();
 
             File.AppendAllText(path, entry.ToString(), Encoding.UTF8);
