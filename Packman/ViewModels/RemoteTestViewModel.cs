@@ -525,6 +525,8 @@ public sealed class RemoteTestViewModel : ObservableObject
                 await Task.Delay(3000);
                 if (context.Revision == _contextVersion && !cts.IsCancellationRequested)
                     await DiscoverCoreAsync(context);
+                else
+                    Append("Detection discovery skipped: the target or package changed during the run. Use Discover detection to run it now.");
             }
         }
         finally
@@ -653,9 +655,11 @@ public sealed class RemoteTestViewModel : ObservableObject
     {
         if (!RemoteTestService.IsValidComputerName(name)) return;
 
-        var existing = RecentComputers.FirstOrDefault(c => c.Equals(name, StringComparison.OrdinalIgnoreCase));
-        if (existing != null) RecentComputers.Remove(existing);
-        RecentComputers.Insert(0, name);
+        // Move, not remove and re-insert: removing the entry the editable computer box has
+        // selected empties the box, which cleared the target in the middle of a run.
+        var index = RecentComputers.ToList().FindIndex(c => c.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (index > 0) RecentComputers.Move(index, 0);
+        else if (index < 0) RecentComputers.Insert(0, name);
         while (RecentComputers.Count > MaxRecentComputers) RecentComputers.RemoveAt(RecentComputers.Count - 1);
 
         _settingsService.Settings.RemoteTest.RecentComputers = RecentComputers.ToList();
