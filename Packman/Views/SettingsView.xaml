@@ -20,7 +20,7 @@
                     <RadioButton x:Name="TabNetworkPaths" Style="{StaticResource PageTab}" Content="Paths"/>
                     <RadioButton x:Name="TabPackageLayout" Style="{StaticResource PageTab}" Content="Package layout"/>
                     <RadioButton x:Name="TabIntuneDefaults" Style="{StaticResource PageTab}" Content="Intune defaults"/>
-                    <RadioButton x:Name="TabGroupAssignment" Style="{StaticResource PageTab}" Content="Group assignment"/>
+                    <RadioButton x:Name="TabGroupAssignment" Style="{StaticResource PageTab}" Content="Groups" AutomationProperties.HelpText="Group assignment"/>
                     <RadioButton x:Name="TabCodeSign" Style="{StaticResource PageTab}" Content="Code signing"/>
                     <RadioButton x:Name="TabRemoteTest" Style="{StaticResource PageTab}" Content="Remote test"/>
                     <RadioButton x:Name="TabLogs" Style="{StaticResource PageTab}" Content="Logs"/>

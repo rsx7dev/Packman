@@ -514,7 +514,7 @@ every field here is pre-filled from Settings and then editable for this one pack
    editable per package, with **Restore defaults**.
 
 5. **Assignments** — who gets the app. Pre-filled with the groups from
-   Settings ▸ Group assignment (each resolved against Entra when the step opens). To change it:
+   Settings ▸ Groups (each resolved against Entra when the step opens). To change it:
    pick an intent — **Required** (installs it), **Available** (offers it in Company Portal) or
    **Uninstall** (removes it) — type at least part of a group name, and click a result to add it as
    a chip. Each row keeps its own intent, so one package can push to a pilot group as Required,
