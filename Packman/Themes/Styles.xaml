@@ -1332,6 +1332,32 @@
         </Setter>
     </Style>
 
+    <!-- Header toggles on a page frame: Details (compact rail) and Activity. -->
+    <Style x:Key="HeaderToggle" TargetType="{x:Type ToggleButton}">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                    <Border x:Name="tb" Background="{DynamicResource ControlBrush}" BorderBrush="{DynamicResource EdgeBrush}"
+                            BorderThickness="1" CornerRadius="7" Padding="12,5" MinHeight="34">
+                        <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{DynamicResource InkBrush}"
+                                          TextElement.FontSize="13" TextElement.FontWeight="Medium"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="tb" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
+                            <Setter TargetName="tb" Property="Background" Value="{DynamicResource PrimaryFaintBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="tb" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- The page frame. See Views/Controls/PageFrame.cs. -->
     <Style TargetType="{x:Type controls:PageFrame}">
         <Setter Property="Focusable" Value="False"/>
@@ -1374,31 +1400,21 @@
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
                                         <ContentPresenter Content="{TemplateBinding HeaderActions}" VerticalAlignment="Center"/>
+                                        <!-- Pages that run jobs: opens the Activity panel over the bottom of the body. -->
+                                        <ToggleButton x:Name="activityToggle" Style="{StaticResource HeaderToggle}" Visibility="Collapsed" Margin="8,0,0,0"
+                                                      ToolTip="Show or hide what generating, testing and publishing are doing"
+                                                      AutomationProperties.Name="Activity"
+                                                      IsChecked="{Binding IsOpen, Source={x:Static controls:ConsoleState.Shared}, Mode=TwoWay}">
+                                            <controls:ActivityToggleContent/>
+                                        </ToggleButton>
                                         <!-- Compact only: brings the rail over the body. -->
-                                        <ToggleButton x:Name="railToggle" Style="{x:Null}" Visibility="Collapsed" Margin="8,0,0,0"
-                                                      Cursor="Hand" FocusVisualStyle="{StaticResource FocusVisual}"
+                                        <ToggleButton x:Name="railToggle" Style="{StaticResource HeaderToggle}" Visibility="Collapsed" Margin="8,0,0,0"
                                                       ToolTip="Show or hide the details panel" AutomationProperties.Name="Details panel"
                                                       IsChecked="{Binding IsRailOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
-                                            <ToggleButton.Template>
-                                                <ControlTemplate TargetType="{x:Type ToggleButton}">
-                                                    <Border x:Name="tb" Background="{DynamicResource ControlBrush}" BorderBrush="{DynamicResource EdgeBrush}"
-                                                            BorderThickness="1" CornerRadius="7" Padding="12,5" MinHeight="34">
-                                                        <StackPanel Orientation="Horizontal" TextElement.Foreground="{DynamicResource InkBrush}">
-                                                            <controls:LineIcon Data="{DynamicResource IconInfo}" Width="15" Height="15"/>
-                                                            <TextBlock Text="Details" Margin="7,0,0,0" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"/>
-                                                        </StackPanel>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsChecked" Value="True">
-                                                            <Setter TargetName="tb" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
-                                                            <Setter TargetName="tb" Property="Background" Value="{DynamicResource PrimaryFaintBrush}"/>
-                                                        </Trigger>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="tb" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </ToggleButton.Template>
+                                            <StackPanel Orientation="Horizontal">
+                                                <controls:LineIcon Data="{DynamicResource IconInfo}" Width="15" Height="15"/>
+                                                <TextBlock Text="Details" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
                                         </ToggleButton>
                                     </StackPanel>
                                 </Grid>
@@ -1414,6 +1430,9 @@
                                 <ContentPresenter x:Name="body" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                                   Margin="32,24,32,28" MaxWidth="{TemplateBinding ContentMaxWidth}"/>
                             </ScrollViewer>
+
+                            <!-- Activity: slides up from under the footer, over the bottom of the body. -->
+                            <controls:ActivityPanel x:Name="activity" Grid.Row="1" Visibility="Collapsed" Panel.ZIndex="5"/>
 
                             <!-- Footer -->
                             <Border x:Name="footer" Grid.Row="2" Padding="32,14" MinHeight="62"
@@ -1433,18 +1452,14 @@
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                                         <ContentPresenter Content="{TemplateBinding Rail}" Margin="22,22,22,24"/>
                                     </ScrollViewer>
-                                    <!-- Pinned under the scrolling inspector. -->
-                                    <Border x:Name="console" Grid.Row="1" Visibility="Collapsed" Padding="22,14,22,18"
-                                            BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
-                                        <controls:ActivityConsole/>
-                                    </Border>
                                 </Grid>
                             </Border>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="HasConsole" Value="True">
-                            <Setter TargetName="console" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="activity" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="activityToggle" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="Leading" Value="{x:Null}">
                             <Setter TargetName="leading" Property="Visibility" Value="Collapsed"/>

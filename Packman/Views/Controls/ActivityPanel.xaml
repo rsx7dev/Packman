@@ -1,0 +1,24 @@
+<UserControl x:Class="Packman.Views.Controls.ActivityPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Packman.Views.Controls"
+             VerticalAlignment="Bottom" ClipToBounds="True" Padding="0,28,0,0">
+    <!-- The Activity panel: the live console, slid up from under the page footer over the
+         bottom of the body. Clipped to its own box so it appears to come out from under the
+         footer; the top padding leaves room for its shadow. Open state is ConsoleState.IsOpen. -->
+    <Grid x:Name="Sheet" Visibility="Collapsed">
+        <Grid.RenderTransform>
+            <TranslateTransform x:Name="Shift"/>
+        </Grid.RenderTransform>
+        <!-- Shadow on its own layer so the console text keeps ClearType. -->
+        <Border Background="{DynamicResource PanelBrush}">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="8" Direction="90" Opacity="0.10" Color="Black"/>
+            </Border.Effect>
+        </Border>
+        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource EdgeBrush}" BorderThickness="0,1,0,0"
+                Padding="32,14,32,14">
+            <controls:ActivityConsole/>
+        </Border>
+    </Grid>
+</UserControl>

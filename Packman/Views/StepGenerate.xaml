@@ -154,10 +154,7 @@
                 <!-- ═══ CREATE NEW ═══ -->
                 <StackPanel x:Name="SourceFields" IsEnabled="{Binding CanEditPackageInputs}"
                             Visibility="{Binding IsUpgradeMode, Converter={StaticResource InverseBoolToVis}}">
-                    <controls:SectionHeader Title="Start with your installer"
-                                            Caption="Choose the source first. Review the detected details before generating your package."/>
-
-                    <TextBlock Style="{StaticResource FieldLabel}" Margin="0,16,0,6">
+                    <TextBlock Style="{StaticResource FieldLabel}" Margin="0,0,0,6">
                         <Run Text="Source installer"/><Run Text=" *" Foreground="{DynamicResource AccentTextBrush}"/>
                     </TextBlock>
                     <!-- Drop zone: the whole dashed area takes a dropped file, not just the field. -->

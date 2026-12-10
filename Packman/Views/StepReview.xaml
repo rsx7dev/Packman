@@ -41,10 +41,7 @@
                             </StackPanel>
                         </Button>
                     </StackPanel>
-                    <StackPanel>
-                        <TextBlock Text="Review &amp; publish" Style="{StaticResource H2}"/>
-                        <TextBlock Text="Check what will be sent to Microsoft Intune before publishing." Style="{StaticResource SubText}" Margin="0,2,0,0"/>
-                    </StackPanel>
+                    <Border/>
                 </DockPanel>
                 <Border Style="{StaticResource SectionRule}" Margin="0,16,0,22"/>
 

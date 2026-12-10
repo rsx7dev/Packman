@@ -57,7 +57,7 @@ public partial class ActivityConsole : UserControl
     private void Refresh()
     {
         var awayInWindow = State.IsPoppedOut && !IsDetached;
-        var showLines = IsDetached || (!State.IsPoppedOut && !State.IsCollapsed);
+        var showLines = IsDetached || !State.IsPoppedOut;
 
         Grip.Visibility = !IsDetached && showLines ? Visibility.Visible : Visibility.Collapsed;
         Body.Visibility = showLines ? Visibility.Visible : Visibility.Collapsed;
@@ -65,9 +65,7 @@ public partial class ActivityConsole : UserControl
         Body.Height = IsDetached ? double.NaN : State.Height;
         PoppedOutNote.Visibility = awayInWindow ? Visibility.Visible : Visibility.Collapsed;
 
-        CollapseButton.IsEnabled = !IsDetached && !State.IsPoppedOut;
-        Chevron.Visibility = CollapseButton.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
-        ChevronTurn.Angle = State.IsCollapsed ? 0 : 90;
+        CloseButton.Visibility = IsDetached ? Visibility.Collapsed : Visibility.Visible;
 
         PlaceButton.ToolTip = IsDetached ? "Dock the console back into the main window" : "Open the console in its own window";
         PlaceButton.Visibility = awayInWindow ? Visibility.Collapsed : Visibility.Visible;
@@ -108,7 +106,7 @@ public partial class ActivityConsole : UserControl
         State.Height = Math.Min(max, State.Height - e.VerticalChange);
     }
 
-    private void Collapse_Click(object sender, RoutedEventArgs e) => State.IsCollapsed = !State.IsCollapsed;
+    private void Close_Click(object sender, RoutedEventArgs e) => State.IsOpen = false;
 
     private void Filter_Click(object sender, RoutedEventArgs e) => State.IssuesOnly = !State.IssuesOnly;
 

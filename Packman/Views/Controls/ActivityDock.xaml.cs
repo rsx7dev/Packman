@@ -60,11 +60,13 @@ public partial class ActivityDock : UserControl
         if (!IsActive)
         {
             _timer.Stop();
+            ConsoleState.Shared.JobEnded();
             return;
         }
         _startedAt = DateTime.UtcNow;
         UpdateElapsed();
         _timer.Start();
+        ConsoleState.Shared.JobStarted();
         Packman.Helpers.Motion.Enter(this, rise: 10);
     }
 
