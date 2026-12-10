@@ -241,16 +241,16 @@
                     <controls:PageFrame HasConsole="True" ContentMaxWidth="860"
                                         IsBodyScrollable="False"
                                         Visibility="{Binding IsWizard, Converter={StaticResource BoolToVis}}">
-                        <controls:PageFrame.HeaderBottom>
-                            <!-- Stepper: one card per step, saying what the step involves. -->
-                            <ItemsControl ItemsSource="{Binding Steps}" ItemTemplate="{StaticResource StepperItem}" Margin="0,14" Focusable="False">
+                        <controls:PageFrame.Leading>
+                            <!-- Stepper: on the header row, with Activity at its right end. -->
+                            <ItemsControl ItemsSource="{Binding Steps}" ItemTemplate="{StaticResource StepperItem}" Focusable="False">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <UniformGrid Rows="1"/>
+                                        <StackPanel Orientation="Horizontal"/>
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
-                        </controls:PageFrame.HeaderBottom>
+                        </controls:PageFrame.Leading>
 
                         <controls:PageFrame.Footer>
                             <StackPanel>

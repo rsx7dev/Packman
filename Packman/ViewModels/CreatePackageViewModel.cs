@@ -303,8 +303,11 @@ public class CreatePackageViewModel : ObservableObject
         set { if (Set(ref _msiSearch, value)) RaiseInstallerState(); }
     }
 
-    /// <summary>The full Property table, narrowed by the search text.</summary>
-    public IReadOnlyList<MsiInfoService.MsiProperty> MsiProperties => _currentMsiInfo?.Search(_msiSearch) ?? [];
+    /// <summary>The public properties, which a command line can set; a search looks through the whole Property table.</summary>
+    public IReadOnlyList<MsiInfoService.MsiProperty> MsiProperties =>
+        _currentMsiInfo == null ? []
+        : string.IsNullOrWhiteSpace(_msiSearch) ? _currentMsiInfo.Properties.Where(p => p.IsPublic).ToList()
+        : _currentMsiInfo.Search(_msiSearch);
 
     public bool HasMsiMatches => MsiProperties.Count > 0;
     public bool HasNoMsiMatches => HasMsiInsight && !HasMsiMatches;

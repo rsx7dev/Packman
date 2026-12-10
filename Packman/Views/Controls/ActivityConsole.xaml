@@ -89,7 +89,7 @@
                     <ItemsControl x:Name="LinesList" Margin="10,8" Focusable="False" AutomationProperties.Name="Live console">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,3">
+                                <TextBlock FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,3" Loaded="Line_Loaded">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{DynamicResource Text2Brush}"/>

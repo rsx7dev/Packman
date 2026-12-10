@@ -108,6 +108,13 @@ public partial class ActivityConsole : UserControl
 
     private void Close_Click(object sender, RoutedEventArgs e) => State.IsOpen = false;
 
+    // A line that just arrived eases in; older lines shown again when the panel reopens do not.
+    private void Line_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ActivityLine line } element && DateTime.Now - line.Time < TimeSpan.FromSeconds(1))
+            Motion.Enter(element, rise: 6, ms: 200);
+    }
+
     private void Filter_Click(object sender, RoutedEventArgs e) => State.IssuesOnly = !State.IssuesOnly;
 
     private void Place_Click(object sender, RoutedEventArgs e)

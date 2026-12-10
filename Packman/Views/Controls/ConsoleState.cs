@@ -31,7 +31,7 @@ public sealed class ConsoleState : ObservableObject
         };
     }
 
-    private readonly DispatcherTimer _closeLater = new() { Interval = TimeSpan.FromSeconds(1.6) };
+    private readonly DispatcherTimer _closeLater = new() { Interval = TimeSpan.FromSeconds(4) };
     private bool _openedForJob;
 
     /// <summary>A job started: the panel opens for it unless the user already had it open.</summary>
@@ -42,7 +42,7 @@ public sealed class ConsoleState : ObservableObject
         IsOpen = true;
     }
 
-    /// <summary>A job ended: a panel it opened closes shortly after a clean run.</summary>
+    /// <summary>A job ended: a panel it opened closes 4s after a clean run.</summary>
     public void JobEnded()
     {
         if (_openedForJob && IsOpen) _closeLater.Start();

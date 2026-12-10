@@ -30,8 +30,8 @@
                            Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
                            AutomationProperties.LiveSetting="Polite"/>
             </StackPanel>
-            <ProgressBar Grid.Column="1" Width="200" Height="6" Margin="16,0,0,0" VerticalAlignment="Center"
-                         Minimum="0" Maximum="100" Value="{Binding Progress, ElementName=Root, Mode=OneWay}"
+            <ProgressBar x:Name="Bar" Grid.Column="1" Width="200" Height="6" Margin="16,0,0,0" VerticalAlignment="Center"
+                         Minimum="0" Maximum="100"
                          IsIndeterminate="{Binding IsIndeterminate, ElementName=Root}"
                          AutomationProperties.Name="{Binding JobName, ElementName=Root, StringFormat='{}{0} progress'}"/>
             <TextBlock Grid.Column="2" Text="{Binding Elapsed, ElementName=Root}" Margin="16,0,0,0" VerticalAlignment="Center"

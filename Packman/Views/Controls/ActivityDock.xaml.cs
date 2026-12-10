@@ -23,7 +23,8 @@ public partial class ActivityDock : UserControl
 
     /// <summary>0 to 100.</summary>
     public static readonly DependencyProperty ProgressProperty =
-        DependencyProperty.Register(nameof(Progress), typeof(double), typeof(ActivityDock), new PropertyMetadata(0.0));
+        DependencyProperty.Register(nameof(Progress), typeof(double), typeof(ActivityDock),
+            new PropertyMetadata(0.0, (d, _) => ((ActivityDock)d).GlideBar()));
 
     /// <summary>For jobs that report no progress.</summary>
     public static readonly DependencyProperty IsIndeterminateProperty =
@@ -68,6 +69,21 @@ public partial class ActivityDock : UserControl
         _timer.Start();
         ConsoleState.Shared.JobStarted();
         Packman.Helpers.Motion.Enter(this, rise: 10);
+    }
+
+    private void GlideBar()
+    {
+        if (!Packman.Helpers.Motion.Enabled || Progress < Bar.Value)
+        {
+            Bar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, null);
+            Bar.Value = Progress;
+            return;
+        }
+        Bar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty,
+            new System.Windows.Media.Animation.DoubleAnimation(Progress, TimeSpan.FromMilliseconds(400))
+            {
+                EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }
+            });
     }
 
     private void UpdateElapsed()

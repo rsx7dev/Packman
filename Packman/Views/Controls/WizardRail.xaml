@@ -288,11 +288,11 @@
                                        Style="{StaticResource SubText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0"/>
                         </StackPanel>
 
-                        <TextBlock Text="All properties" Style="{StaticResource H3}" Margin="0,22,0,8"/>
+                        <TextBlock Text="Public properties" Style="{StaticResource H3}" Margin="0,22,0,8"/>
                         <Grid>
-                            <TextBox Style="{StaticResource TextField}" Padding="38,0,11,0" AutomationProperties.Name="Search MSI properties"
+                            <TextBox Style="{StaticResource TextField}" Padding="38,0,11,0" AutomationProperties.Name="Search all MSI properties"
                                      Background="{DynamicResource Card2Brush}" BorderBrush="Transparent"
-                                     local:PlaceholderText.Text="Search MSI properties"
+                                     local:PlaceholderText.Text="Search all MSI properties"
                                      Text="{Binding CreatePackage.MsiSearch, UpdateSourceTrigger=PropertyChanged}"/>
                             <controls:LineIcon Data="{DynamicResource IconSearch}" HorizontalAlignment="Left" Margin="13,0,0,0"
                                                Foreground="{DynamicResource FaintBrush}" IsHitTestVisible="False"/>
