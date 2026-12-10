@@ -12,7 +12,7 @@
                        Visibility="{Binding IsComplete, Converter={StaticResource BoolToVis}}"/>
             <controls:PublishStepList Margin="0,14,0,0"/>
             <!-- Result: neutral until the run ends with warnings (amber) or fails (red). -->
-            <Border Margin="0,18,0,0" Visibility="{Binding ResultText, Converter={StaticResource NonEmptyToVis}}">
+            <Border x:Name="ResultCallout" Margin="0,18,0,0" Visibility="{Binding ResultText, Converter={StaticResource NonEmptyToVis}}">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource CalloutNeutral}">
                         <Style.Triggers>

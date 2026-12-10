@@ -1,6 +1,7 @@
 <UserControl x:Class="Packman.Views.Controls.PublishStepList"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:Packman.Helpers"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Packman.ViewModels"
@@ -20,7 +21,8 @@
 
                         <!-- status mark -->
                         <Grid Grid.Column="0" Width="22" Height="22" VerticalAlignment="Center">
-                            <Border CornerRadius="11" Background="{DynamicResource OkSoftBrush}" Visibility="{Binding IsDone, Converter={StaticResource BoolToVis}}">
+                            <Border CornerRadius="11" Background="{DynamicResource OkSoftBrush}" Visibility="{Binding IsDone, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform><ScaleTransform x:Name="donePop"/></Border.RenderTransform>
                                 <Viewbox Width="12" Height="12">
                                     <Path Data="{StaticResource IconCheck}" Stroke="{DynamicResource OkBrush}" StrokeThickness="2.8" Style="{StaticResource Icon}"/>
                                 </Viewbox>
@@ -28,7 +30,8 @@
                             <Border CornerRadius="11" Background="{DynamicResource PrimarySoftBrush}" Visibility="{Binding IsWorking, Converter={StaticResource BoolToVis}}">
                                 <Ellipse Width="8" Height="8" Fill="{DynamicResource AccentTextBrush}"/>
                             </Border>
-                            <Border CornerRadius="11" Background="{DynamicResource BadSoftBrush}" Visibility="{Binding IsError, Converter={StaticResource BoolToVis}}">
+                            <Border CornerRadius="11" Background="{DynamicResource BadSoftBrush}" Visibility="{Binding IsError, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform><ScaleTransform x:Name="errorPop"/></Border.RenderTransform>
                                 <Viewbox Width="11" Height="11">
                                     <Path Data="{StaticResource IconX}" Stroke="{DynamicResource BadBrush}" StrokeThickness="2.4" Style="{StaticResource Icon}"/>
                                 </Viewbox>
@@ -74,6 +77,45 @@
                         </TextBlock>
                     </Grid>
                 </Border>
+                <DataTemplate.Triggers>
+                    <!-- A finished step's check (or a failed step's cross) pops in. -->
+                    <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding IsDone}" Value="True"/>
+                            <Condition Binding="{Binding Source={x:Static helpers:Motion.Enabled}}" Value="True"/>
+                        </MultiDataTrigger.Conditions>
+                        <MultiDataTrigger.EnterActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="donePop" Storyboard.TargetProperty="ScaleX" From="0.3" To="1" Duration="0:0:0.28">
+                                        <DoubleAnimation.EasingFunction><BackEase Amplitude="0.6" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                    <DoubleAnimation Storyboard.TargetName="donePop" Storyboard.TargetProperty="ScaleY" From="0.3" To="1" Duration="0:0:0.28">
+                                        <DoubleAnimation.EasingFunction><BackEase Amplitude="0.6" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </MultiDataTrigger.EnterActions>
+                    </MultiDataTrigger>
+                    <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding IsError}" Value="True"/>
+                            <Condition Binding="{Binding Source={x:Static helpers:Motion.Enabled}}" Value="True"/>
+                        </MultiDataTrigger.Conditions>
+                        <MultiDataTrigger.EnterActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="errorPop" Storyboard.TargetProperty="ScaleX" From="0.3" To="1" Duration="0:0:0.28">
+                                        <DoubleAnimation.EasingFunction><BackEase Amplitude="0.6" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                    <DoubleAnimation Storyboard.TargetName="errorPop" Storyboard.TargetProperty="ScaleY" From="0.3" To="1" Duration="0:0:0.28">
+                                        <DoubleAnimation.EasingFunction><BackEase Amplitude="0.6" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </MultiDataTrigger.EnterActions>
+                    </MultiDataTrigger>
+                </DataTemplate.Triggers>
             </DataTemplate>
         </ItemsControl.ItemTemplate>
     </ItemsControl>

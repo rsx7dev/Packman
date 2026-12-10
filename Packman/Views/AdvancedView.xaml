@@ -1,6 +1,7 @@
 <UserControl x:Class="Packman.Views.AdvancedView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:Packman.Helpers"
              xmlns:controls="clr-namespace:Packman.Views.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -42,30 +43,35 @@
         </Style>
     </UserControl.Resources>
 
-    <controls:PageFrame Title="Advanced" Subtitle="Bulk and reverse-lookup actions the Intune portal doesn't offer">
+    <controls:PageFrame>
 
         <!-- ══ Tabs ═════════════════════════════════════════════════════ -->
         <controls:PageFrame.HeaderBottom>
-            <WrapPanel>
-                <RadioButton x:Name="TabBulkAdd" Style="{StaticResource PageTab}" IsChecked="True">
-                    <StackPanel Orientation="Horizontal">
-                        <controls:LineIcon Data="{DynamicResource IconGroup}" Width="15" Height="15" Margin="0,0,8,0"/>
-                        <TextBlock Text="Bulk add PCs to group" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </RadioButton>
-                <RadioButton x:Name="TabPcGroups" Style="{StaticResource PageTab}">
-                    <StackPanel Orientation="Horizontal">
-                        <controls:LineIcon Data="{DynamicResource IconLaptop}" Width="15" Height="15" Margin="0,0,8,0"/>
-                        <TextBlock Text="PC group membership" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </RadioButton>
-                <RadioButton x:Name="TabGroupApps" Style="{StaticResource PageTab}">
-                    <StackPanel Orientation="Horizontal">
-                        <controls:LineIcon Data="{DynamicResource IconApp}" Width="15" Height="15" Margin="0,0,8,0"/>
-                        <TextBlock Text="Apps assigned to group" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </RadioButton>
-            </WrapPanel>
+            <Grid helpers:TabUnderline.IsEnabled="True">
+                <WrapPanel>
+                    <RadioButton x:Name="TabBulkAdd" Style="{StaticResource PageTab}" IsChecked="True">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:LineIcon Data="{DynamicResource IconGroup}" Width="15" Height="15" Margin="0,0,8,0"/>
+                            <TextBlock Text="Bulk add PCs to group" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="TabPcGroups" Style="{StaticResource PageTab}">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:LineIcon Data="{DynamicResource IconLaptop}" Width="15" Height="15" Margin="0,0,8,0"/>
+                            <TextBlock Text="PC group membership" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="TabGroupApps" Style="{StaticResource PageTab}">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:LineIcon Data="{DynamicResource IconApp}" Width="15" Height="15" Margin="0,0,8,0"/>
+                            <TextBlock Text="Apps assigned to group" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                </WrapPanel>
+                <!-- Underline for the checked tab, moved by helpers:TabUnderline. -->
+                <Border Width="0" Height="2" CornerRadius="1" HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Background="{DynamicResource AccentMarkBrush}" IsHitTestVisible="False"/>
+            </Grid>
         </controls:PageFrame.HeaderBottom>
 
         <!-- ══ Rail: directory action ═══════════════════════════════════

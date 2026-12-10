@@ -26,7 +26,7 @@ public partial class App : Application
         if (AppServices.Settings.Settings.NetworkPaths.IsComplete)
         {
             ShowMainWindow();
-            ConnectSavedAppRegistration();
+            ConnectSavedSignIn();
         }
         else
         {
@@ -56,36 +56,40 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// App-only auth needs no user interaction, so a configured app registration is
-    /// connected at launch. Without it the app sits at "Not connected" pointing the user
-    /// at a browser sign-in that app registration mode does not use.
+    /// Connects at launch without a window: an interactive sign-in from the token cache,
+    /// or a configured app registration, which needs no user anyway.
     /// </summary>
-    private static void ConnectSavedAppRegistration()
+    private static void ConnectSavedSignIn()
     {
         var settings = AppServices.Settings.Settings;
-        if (settings.AuthMode != Models.AuthMode.AppRegistration) return;
-
         var cfg = settings.Authentication;
+        if (settings.AuthMode == Models.AuthMode.Interactive)
+        {
+            // Back in from the token cache, or left at "Not connected" with no window.
+            _ = SignInSilentlyAsync(Models.AuthMode.Interactive, cfg);
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(cfg.TenantId) ||
             string.IsNullOrWhiteSpace(cfg.ClientId) ||
             string.IsNullOrWhiteSpace(cfg.CertificateThumbprint)) return;
 
         // Not awaited: startup carries on while the token is fetched. Left on the UI thread
         // so the sign-in notification lands there, like every other sign-in does.
-        _ = SignInSilentlyAsync(cfg);
+        _ = SignInSilentlyAsync(Models.AuthMode.AppRegistration, cfg);
     }
 
-    private static async Task SignInSilentlyAsync(Models.AppSettings.AuthConfig cfg)
+    private static async Task SignInSilentlyAsync(Models.AuthMode mode, Models.AppSettings.AuthConfig cfg)
     {
         try
         {
-            await AppServices.Auth.SignInAsync(Models.AuthMode.AppRegistration, cfg, nint.Zero);
+            await AppServices.Auth.SignInAsync(mode, cfg, nint.Zero, silentOnly: true);
         }
         catch (Exception ex)
         {
             // A missing certificate or withdrawn consent must not block startup. The user
             // sees "Not connected" and the Settings connection test explains why.
-            Debug.WriteLine($"App registration sign-in at startup failed: {ex.Message}");
+            Debug.WriteLine($"Sign-in at startup failed: {ex.Message}");
         }
     }
 

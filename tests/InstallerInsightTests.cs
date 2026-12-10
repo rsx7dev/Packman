@@ -581,8 +581,8 @@ internal static class InstallerInsightTests
             "A single quote in MSI arguments is not escaped");
 
         const string Guid = "{3FA85F64-5717-4562-B3FC-2C963F66AFA6}";
-        Equal($"Start-ADTMsiProcess -Action 'Uninstall' -FilePath '{Guid}'", PsadtScript.UninstallCommand(true, "app.msi", Guid));
-        Equal($"Start-ADTMsiProcess -Action 'Uninstall' -FilePath '{Guid}' -AdditionalArgumentList 'REMOVE=ALL'",
+        Equal($"Start-ADTMsiProcess -Action 'Uninstall' -ProductCode '{Guid}'", PsadtScript.UninstallCommand(true, "app.msi", Guid));
+        Equal($"Start-ADTMsiProcess -Action 'Uninstall' -ProductCode '{Guid}' -AdditionalArgumentList 'REMOVE=ALL'",
             PsadtScript.UninstallCommand(true, "app.msi", Guid, "REMOVE=ALL"));
     }
 

@@ -11,8 +11,7 @@
 
     <!-- Publish a package built earlier. The sections match the wizard's Configure step,
          so the two forms read as one. DataContext: UploadToIntuneViewModel. -->
-    <controls:PageFrame Title="Upload to Intune" HasConsole="True" ContentMaxWidth="860"
-                        Subtitle="Publish an existing PSADT package to Microsoft Intune">
+    <controls:PageFrame HasConsole="True" ContentMaxWidth="860">
 
         <!-- ═══════════ FOOTER ═══════════ -->
         <controls:PageFrame.Footer>
@@ -141,6 +140,9 @@
                                               Subtitle="{Binding Manufacturer}"
                                               Meta="{Binding PackageMeta}"
                                               IconPath="{Binding PackageIconPath}"/>
+                        <Button Style="{StaticResource LinkButton}" Content="Change icon…" HorizontalAlignment="Left" Margin="-2,8,0,0"
+                                Click="ChangeIcon_Click"
+                                ToolTip="Choose the PNG or JPEG shown for the app in Intune and Company Portal."/>
                         <TextBlock Text="Name in Intune" Style="{StaticResource FieldLabel}" Margin="0,18,0,6"/>
                         <TextBox AutomationProperties.Name="Name in Intune" Style="{StaticResource TextField}"
                                  Text="{Binding IntuneDisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>

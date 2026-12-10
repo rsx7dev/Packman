@@ -177,7 +177,7 @@ public sealed class TemplateLayoutTests : IDisposable
         Assert.Equal("App", script.AppName);
         Assert.Equal(context, script.InstallContext);
         Assert.Contains("Start-ADTMsiProcess -Action 'Install'", script.Content);
-        Assert.Contains("-Action 'Uninstall' -FilePath '{3FA85F64-5717-4562-B3FC-2C963F66AFA6}'", script.Content);
+        Assert.Contains("-Action 'Uninstall' -ProductCode '{3FA85F64-5717-4562-B3FC-2C963F66AFA6}'", script.Content);
 
         var ast = Parser.ParseInput(script.Content, out _, out var errors);
         Assert.Empty(errors);

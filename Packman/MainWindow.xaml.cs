@@ -17,8 +17,10 @@ public partial class MainWindow : FluentWindow
 
     public MainWindow()
     {
-        DataContext = new MainViewModel();
+        var vm = new MainViewModel();
+        DataContext = vm;
         InitializeComponent();
+        WizardTestRail.DataContext = vm.RemoteTest;
 
         ApplicationsPage.AppOpened += app =>
         {
@@ -231,7 +233,14 @@ public partial class MainWindow : FluentWindow
         AdvancedPage.Refresh();
     }
 
-    private void SettingsNavBtn_Checked(object sender, RoutedEventArgs e) => ShowOnly(SettingsPage, "Settings");
+    private void SettingsNavBtn_Checked(object sender, RoutedEventArgs e)
+    {
+        ShowOnly(SettingsPage, "Settings");
+        // The gear turns a quarter as Settings opens, ending upright.
+        if (Packman.Helpers.Motion.Enabled)
+            SettingsGearTurn.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(-90, 0, TimeSpan.FromMilliseconds(420))
+                { EasingFunction = new BackEase { Amplitude = 0.4, EasingMode = EasingMode.EaseOut } });
+    }
 
     // ── Bottom menu bar pill ──
     // The highlight slides to the new page's item. Its leading edge moves faster than its
@@ -273,8 +282,7 @@ public partial class MainWindow : FluentWindow
         var left = item.TranslatePoint(new Point(0, 0), MenuBarItems).X;
         var right = left + item.ActualWidth;
 
-        // Windows' "Animation effects" setting off means no motion.
-        if (!animate || !SystemParameters.ClientAreaAnimation)
+        if (!animate || !Packman.Helpers.Motion.Enabled)
         {
             BeginAnimation(PillLeftProperty, null);
             BeginAnimation(PillRightProperty, null);

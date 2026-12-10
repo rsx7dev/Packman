@@ -18,6 +18,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Identity.Client" Version="4.67.2" />
     <PackageReference Include="Microsoft.Identity.Client.Broker" Version="4.67.2" />
+    <PackageReference Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.67.2" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <!-- PowerShell remoting for the Remote Test tool. Pinned to the version vendored in
          packages/; bump both together. -->
@@ -47,6 +48,12 @@
     <None Include="PSADT\**\*" Exclude="PSADT\**\.gitkeep" CopyToOutputDirectory="PreserveNewest" />
     <!-- Monaco editor assets for the in-app script editor -->
     <None Include="MonacoEditor\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WPF renders on the CPU in Remote Desktop sessions unless this is on. With it, a
+         session that has a graphics card uses it; one without is unchanged. -->
+    <RuntimeHostConfigurationOption Include="Switch.System.Windows.Media.EnableHardwareAccelerationInRdp" Value="true" />
   </ItemGroup>
 
 </Project>

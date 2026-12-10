@@ -244,7 +244,11 @@ public partial class ApplicationDetailView : UserControl
     private void Flyout_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if ((bool)e.NewValue)
+        {
+            // Slides in from the right edge it is docked to.
+            Packman.Helpers.Motion.Enter((UIElement)sender, rise: 0, ms: 240, slide: 28);
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() => FlyoutCloseButton.Focus()));
+        }
         else
             _flyoutOpener?.Focus();
     }
