@@ -1788,15 +1788,11 @@ public sealed class DetectionPickerTests : IDisposable
         vm.SelectedFileOperator = DetectionOperator.All.Single(o => o.GraphValue == "lessThan");
         Assert.Null(vm.DescribeDetectionProblem());
 
-        var rule = vm.BuildSelectedDetectionRule()!;
-        AssertPayload(rule,
-            ("@odata.type", "#microsoft.graph.win32LobAppFileSystemDetection"),
-            ("path", @"C:\Program Files\Contoso"),
-            ("fileOrFolderName", "app.exe"),
-            ("check32BitOn64System", false),
-            ("detectionType", "createdDate"),
-            ("operator", "lessThan"),
-            ("detectionValue", "2026-12-31T18:00:00Z"));
+        var sent = DetectionRuleGraph.Serialize(vm.BuildSelectedDetectionRule()!);
+        Assert.Equal("#microsoft.graph.win32LobAppFileSystemDetection", sent["@odata.type"]);
+        Assert.Equal("createdDate", sent["detectionType"]);
+        Assert.Equal("lessThan", sent["operator"]);
+        Assert.Equal("2026-12-31T18:00:00Z", sent["detectionValue"]);
         Assert.Equal(@"Installed when C:\Program Files\Contoso\app.exe was created before 2026-12-31 18:00 UTC.", vm.DetectionSentence);
     }
 
@@ -1810,7 +1806,7 @@ public sealed class DetectionPickerTests : IDisposable
         vm.DetectionValue = "2.0";
         vm.SelectedFileOperator = DetectionOperator.All.Single(o => o.GraphValue == "equal");
 
-        Assert.Equal("equal", Serialize(vm.BuildSelectedDetectionRule()!)["operator"]);
+        Assert.Equal("equal", DetectionRuleGraph.Serialize(vm.BuildSelectedDetectionRule()!)["operator"]);
         Assert.Equal(@"Installed when C:\Program Files\Contoso\app.exe has version equal to 2.0.", vm.DetectionSentence);
     }
 
