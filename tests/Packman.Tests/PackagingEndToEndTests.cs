@@ -241,11 +241,17 @@ public sealed class PackagingEndToEndTests(ITestOutputHelper output) : IDisposab
         Assert.DoesNotContain("<uninstall flags>", script.Content);
 
         var ast = AssertParses(script);
-        var calls = Commands(ast, "Start-ADTProcess");
-        Assert.Equal(2, calls.Count);
-        Assert.Equal(["Install", "Uninstall"], calls.Select(c => c.Phase).Order().ToArray());
-        Assert.All(calls, c => Assert.Contains("/S", Literals(c.Command)));
-        Assert.All(calls, c => Assert.Contains(Path.GetFileName(ExeNotepadPlusPlus), c.Text));
+        // Install runs the setup file; uninstall runs the uninstaller the setup registered,
+        // found by name, because running an NSIS setup again does not remove the app.
+        var install = Assert.Single(Commands(ast, "Start-ADTProcess"));
+        Assert.Equal("Install", install.Phase);
+        Assert.Contains("/S", Literals(install.Command));
+        Assert.Contains(Path.GetFileName(ExeNotepadPlusPlus), install.Text);
+        var uninstall = Assert.Single(Commands(ast, "Uninstall-ADTApplication"));
+        Assert.Equal("Uninstall", uninstall.Phase);
+        Assert.Contains("/S", Literals(uninstall.Command));
+        Assert.Contains("Notepad++ Silent*", Literals(uninstall.Command));
+        Assert.Contains("EXE", Literals(uninstall.Command));
         Assert.Empty(PackagePreflight.EmptyPhases(ast));
         Assert.Empty(PackagePreflight.Check(ready.PackagePath));
     }

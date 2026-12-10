@@ -62,7 +62,9 @@ internal static class SetupTests
             ("Upgrade copies Icon and extra-folder contents from the previous version", UpgradeCopiesOptionalFolders),
             ("Setup is shown only until the packages folder is set", SetupShownUntilFolderSet),
             ("Empty template and tool paths use the bundled ones; a path of your own wins", BundledPathsAreTheDefault),
-            ("A missing folder keeps setup open and saves nothing", MissingFolderStays),
+            ("A missing folder is created on the second Get started, not the first", MissingFolderStays),
+            ("A folder Packman cannot create keeps setup open and saves nothing", UnreachableFolderStays),
+            ("Editing the folder withdraws the create question", CreateQuestionResetsOnEdit),
             ("A folder edited while it is checked is not saved on the old result", FolderEditDuringCheck),
             ("Completing setup saves only the packages folder", CompletingSavesOnlyTheFolder),
             ("A layout saved in Settings applies to the next package and leaves the first untouched", SettingsLayoutAppliesToNewPackages),
@@ -182,12 +184,53 @@ internal static class SetupTests
         var completed = false;
         vm.Completed += () => completed = true;
 
-        vm.ApplicationsRoot = Path.Combine(TempDir(), "missing");
+        var missing = Path.Combine(TempDir(), "missing", "packages");
+        vm.ApplicationsRoot = missing;
+        Wait(vm.NextAsync());
+
+        IsFalse(completed, "setup stays open");
+        Equal("warn", vm.ApplicationsRootCheck!.Kind);
+        Equal(OnboardingViewModel.CreateQuestion, vm.ApplicationsRootCheck!.Message);
+        IsFalse(Directory.Exists(missing), "nothing is created before the user answers");
+        IsFalse(File.Exists(settings.Path), "nothing is saved");
+
+        // Get started again for the same folder is the answer: create it and carry on.
+        Wait(vm.NextAsync());
+        IsTrue(Directory.Exists(missing), "the folder is created on the second press");
+        IsTrue(completed, "setup completes once the folder exists");
+        Equal(missing, new SettingsService(settings.Path).Settings.NetworkPaths.IntuneApplications);
+    }
+
+    private static void UnreachableFolderStays()
+    {
+        var settings = TempSettings();
+        var vm = new OnboardingViewModel(settings.Service);
+        var completed = false;
+        vm.Completed += () => completed = true;
+
+        // Not a full path, so there is nothing Packman could create.
+        vm.ApplicationsRoot = "packages-folder";
+        Wait(vm.NextAsync());
         Wait(vm.NextAsync());
 
         IsFalse(completed, "setup stays open");
         Equal("bad", vm.ApplicationsRootCheck!.Kind);
         IsFalse(File.Exists(settings.Path), "nothing is saved");
+    }
+
+    private static void CreateQuestionResetsOnEdit()
+    {
+        var settings = TempSettings();
+        var vm = new OnboardingViewModel(settings.Service);
+        var first = Path.Combine(TempDir(), "first");
+        var second = Path.Combine(TempDir(), "second");
+        vm.ApplicationsRoot = first;
+        Wait(vm.NextAsync());
+        vm.ApplicationsRoot = second;
+        Wait(vm.NextAsync());
+
+        IsFalse(Directory.Exists(first) || Directory.Exists(second), "an answer for one folder is not taken for another");
+        Equal(OnboardingViewModel.CreateQuestion, vm.ApplicationsRootCheck!.Message);
     }
 
     private static void FolderEditDuringCheck()

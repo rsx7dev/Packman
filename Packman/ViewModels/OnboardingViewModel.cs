@@ -1,3 +1,4 @@
+using System.IO;
 using Packman.Helpers;
 using Packman.Services;
 
@@ -20,7 +21,12 @@ public sealed class OnboardingViewModel : ObservableObject
     public string ApplicationsRoot
     {
         get => _applicationsRoot;
-        set { if (Set(ref _applicationsRoot, value)) ApplicationsRootCheck = null; }
+        set
+        {
+            if (!Set(ref _applicationsRoot, value)) return;
+            ApplicationsRootCheck = null;
+            _seenFor = null;
+        }
     }
 
     private SetupCheck? _applicationsRootCheck;
@@ -37,7 +43,19 @@ public sealed class OnboardingViewModel : ObservableObject
     public AsyncRelayCommand NextCommand { get; }
     public RelayCommand CancelCommand { get; }
 
-    /// <summary>What Get started runs: checks the folder, saves it and completes. A bad folder stays on the page.</summary>
+    // The folder whose warning or "create it?" question is on screen. Pressing Get started
+    // again for the same folder is the answer: continue anyway, or create the folder.
+    private string? _seenFor;
+
+    internal const string ContinueAnyway = " Press Get started again to continue anyway.";
+    internal const string CreateQuestion =
+        "This folder does not exist yet. Press Get started again to create it, or choose another folder.";
+
+    /// <summary>
+    /// What Get started runs: checks the folder, saves it and completes. A bad folder stays on the
+    /// page. A missing folder is created on the second press, and a warning (read-only) is shown
+    /// once before the second press continues, so it is read before the window closes.
+    /// </summary>
     public async Task NextAsync()
     {
         if (IsBusy) return;
@@ -47,12 +65,36 @@ public sealed class OnboardingViewModel : ObservableObject
         IsBusy = true;
         try
         {
+            var answered = _seenFor != null && _seenFor == root;
             // WaitAsync lets Cancel free the page while a dead share is still timing out.
-            var check = await Task.Run(() => SetupChecks.ApplicationsRoot(root)).WaitAsync(_cts.Token);
+            var (check, creatable) = await Task.Run(() =>
+            {
+                if (answered && CanCreate(root)) Directory.CreateDirectory(root);
+                return (SetupChecks.ApplicationsRoot(root), CanCreate(root));
+            }).WaitAsync(_cts.Token);
             // A folder edited while the check ran makes it stale; the user presses Get started again.
             if (root != ApplicationsRoot.Trim()) return;
+
+            if (check.Kind == "bad" && creatable)
+            {
+                ApplicationsRootCheck = new("warn", CreateQuestion);
+                _seenFor = root;
+                return;
+            }
+            if (check.Kind == "warn" && !answered)
+            {
+                ApplicationsRootCheck = check with { Message = check.Message + ContinueAnyway };
+                _seenFor = root;
+                return;
+            }
             ApplicationsRootCheck = check;
             if (check.Kind == "bad") return;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ApplicationsRootCheck = new("bad", $"The folder could not be created: {ex.Message}");
+            _seenFor = null;
+            return;
         }
         catch (OperationCanceledException)
         {
@@ -74,6 +116,22 @@ public sealed class OnboardingViewModel : ObservableObject
             return;
         }
         Completed?.Invoke();
+    }
+
+    /// <summary>A full path that is not there yet, on a drive or share that is: Packman can make it.</summary>
+    private static bool CanCreate(string path)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path) || Directory.Exists(path) || File.Exists(path))
+                return false;
+            var volume = Path.GetPathRoot(path);
+            return !string.IsNullOrEmpty(volume) && Directory.Exists(volume);
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return false;
+        }
     }
 
     public OnboardingViewModel(SettingsService svc)

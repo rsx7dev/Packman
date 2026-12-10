@@ -350,6 +350,21 @@ public class CreatePackageViewModel : ObservableObject
         AddMsiFeatureCommand.RaiseCanExecuteChanged();
     }
 
+    /// <summary>
+    /// A certain detection fills in the type's silent set, so a plain NSIS or Inno setup needs
+    /// no clicks. Switches the user already typed are kept; anything less than High leaves
+    /// the placeholders for the user to decide.
+    /// </summary>
+    private void FillRecommendedSwitches(InstallerDetection detection)
+    {
+        if (detection.Confidence != Confidence.High) return;
+        string Recommended(bool uninstall) => string.Join(' ', detection.Kind.Switches
+            .Where(s => s.Recommended && s.Uninstall == uninstall)
+            .Select(s => InstallerCatalog.WithLogFolder(s, _psadtLogFolder).Text));
+        if (string.IsNullOrWhiteSpace(InstallArguments)) InstallArguments = Recommended(uninstall: false);
+        if (string.IsNullOrWhiteSpace(UninstallArguments)) UninstallArguments = Recommended(uninstall: true);
+    }
+
     private void AddSwitch(string text, bool uninstall)
     {
         var last = ExeKind?.Switches.FirstOrDefault(s => s.MustBeLast && s.Uninstall == uninstall)?.Text;
@@ -413,8 +428,9 @@ public class CreatePackageViewModel : ObservableObject
                 if (info.IsValid)
                 {
                     CurrentMsiInfo = info;
-                    Fill(ref _appName, info.ProductName, nameof(AppName), nameof(PreviewTitle));
-                    Fill(ref _manufacturer, info.Manufacturer, nameof(Manufacturer));
+                    Fill(ref _appName, MetadataExtractor.StripVersion(info.ProductName, info.ProductVersion),
+                        nameof(AppName), nameof(PreviewTitle));
+                    Fill(ref _manufacturer, MetadataExtractor.CleanCompanyName(info.Manufacturer), nameof(Manufacturer));
                     Fill(ref _version, info.ProductVersion, nameof(Version), nameof(PreviewMeta));
                 }
                 else
@@ -428,6 +444,7 @@ public class CreatePackageViewModel : ObservableObject
                 var detection = await Task.Run(() => InstallerDetector.Detect(path));
                 if (sequence != _readSequence) return;
                 _detection = detection;
+                FillRecommendedSwitches(detection);
             }
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
