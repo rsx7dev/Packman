@@ -15,7 +15,9 @@ public partial class IntuneService
     public Task<List<DeviceInstallStatus>> GetDeviceInstallStatusAsync(string appId,
         IProgress<(int Read, int Total)>? progress = null, CancellationToken ct = default)
         => ReadDeviceInstallStatusAsync(async skip => (await _graph.PostQueryAsync(
-                $"{GraphClient.Beta}/deviceManagement/reports/getDeviceInstallStatusReport",
+                // Graph no longer serves getDeviceInstallStatusReport ("Resource not found for
+                // the segment"); this is the action the Intune portal calls for the same report.
+                $"{GraphClient.Beta}/deviceManagement/reports/microsoft.graph.retrieveDeviceAppInstallationStatusReport",
                 new { filter = $"(ApplicationId eq '{OData.Literal(appId)}')", top = DeviceReportPageSize, skip },
                 "Device install status report", ct)).Json,
             DeviceReportPageSize, progress, ct);
