@@ -92,7 +92,7 @@ public sealed class FakeIntune : HttpMessageHandler
     private Task<HttpResponseMessage> Answer(HttpRequestMessage request, string method, string path)
     {
 
-        if (request.RequestUri.Host == "fake.blob.core.windows.net")
+        if (request.RequestUri!.Host == "fake.blob.core.windows.net")
             return Respond(HttpStatusCode.Created, "");
         if (method == "DELETE")
             return Respond(DeleteStatus, DeleteStatus == HttpStatusCode.NoContent ? "" : Error("Forbidden"));
