@@ -732,7 +732,7 @@ public sealed class PublishPipelineSigningTests : IDisposable
     }
 
     [Fact]
-    public void FilesToSignLeavesAPowerShellFileThatAlreadyCarriesASignatureBlockAlone()
+    public void FilesToSignLeavesAPowerShellFileWhoseSignatureVerifiesAlone()
     {
         var package = Package("AlreadySigned");
         var application = PsadtLayout.ApplicationFolder(package);
@@ -740,10 +740,26 @@ public sealed class PublishPipelineSigningTests : IDisposable
             $"function Get-Vendor {{ }}\r\n{PsadtScript.SignatureBegin}\r\n# MIIabc\r\n{PsadtScript.SignatureEnd}\r\n");
         var unsigned = Write(Path.Combine(application, "Vendor", "Ours.psm1"), "function Get-Ours { }\r\n");
 
-        var files = PackageSigningService.FilesToSign(PsadtLayout.ScriptPath(package));
+        // Stands in for WinVerifyTrust answering "intact and trusted".
+        var files = PackageSigningService.FilesToSign(PsadtLayout.ScriptPath(package), verify: _ => 0);
 
         Assert.DoesNotContain(alreadySigned, files);
         Assert.Contains(unsigned, files);
+    }
+
+    [Fact]
+    public void FilesToSignRefusesAFileThatOnlyLooksSigned()
+    {
+        var package = Package("LooksSigned");
+        var application = PsadtLayout.ApplicationFolder(package);
+        // The text of a signature block without a signature: skipping it used to ship it as is.
+        Write(Path.Combine(application, "Vendor", "Vendor.psm1"),
+            $"function Get-Vendor {{ }}\r\n{PsadtScript.SignatureBegin}\r\n# MIIabc\r\n{PsadtScript.SignatureEnd}\r\n");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => PackageSigningService.FilesToSign(PsadtLayout.ScriptPath(package)));
+
+        Assert.Contains(Path.Combine("Vendor", "Vendor.psm1"), ex.Message);
+        Assert.Contains("before anything was signed", ex.Message);
     }
 
     [Fact]
@@ -825,6 +841,43 @@ public sealed class PublishPipelineSigningTests : IDisposable
                      second[..second.IndexOf(PsadtScript.SignatureBegin, StringComparison.Ordinal)]);
         // The signature itself is intact; only the self-signed root is untrusted.
         Assert.True(Verify(scriptPath).Status is "UnknownError" or "NotTrusted");
+    }
+
+    [Fact]
+    public async Task AScriptChangedAfterItWasSignedStopsTheNextSigningWithoutTouchingAnything()
+    {
+        if (!CanTimestamp) return;   // No route to the timestamp server: see RealTimestampServer.
+        var package = Package("Tampered");
+        var manifest = Path.Combine(PsadtLayout.ApplicationFolder(package), PsadtLayout.ToolkitFolderName, "PSAppDeployToolkit.psd1");
+        await PackageSigningService.SignAsync(package, Signer());
+
+        // Someone with write access to the share edits the signed module but keeps its block.
+        var signed = File.ReadAllText(manifest);
+        File.WriteAllText(manifest, "@{ Injected = $true }" + signed[signed.IndexOf("\r\n", StringComparison.Ordinal)..]);
+        var scriptBefore = File.ReadAllText(PsadtLayout.ScriptPath(package));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => PackageSigningService.SignAsync(package, Signer()));
+
+        Assert.Contains("PSAppDeployToolkit.psd1", ex.Message);
+        Assert.StartsWith("@{ Injected", File.ReadAllText(manifest));
+        Assert.Equal(scriptBefore, File.ReadAllText(PsadtLayout.ScriptPath(package)));
+    }
+
+    [Fact]
+    public async Task OurOwnIntactSignatureIsKeptThoughThisComputerDoesNotTrustItsRoot()
+    {
+        if (!CanTimestamp) return;   // No route to the timestamp server: see RealTimestampServer.
+        var package = Package("OwnSignature");
+        var manifest = Path.Combine(PsadtLayout.ApplicationFolder(package), PsadtLayout.ToolkitFolderName, "PSAppDeployToolkit.psd1");
+        await PackageSigningService.SignAsync(package, Signer());
+        var signed = File.ReadAllText(manifest);
+
+        var files = PackageSigningService.FilesToSign(PsadtLayout.ScriptPath(package), _certificates.Valid.Thumbprint);
+
+        Assert.DoesNotContain(manifest, files);
+        // Without naming the certificate, the untrusted root is a problem like any other.
+        Assert.Throws<InvalidOperationException>(() => PackageSigningService.FilesToSign(PsadtLayout.ScriptPath(package)));
+        Assert.Equal(signed, File.ReadAllText(manifest));
     }
 
     // ── Certificates the signer refuses ───────────────────────────────────────

@@ -104,7 +104,7 @@ public static class SandboxTestRunner
             Send "Copying files to $staged..."
             $timer = [Diagnostics.Stopwatch]::StartNew()
             $copy = Start-Process -FilePath ([Environment]::SystemDirectory + '\robocopy.exe') -PassThru -WindowStyle Hidden `
-                -ArgumentList ('"{0}" "{1}" /MIR /R:2 /W:5 /NP /NFL /NDL /NJH /NJS' -f $source, $staged)
+                -ArgumentList ('"{0}" "{1}" /MIR /XJ /R:2 /W:5 /NP /NFL /NDL /NJH /NJS' -f $source, $staged)
             $null = $copy.Handle
             while (-not $copy.HasExited) { Start-Sleep -Seconds 1; Send '__ALIVE__' }
             if ($copy.ExitCode -ge 8) { throw "Robocopy failed with exit code $($copy.ExitCode)." }

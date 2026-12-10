@@ -37,14 +37,24 @@ public sealed class ContractTests : GraphStaticsFixture
     {
         Assert.DoesNotContain(IntuneAuthService.InteractiveScopes, scope =>
             scope.StartsWith("Group", StringComparison.OrdinalIgnoreCase) || scope.StartsWith("Device.", StringComparison.OrdinalIgnoreCase));
-        Assert.Subset(IntuneAuthService.DirectoryScopes.ToHashSet(), IntuneAuthService.GroupCreateScopes.ToHashSet());
+    }
+
+    [Fact]
+    public void GroupReadWriteIsOnlyEverAskedForToCreateGroups()
+    {
+        // Membership changes need GroupMember only; Group.ReadWrite.All could rename, delete or
+        // re-own almost any group, so neither Advanced nor an app registration asks for it.
+        Assert.DoesNotContain("Group.ReadWrite.All", IntuneAuthService.DirectoryScopes);
+        Assert.DoesNotContain("Group.ReadWrite.All", IntuneAuthService.AppPermissions);
+        Assert.Contains("Group.Create", IntuneAuthService.AppPermissions);
+        Assert.Equal(new[] { "Group.ReadWrite.All" }, IntuneAuthService.GroupCreateScopes);
     }
 
     [Fact]
     public void WriteScopesAreRequestedSeparately()
     {
         Assert.Equal(new[] { "DeviceManagementApps.ReadWrite.All" }, IntuneAuthService.PublishScopes);
-        Assert.Equal(new[] { "Group.ReadWrite.All", "GroupMember.ReadWrite.All", "Device.Read.All", "User.ReadBasic.All" }, IntuneAuthService.DirectoryScopes);
+        Assert.Equal(new[] { "Group.Read.All", "GroupMember.ReadWrite.All", "Device.Read.All", "User.ReadBasic.All" }, IntuneAuthService.DirectoryScopes);
         Assert.Equal(new[] { "Group.ReadWrite.All" }, IntuneAuthService.GroupCreateScopes);
     }
 

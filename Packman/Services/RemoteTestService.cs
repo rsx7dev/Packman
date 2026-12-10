@@ -345,7 +345,9 @@ public class RemoteTestService
         string basePath, string remotePackagePath, string workingDirectory, string consoleLog, string configPath)
     {
         var psExec = PsExecTestRunner.Find(psExecPath) ?? throw new InvalidOperationException(PsExecMissing);
-        output($"Using {psExec}");
+        if (PsExecTestRunner.SignatureProblem(psExec) is { } signatureProblem)
+            throw new InvalidOperationException(signatureProblem);
+        output($"Using {psExec} (signed by Microsoft)");
         output("PsExec is started with -accepteula, which accepts the Sysinternals license terms for your account on this computer.");
 
         string targetUnc = RemoteStaging.AdminShare(computerName, remotePackagePath);
@@ -803,14 +805,16 @@ public class RemoteTestService
 
     internal static async Task CopyWithRobocopyAsync(string source, string destination, Action<int?>? progress, CancellationToken ct)
     {
-        // /MIR mirrors, /MT:16 multithreaded, /J unbuffered, /NOOFFLOAD skips the ODX
+        // /MIR mirrors, /XJ skips junctions and symbolic links (one planted in the package
+        // would otherwise pull whatever it points at into a folder SYSTEM runs from, as
+        // DirectoryCopy already refuses to), /MT:16 multithreaded, /J unbuffered, /NOOFFLOAD skips the ODX
         // attempt (unusable over SMB), /R:2 /W:5 replaces the 1M-retry defaults, and
         // /NP /NFL /NDL drops per-file output, which otherwise dominates the runtime.
         // No /SEC or /COPYALL: copied files must inherit the staging folder's ACL.
         var psi = new ProcessStartInfo
         {
             FileName = Path.Combine(Environment.SystemDirectory, "robocopy.exe"),   // never found through the current folder or PATH
-            Arguments = $"\"{source.TrimEnd('\\')}\" \"{destination.TrimEnd('\\')}\" /MIR /MT:16 /J /NOOFFLOAD /R:2 /W:5 /NP /NFL /NDL /NJH",
+            Arguments = $"\"{source.TrimEnd('\\')}\" \"{destination.TrimEnd('\\')}\" /MIR /XJ /MT:16 /J /NOOFFLOAD /R:2 /W:5 /NP /NFL /NDL /NJH",
             UseShellExecute = false,
             RedirectStandardOutput = true,
             CreateNoWindow = true

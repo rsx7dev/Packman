@@ -7,4 +7,10 @@ namespace Packman.Services;
 public interface IFileSigner
 {
     Task<SigningResult> SignFileAsync(string filePath, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Thumbprint of the certificate this signer signs with, when there is one. A file it signed
+    /// earlier keeps that signature even where this computer does not trust the certificate's root.
+    /// </summary>
+    string? CertificateThumbprint => null;
 }
