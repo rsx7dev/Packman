@@ -56,6 +56,7 @@ public class UploadStepViewModel : ObservableObject
     private static readonly string[] DetectionDependents =
     [
         nameof(IsFileDetection), nameof(IsFileVersionDetection), nameof(IsRegistryDetection),
+        nameof(IsRegistryValueDetection), nameof(IsScriptDetection), nameof(RegistryValueLabel),
         nameof(IsMsiDetection), nameof(HasNoMsiProductCode),
     ];
 
@@ -68,6 +69,7 @@ public class UploadStepViewModel : ObservableObject
         GroupPicker.SelectedGroups.CollectionChanged += (_, _) =>
             RaiseAll(nameof(AssignmentCount), nameof(HasAssignment), nameof(AssignmentState), nameof(AssignmentDetail));
         _auth.StateChanged += RaiseReadiness;
+        _auth.StateChanged += OnSignInChanged;
         Supersedence = new SupersedencePickerViewModel(OwnAppId);
         Supersedence.Changed += () => RaiseAll(nameof(HasSupersedence), nameof(SupersedenceRailText));
 
@@ -136,7 +138,7 @@ public class UploadStepViewModel : ObservableObject
     public PublishRunViewModel Publish { get; } = new();
 
     // ── Detection method ───────────────────────────────────────────────
-    public List<string> DetectionMethods { get; } = DetectionMethod.All;
+    public List<string> DetectionMethods { get; } = DetectionMethod.Wizard;
     public IReadOnlyList<string> RegistryHives { get; } = RegistryHiveNames.All;
 
     public string SelectedDetectionMethod
@@ -158,7 +160,94 @@ public class UploadStepViewModel : ObservableObject
 
     public bool IsFileDetection => _selectedDetectionMethod is DetectionMethod.FileExists or DetectionMethod.FileVersion;
     public bool IsFileVersionDetection => _selectedDetectionMethod == DetectionMethod.FileVersion;
-    public bool IsRegistryDetection => _selectedDetectionMethod == DetectionMethod.RegistryKey;
+    public bool IsRegistryDetection => _selectedDetectionMethod is DetectionMethod.RegistryKey or DetectionMethod.RegistryValue;
+    public bool IsRegistryValueDetection => _selectedDetectionMethod == DetectionMethod.RegistryValue;
+    public bool IsScriptDetection => _selectedDetectionMethod == DetectionMethod.Script;
+
+    /// <summary>The value name is optional for "key exists" and required for a comparison.</summary>
+    public string RegistryValueLabel => IsRegistryValueDetection ? "Value name" : "Value name (optional)";
+
+    // ── Registry value comparison ──
+    public IReadOnlyList<RegistryComparison> RegistryComparisons => RegistryComparison.All;
+
+    private RegistryComparison _registryComparison = RegistryComparison.All[0];
+    public RegistryComparison SelectedRegistryComparison
+    {
+        get => _registryComparison;
+        set
+        {
+            if (value == null || !Set(ref _registryComparison, value)) return;
+            OnPropertyChanged(nameof(RegistryOperators));
+            // Text compares for equality only; keep the operator one of those.
+            if (!RegistryOperators.Contains(_registryOperator))
+                SelectedRegistryOperator = RegistryOperators[0];
+            RefreshDetectionSummary();
+        }
+    }
+
+    public IReadOnlyList<DetectionOperator> RegistryOperators =>
+        _registryComparison.GraphType == "string" ? DetectionOperator.ForText : DetectionOperator.All;
+
+    private DetectionOperator _registryOperator = DetectionOperator.All[2];
+    public DetectionOperator SelectedRegistryOperator
+    {
+        get => _registryOperator;
+        set { if (value != null && Set(ref _registryOperator, value)) RefreshDetectionSummary(); }
+    }
+
+    private string _registryCompareValue = "";
+    public string RegistryCompareValue
+    {
+        get => _registryCompareValue;
+        set { if (Set(ref _registryCompareValue, value)) RefreshDetectionSummary(); }
+    }
+
+    // ── PowerShell detection script ──
+    private string _scriptPath = "";
+    private byte[]? _scriptBytes;
+    private string _scriptReadError = "";
+
+    /// <summary>The .ps1 Intune runs to detect the app. Read when chosen, so typing elsewhere never touches the share.</summary>
+    public string ScriptPath
+    {
+        get => _scriptPath;
+        set
+        {
+            if (!Set(ref _scriptPath, value)) return;
+            ReadScript();
+            RefreshDetectionSummary();
+        }
+    }
+
+    private bool _scriptRunAs32Bit;
+    public bool ScriptRunAs32Bit { get => _scriptRunAs32Bit; set { if (Set(ref _scriptRunAs32Bit, value)) RefreshDetectionSummary(); } }
+
+    private bool _scriptEnforceSignature;
+    public bool ScriptEnforceSignature { get => _scriptEnforceSignature; set { if (Set(ref _scriptEnforceSignature, value)) RefreshDetectionSummary(); } }
+
+    /// <summary>Intune refuses detection scripts much over this size.</summary>
+    internal const int MaxScriptBytes = 200 * 1024;
+
+    private void ReadScript()
+    {
+        _scriptBytes = null;
+        _scriptReadError = "";
+        var path = _scriptPath.Trim().Trim('"');
+        if (path.Length == 0) return;
+        try
+        {
+            if (!path.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)) { _scriptReadError = "Choose a PowerShell script (.ps1)."; return; }
+            if (!File.Exists(path)) { _scriptReadError = "The detection script was not found."; return; }
+            var bytes = File.ReadAllBytes(path);
+            if (bytes.Length == 0) _scriptReadError = "The detection script is empty.";
+            else if (bytes.Length > MaxScriptBytes) _scriptReadError = "The detection script is larger than Intune accepts (200 KB).";
+            else _scriptBytes = bytes;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            _scriptReadError = $"The detection script could not be read: {ex.Message}";
+        }
+    }
     public bool IsMsiDetection => _selectedDetectionMethod == DetectionMethod.MsiProductCode;
 
     /// <summary>MSI detection selected but no product code was found.</summary>
@@ -316,6 +405,130 @@ public class UploadStepViewModel : ObservableObject
     /// <summary>Seeded from Settings, then editable for this package.</summary>
     public GroupPickerViewModel GroupPicker { get; } = new();
 
+    // ── App information (description, owner, developer, notes, categories) ──
+    private string _description = "";
+    /// <summary>Shown to users in Company Portal. Left blank, the name in Intune is used, as before.</summary>
+    public string Description { get => _description; set => Set(ref _description, value); }
+
+    private string _owner = "";
+    public string Owner { get => _owner; set => Set(ref _owner, value); }
+
+    private string _developer = "";
+    public string Developer { get => _developer; set => Set(ref _developer, value); }
+
+    private string _notes = "";
+    public string Notes { get => _notes; set => Set(ref _notes, value); }
+
+    /// <summary>The tenant's app categories, loaded once signed in; ticked ones are added at publish.</summary>
+    public ObservableCollection<AppCategory> Categories { get; } = new();
+    public bool HasCategories => Categories.Count > 0;
+
+    private string _categoriesHint = "";
+    public string CategoriesHint { get => _categoriesHint; private set => Set(ref _categoriesHint, value); }
+
+    private bool _categoriesLoaded;
+    private Task? _loadingCategories;
+
+    /// <summary>Loads the tenant's categories once per sign-in; ticks survive a reload by id.</summary>
+    public Task LoadCategoriesAsync()
+    {
+        if (_categoriesLoaded || !_auth.IsSignedIn) return Task.CompletedTask;
+        return _loadingCategories ??= LoadCategoriesCoreAsync();
+    }
+
+    private async Task LoadCategoriesCoreAsync()
+    {
+        try
+        {
+            var ticked = Categories.Where(c => c.IsSelected).Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var found = await AppServices.Apps.GetAppCategoriesAsync();
+            Categories.Clear();
+            foreach (var c in found)
+            {
+                c.IsSelected = ticked.Contains(c.Id);
+                Categories.Add(c);
+            }
+            _categoriesLoaded = true;
+            CategoriesHint = found.Count == 0 ? "This tenant has no app categories. Add them in the Intune admin center." : "";
+        }
+        catch (Exception ex)
+        {
+            CategoriesHint = $"Categories could not be loaded: {ex.Message}";
+        }
+        finally
+        {
+            _loadingCategories = null;
+            OnPropertyChanged(nameof(HasCategories));
+        }
+    }
+
+    private void OnSignInChanged()
+    {
+        // Categories belong to the tenant; a different sign-in gets its own list.
+        _categoriesLoaded = false;
+        Categories.Clear();
+        CategoriesHint = "";
+        OnPropertyChanged(nameof(HasCategories));
+        if (_auth.IsSignedIn && !string.IsNullOrEmpty(_create.CurrentPackagePath))
+            ErrorReporter.FireAndForget(LoadCategoriesAsync);
+    }
+
+    public PublishMetadata BuildMetadata() => new()
+    {
+        Description = Description.Trim(),
+        Owner = Owner.Trim(),
+        Developer = Developer.Trim(),
+        Notes = Notes.Trim(),
+        CategoryIds = Categories.Where(c => c.IsSelected).Select(c => c.Id).ToList(),
+    };
+
+    // ── Assignment options (notifications, availability, deadline) ──
+    public IReadOnlyList<string> NotificationChoices { get; } =
+        AssignmentOptions.NotificationChoices.Select(c => c.Label).ToList();
+
+    private string _selectedNotification = AssignmentOptions.NotificationChoices[0].Label;
+    public string SelectedNotification { get => _selectedNotification; set => Set(ref _selectedNotification, value); }
+
+    private string _availableFrom = "";
+    /// <summary>yyyy-MM-dd HH:mm; blank is as soon as possible.</summary>
+    public string AvailableFrom { get => _availableFrom; set => Set(ref _availableFrom, value, [nameof(AssignmentOptionsProblem)]); }
+
+    private string _deadline = "";
+    /// <summary>Required assignments only; blank is as soon as possible.</summary>
+    public string Deadline { get => _deadline; set => Set(ref _deadline, value, [nameof(AssignmentOptionsProblem)]); }
+
+    private bool _useDeviceLocalTime;
+    public bool UseDeviceLocalTime { get => _useDeviceLocalTime; set => Set(ref _useDeviceLocalTime, value); }
+
+    /// <summary>Why the typed times can't be used, or empty.</summary>
+    public string AssignmentOptionsProblem
+    {
+        get
+        {
+            if (!AssignmentOptions.TryParseTime(AvailableFrom, out var start))
+                return "Availability must be a date and time like 2026-12-31 08:00, or blank for as soon as possible.";
+            if (!AssignmentOptions.TryParseTime(Deadline, out var deadline))
+                return "The deadline must be a date and time like 2026-12-31 18:00, or blank for as soon as possible.";
+            if (start != null && deadline != null && deadline < start)
+                return "The deadline is before the app becomes available.";
+            return "";
+        }
+    }
+
+    public AssignmentOptions BuildAssignmentOptions()
+    {
+        AssignmentOptions.TryParseTime(AvailableFrom, out var start);
+        AssignmentOptions.TryParseTime(Deadline, out var deadline);
+        return new AssignmentOptions
+        {
+            Notifications = AssignmentOptions.NotificationChoices.FirstOrDefault(c => c.Label == SelectedNotification).Value
+                            ?? AssignmentOptions.DefaultNotifications,
+            AvailableFrom = start,
+            Deadline = deadline,
+            UseDeviceLocalTime = UseDeviceLocalTime,
+        };
+    }
+
     // ── Review ─────────────────────────────────────────────────────────
     public string ReviewName { get => _reviewName; private set => Set(ref _reviewName, value); }
     public string ReviewVendor { get => _reviewVendor; private set => Set(ref _reviewVendor, value); }
@@ -348,8 +561,10 @@ public class UploadStepViewModel : ObservableObject
         {
             ApplyIntuneDefaults();
             SelectedDeployMode = DeployModeDefault;
+            ResetAppInformation();
             _defaultsAppliedFor = _create.CurrentPackagePath;
         }
+        ErrorReporter.FireAndForget(LoadCategoriesAsync);
 
         // Seeding needs a sign-in; when the user arrives signed out and signs in later,
         // the defaults are still owed to this package.
@@ -388,6 +603,20 @@ public class UploadStepViewModel : ObservableObject
             var size = await Task.Run(() => GetSourceSizeBytes(packagePath));
             if (_create.CurrentPackagePath == packagePath) ReviewSize = ByteSize.Format(size);
         });
+    }
+
+    /// <summary>A new package starts with blank app information and the default assignment options.</summary>
+    private void ResetAppInformation()
+    {
+        Description = "";
+        Owner = "";
+        Developer = "";
+        Notes = "";
+        foreach (var c in Categories) c.IsSelected = false;
+        SelectedNotification = AssignmentOptions.NotificationChoices[0].Label;
+        AvailableFrom = "";
+        Deadline = "";
+        UseDeviceLocalTime = false;
     }
 
     private async Task SeedGroupsAsync(string packagePath)
@@ -474,6 +703,20 @@ public class UploadStepViewModel : ObservableObject
             => "Detection needs a registry key path.",
         DetectionMethod.RegistryKey when Blank(SelectedRegistryHive)
             => "Detection needs a registry hive.",
+        DetectionMethod.RegistryValue when Blank(RegistryKeyPath) || Blank(SelectedRegistryHive)
+            => "Detection needs a registry hive and key path.",
+        DetectionMethod.RegistryValue when Blank(RegistryValueName)
+            => "Detection needs the name of the registry value to compare.",
+        DetectionMethod.RegistryValue when Blank(RegistryCompareValue)
+            => "Detection needs the value to compare against.",
+        DetectionMethod.RegistryValue when _registryComparison.GraphType == "version" && !DetectionInput.IsVersion(RegistryCompareValue)
+            => DetectionInput.VersionProblem,
+        DetectionMethod.RegistryValue when _registryComparison.GraphType == "integer" && !DetectionInput.IsInteger(RegistryCompareValue)
+            => DetectionInput.IntegerProblem,
+        DetectionMethod.Script when Blank(ScriptPath)
+            => "Detection needs a PowerShell script. Choose the .ps1 file.",
+        DetectionMethod.Script when _scriptBytes == null
+            => _scriptReadError.Length > 0 ? _scriptReadError : "The detection script could not be read.",
         DetectionMethod.MsiProductCode when Blank(DetectionProductCode)
             => "Detection needs an MSI product code.",
         DetectionMethod.MsiProductCode when DetectionInput.NormalizeProductCode(DetectionProductCode) == null
@@ -485,7 +728,17 @@ public class UploadStepViewModel : ObservableObject
 
     // Null while the fields can't make a rule: the problem is reported, never thrown from a setter.
     private DetectionRule? BuildSelectedDetectionRule() => DescribeDetectionProblem() != null ? null
-        : DetectionRuleFactory.FromMethod(
+        : SelectedDetectionMethod switch
+        {
+            DetectionMethod.RegistryValue => DetectionRuleFactory.RegistryValueCompare(
+                SelectedRegistryHive, RegistryKeyPath, RegistryValueName,
+                _registryComparison.GraphType, _registryOperator.GraphValue, RegistryCompareValue,
+                is32BitApp: string.Equals(_create.Architecture, "x86", StringComparison.OrdinalIgnoreCase)),
+            DetectionMethod.Script => DetectionRuleFactory.Script(_scriptBytes!, ScriptRunAs32Bit, ScriptEnforceSignature),
+            _ => BuildBasicRule(),
+        };
+
+    private DetectionRule? BuildBasicRule() => DetectionRuleFactory.FromMethod(
             SelectedDetectionMethod,
             DetectionPath, DetectionName, DetectionValue, null,
             SelectedRegistryHive, RegistryKeyPath, RegistryValueName,
@@ -568,6 +821,12 @@ public class UploadStepViewModel : ObservableObject
                 id => AppServices.Apps.ApplicationExistsAsync(id), AppServices.Dialogs))
             return;
 
+        if (AssignmentOptionsProblem is { Length: > 0 } timing)
+        {
+            StatusText = timing;
+            return;
+        }
+
         var invalidCode = ReturnCodes.FirstOrDefault(r => r.ToInfo() == null);
         if (invalidCode != null)
         {
@@ -601,6 +860,8 @@ public class UploadStepViewModel : ObservableObject
         var iconPath = PsadtLayout.FindIcon(_create.CurrentPackagePath)
             ?? (string.IsNullOrEmpty(_create.ExtractedIconPath) ? null : _create.ExtractedIconPath);
         var supersedence = Supersedence.Links;
+        var metadata = BuildMetadata();
+        var assignmentOptions = BuildAssignmentOptions();
 
         NativeCodeSigner? signer = settings.CodeSigning.Enabled
             ? new NativeCodeSigner(settings.CodeSigning.CertificateThumbprint, settings.CodeSigning.TimestampServer)
@@ -617,7 +878,8 @@ public class UploadStepViewModel : ObservableObject
                 appInfo.DisplayName, appInfo.InstallContext, iconPath, progress, supersedence,
                 groupAssignment, requirements, returnCodes,
                 settings.IntuneDefaults.PrivacyUrl, settings.IntuneDefaults.InformationUrl,
-                assignedGroups, settings.IntuneDefaults.RestartBehavior, settings.IntuneDefaults.MaxRunTimeMinutes, ct),
+                assignedGroups, settings.IntuneDefaults.RestartBehavior, settings.IntuneDefaults.MaxRunTimeMinutes,
+                metadata, assignmentOptions, ct),
             appId => (assignedGroups.Count > 0
                 ? $"Published and assigned to {assignedGroups.Count} group(s). App ID {appId}"
                 : $"Published successfully. App ID {appId}")
@@ -651,6 +913,10 @@ public class UploadStepViewModel : ObservableObject
         _registryValueName = "";
         _selectedRegistryHive = RegistryHiveNames.LocalMachine;
         _detectionProductCode = "";
+        _registryCompareValue = "";
+        _scriptPath = "";
+        _scriptBytes = null;
+        _scriptReadError = "";
 
         var productCode = FindMsiProductCode();
         // The product code stays known for the MSI option even when a tested rule wins.
@@ -680,7 +946,8 @@ public class UploadStepViewModel : ObservableObject
         }
 
         RaiseAll(nameof(SelectedDetectionMethod), nameof(DetectionPath), nameof(DetectionName), nameof(DetectionValue),
-                 nameof(RegistryKeyPath), nameof(RegistryValueName), nameof(SelectedRegistryHive), nameof(DetectionProductCode));
+                 nameof(RegistryKeyPath), nameof(RegistryValueName), nameof(SelectedRegistryHive), nameof(DetectionProductCode),
+                 nameof(RegistryCompareValue), nameof(ScriptPath));
         RaiseAll(DetectionDependents);
     }
 }

@@ -72,11 +72,25 @@ public sealed class FakeIntune : HttpMessageHandler
 
     public IReadOnlyList<(string Method, string Path)> Requests { get { lock (_requests) return _requests.ToList(); } }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    private readonly List<(string Path, string Body)> _bodies = [];
+    /// <summary>The JSON body of every Graph POST and PATCH, by path.</summary>
+    public IReadOnlyList<(string Path, string Body)> Bodies { get { lock (_bodies) return _bodies.ToList(); } }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         var path = request.RequestUri!.AbsolutePath;
         var method = request.Method.Method;
         lock (_requests) _requests.Add((method, path));
+        if (request.Content != null && request.RequestUri.Host != "fake.blob.core.windows.net" && method is "POST" or "PATCH")
+        {
+            var body = await request.Content.ReadAsStringAsync(ct);
+            lock (_bodies) _bodies.Add((path, body));
+        }
+        return await Answer(request, method, path);
+    }
+
+    private Task<HttpResponseMessage> Answer(HttpRequestMessage request, string method, string path)
+    {
 
         if (request.RequestUri.Host == "fake.blob.core.windows.net")
             return Respond(HttpStatusCode.Created, "");
@@ -103,6 +117,10 @@ public sealed class FakeIntune : HttpMessageHandler
         }
         if (method == "PATCH")
             return Respond(HttpStatusCode.NoContent, "");
+        if (method == "POST" && (path.EndsWith("/categories/$ref") || path.EndsWith("/categories/%24ref")))
+            return Respond(HttpStatusCode.NoContent, "");
+        if (method == "POST" && path.EndsWith("/assignments"))
+            return Respond(HttpStatusCode.Created, "{\"id\":\"assignment-1\"}");
         if (method == "GET" && path.Contains("/mobileApps/"))
             return Respond(HttpStatusCode.OK, "{\"publishingState\":\"published\"}");
 

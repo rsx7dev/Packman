@@ -108,21 +108,25 @@ public partial class IntuneUploadService
 
     private async Task CreateGroupAssignmentAsync(string appId, string groupId, AssignmentIntent intent, string groupName, UploadLogger log, CancellationToken ct)
     {
+        var intentValue = intent switch
+        {
+            AssignmentIntent.Required => "required",
+            AssignmentIntent.Uninstall => "uninstall",
+            _ => "available",
+        };
         var payload = new Dictionary<string, object>
         {
             ["@odata.type"] = "#microsoft.graph.mobileAppAssignment",
-            ["intent"] = intent switch
-            {
-                AssignmentIntent.Required => "required",
-                AssignmentIntent.Uninstall => "uninstall",
-                _ => "available",
-            },
+            ["intent"] = intentValue,
             ["target"] = new Dictionary<string, object>
             {
                 ["@odata.type"] = "#microsoft.graph.groupAssignmentTarget",
                 ["groupId"] = groupId,
             },
         };
+        // Notifications, availability and deadline; left out when they are Intune's defaults.
+        if (_assignmentOptions.ToGraph(intentValue) is { } settings)
+            payload["settings"] = settings;
         var response = await _graph.PostAsync($"{GraphClient.MobileApps}/{appId}/assignments", payload, "Assign group", ct, throwOnError: false);
         if (response.IsSuccess)
             log.Success($"Assigned '{groupName}' ({intent})");
