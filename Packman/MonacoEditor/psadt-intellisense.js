@@ -8,6 +8,7 @@
   let names = [];           // lower-case names, for the prefix test
   let packageVersion = null; // raw ModuleVersion of the open package, or null
   let exported = null;       // lower-cased FunctionsToExport of the open package, or null
+  let extensions = [];       // custom function names from the package's Extensions module
   let loading = null;
   const snippets = new Map();
 
@@ -32,9 +33,10 @@
     return loading;
   }
 
-  function setVersion(version, functions) {
+  function setVersion(version, functions, extensionNames) {
     packageVersion = version || null;
     exported = Array.isArray(functions) && functions.length ? new Set(functions.map(f => f.toLowerCase())) : null;
+    extensions = Array.isArray(extensionNames) ? extensionNames : [];
   }
 
   function majorMinor(text) {
@@ -198,7 +200,7 @@
     const rest = dashed ? lower.slice(1) : lower;
     const offersFunctions = dashed
       ? rest !== '' && (rest.startsWith('adt') || 'adt'.startsWith(rest))
-      : names.some(n => n.startsWith(lower));
+      : names.some(n => n.startsWith(lower)) || extensions.some(n => n.toLowerCase().startsWith(lower));
     return offersFunctions ? functionItems(dashed, range) : [];
   }
 
@@ -215,7 +217,17 @@
         insertTextRules: asSnippet,
         filterText: dashed ? '-' + fn.name : undefined,
         range
-      }));
+      }))
+      .concat(extensions
+        .filter(n => !byName.has(n.toLowerCase()))
+        .map(n => ({
+          label: n,
+          kind,
+          detail: 'Custom function from this package\'s PSAppDeployToolkit.Extensions',
+          insertText: n,
+          filterText: dashed ? '-' + n : undefined,
+          range
+        })));
   }
 
   function parameterItems(call, range) {

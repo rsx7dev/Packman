@@ -71,7 +71,7 @@ def expected_search(query):
 class Editor:
     """One page with the editor loaded, initialised, opened on an empty PowerShell script, and given a version."""
 
-    def __init__(self, browser, base, version="4.1.7", dark=True, content="", catalog_status=None, functions=None):
+    def __init__(self, browser, base, version="4.1.7", dark=True, content="", catalog_status=None, functions=None, extensions=None):
         self.context = browser.new_context(viewport={"width": 1200, "height": 800})
         self.page = self.context.new_page()
         self.errors = []
@@ -86,7 +86,7 @@ class Editor:
         self.send({"type": "open", "path": SCRIPT_PATH, "content": content, "language": "powershell",
                    "readOnly": False, "eol": "crlf", "activate": True})
         # Sent before the catalog is awaited below, so the version may arrive while the fetch is still running.
-        self.send({"type": "psadtVersion", "version": version, "functions": functions})
+        self.send({"type": "psadtVersion", "version": version, "functions": functions, "extensions": extensions})
         self.page.wait_for_function("window.monaco && monaco.editor.getEditors().length > 0 && window.PsadtIntellisense")
         self.page.evaluate(HELPERS)
         self.page.evaluate("PsadtIntellisense.load('psadt-functions.json')")
@@ -395,6 +395,12 @@ def check_package_exports_win(browser, base):
         assert "Set-ADTEnvironmentVariable" in unavailable and "Get-ADTEnvironment" not in unavailable, f"picker rows {unavailable[:5]}"
 
 
+def check_extension_functions_offered(browser, base):
+    with editor(browser, base, extensions=["New-ADTExampleFunction", "Set-ContosoBranding"]) as ed:
+        assert "New-ADTExampleFunction" in ed.labels("New-ADT"), "Extensions function not offered"
+        assert "Set-ContosoBranding" in ed.labels("Set-Con"), "custom function without -ADT not offered"
+
+
 def check_version_badges(browser, base):
     with editor(browser, base, version="4.1.7") as ed:
         assert ed.page.evaluate("(fn) => PsadtIntellisense.badgeText(fn)", FUNCTIONS["Show-ADTNotifyIcon"]) == "4.2 only"
@@ -555,6 +561,7 @@ CHECKS = [
     ("Signature help lists parameters in catalog order with the active one", check_signature_help_values),
     ("Version filter: 4.1.7, 4.2.0 and no version hide the right functions", check_version_filter),
     ("The package's own exported functions decide availability (4.0.6)", check_package_exports_win),
+    ("Functions from the package's Extensions module are offered", check_extension_functions_offered),
     ("Picker and hover badges: 4.2 only and removed in 4.2", check_version_badges),
     ("Picker groups by verb and lists every function", check_picker_groups_and_rows),
     ("Picker search, arrow keys, Enter inserts at the cursor", check_picker_search_keyboard_and_insert),
