@@ -18,13 +18,31 @@
                      AutomationProperties.Name="{Binding AutomationName, ElementName=Root}"
                      local:PlaceholderText.Text="{Binding Placeholder, ElementName=Root}"
                      Text="{Binding Value, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-            <ToggleButton x:Name="Opener" Grid.Column="1" Margin="6,0,0,0" Width="36" Cursor="Hand"
-                          ToolTip="Pick a date and time"
+            <ToggleButton x:Name="Opener" Grid.Column="1" Margin="6,0,0,0" Width="36" Height="36" Cursor="Hand"
+                          ToolTip="Pick a date and time" FocusVisualStyle="{StaticResource FocusVisual}"
                           AutomationProperties.Name="{Binding AutomationName, ElementName=Root, StringFormat='Pick {0}'}"
                           IsChecked="{Binding IsOpen, ElementName=Picker, Mode=TwoWay}"
+                          IsHitTestVisible="{Binding IsOpen, ElementName=Picker, Converter={StaticResource InverseBool}}"
                           Checked="Opener_Checked">
-                <controls:LineIcon Data="{StaticResource IconCalendar}" Width="16" Height="16"
-                                   Foreground="{DynamicResource Text2Brush}"/>
+                <ToggleButton.Template>
+                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                        <Border x:Name="bd" Background="{DynamicResource ControlBrush}" BorderBrush="{DynamicResource EdgeBrush}"
+                                BorderThickness="1" CornerRadius="7">
+                            <controls:LineIcon x:Name="icon" Data="{StaticResource IconCalendar}" Width="16" Height="16"
+                                               Foreground="{DynamicResource Text2Brush}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource PrimaryFaintBrush}"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
+                                <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </ToggleButton.Template>
             </ToggleButton>
         </Grid>
         <TextBlock x:Name="Hint" FontSize="11.5" Margin="2,5,0,0" TextWrapping="Wrap"
@@ -57,7 +75,7 @@
                                     <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                             Margin="0,0,0,4" Padding="10,5" Click="Preset_Click" Tag="{Binding}"
                                             AutomationProperties.Name="{Binding Label}">
-                                        <StackPanel>
+                                        <StackPanel Width="124">
                                             <TextBlock Text="{Binding Label}" FontSize="12.5"/>
                                             <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{DynamicResource MutedBrush}"/>
                                         </StackPanel>
@@ -69,7 +87,7 @@
 
                     <!-- Calendar and time -->
                     <StackPanel Grid.Column="2">
-                        <Calendar x:Name="Cal" SelectionMode="SingleDate" IsTodayHighlighted="True"
+                        <Calendar x:Name="Cal" SelectionMode="SingleDate" IsTodayHighlighted="False"
                                   SelectedDatesChanged="Cal_SelectedDatesChanged" AutomationProperties.Name="Date"/>
                         <DockPanel Margin="0,10,0,0">
                             <controls:LineIcon DockPanel.Dock="Left" Data="{StaticResource IconClock}" Width="15" Height="15"
