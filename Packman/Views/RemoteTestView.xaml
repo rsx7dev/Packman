@@ -10,78 +10,88 @@
              d:DataContext="{d:DesignInstance Type=vm:RemoteTestViewModel}"
              FontFamily="{StaticResource UIFontFamily}">
 
-    <controls:PageFrame Title="Remote test" HasConsole="True" ContentMaxWidth="860" Subtitle="Test a PSADT package on a Windows device or in Windows Sandbox">
+    <controls:PageFrame Title="Remote test" ContentMaxWidth="860" Subtitle="Test a PSADT package on a Windows device or in Windows Sandbox">
+        <!-- No console here: the Output box carries the PSADT output, and the footer strip the progress. -->
         <controls:PageFrame.Footer>
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
+            <StackPanel>
+                <controls:ActivityDock Margin="0,0,0,12"
+                                       IsActive="{Binding IsRunning}"
+                                       JobName="{Binding RunTitle}"
+                                       Phase="{Binding RunPhase}"
+                                       Progress="{Binding RunProgress}"
+                                       IsIndeterminate="{Binding IsRunIndeterminate}"
+                                       CancelCommand="{Binding CancelCommand}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
 
-                <!-- Last install/uninstall result; before a run and while one runs, the live status. -->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <StackPanel.Style>
-                        <Style TargetType="StackPanel">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding LastRunSucceeded}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </StackPanel.Style>
-                    <Border Width="28" Height="28" CornerRadius="14" BorderThickness="1">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="Background" Value="{DynamicResource OkSoftBrush}"/>
-                                <Setter Property="BorderBrush" Value="{DynamicResource OkLineBrush}"/>
-                                <Setter Property="TextElement.Foreground" Value="{DynamicResource OkBrush}"/>
+                    <!-- Last install/uninstall result; before a run and while one runs, the live status. -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding LastRunSucceeded}" Value="False">
-                                        <Setter Property="Background" Value="{DynamicResource BadSoftBrush}"/>
-                                        <Setter Property="BorderBrush" Value="{DynamicResource BadLineBrush}"/>
-                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource BadBrush}"/>
+                                    <DataTrigger Binding="{Binding LastRunSucceeded}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </Border.Style>
-                        <controls:LineIcon Width="14" Height="14" HorizontalAlignment="Center">
-                            <controls:LineIcon.Style>
-                                <Style TargetType="controls:LineIcon" BasedOn="{StaticResource {x:Type controls:LineIcon}}">
-                                    <Setter Property="Data" Value="{DynamicResource IconCheck}"/>
+                        </StackPanel.Style>
+                        <Border Width="28" Height="28" CornerRadius="14" BorderThickness="1">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource OkSoftBrush}"/>
+                                    <Setter Property="BorderBrush" Value="{DynamicResource OkLineBrush}"/>
+                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource OkBrush}"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding LastRunSucceeded}" Value="False">
-                                            <Setter Property="Data" Value="{DynamicResource IconX}"/>
+                                            <Setter Property="Background" Value="{DynamicResource BadSoftBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource BadLineBrush}"/>
+                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource BadBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </controls:LineIcon.Style>
-                        </controls:LineIcon>
-                    </Border>
-                    <TextBlock Text="{Binding LastRunSummary}" Margin="12,0,0,0" VerticalAlignment="Center"
-                               FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
-                               AutomationProperties.LiveSetting="Polite"/>
-                </StackPanel>
-                <TextBlock VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource SubText}">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding LastRunSucceeded}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                    <Run Text="Status: "/><Run Text="{Binding StatusText, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/>
-                </TextBlock>
+                            </Border.Style>
+                            <controls:LineIcon Width="14" Height="14" HorizontalAlignment="Center">
+                                <controls:LineIcon.Style>
+                                    <Style TargetType="controls:LineIcon" BasedOn="{StaticResource {x:Type controls:LineIcon}}">
+                                        <Setter Property="Data" Value="{DynamicResource IconCheck}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LastRunSucceeded}" Value="False">
+                                                <Setter Property="Data" Value="{DynamicResource IconX}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </controls:LineIcon.Style>
+                            </controls:LineIcon>
+                        </Border>
+                        <TextBlock Text="{Binding LastRunSummary}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                   FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
+                                   AutomationProperties.LiveSetting="Polite"/>
+                    </StackPanel>
+                    <TextBlock VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource SubText}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding LastRunSucceeded}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                        <Run Text="Status: "/><Run Text="{Binding StatusText, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/>
+                    </TextBlock>
 
-                <TextBlock Grid.Column="1" Style="{StaticResource FooterHint}" Margin="18,0"
-                           Text="Tests run on the device only. Nothing is uploaded to Intune."/>
+                    <TextBlock Grid.Column="1" Style="{StaticResource FooterHint}" Margin="18,0"
+                               Text="Tests run on the device only. Nothing is uploaded to Intune."/>
 
-                <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="Clear output"
-                        Command="{Binding ClearLogCommand}"/>
-            </Grid>
+                    <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="Clear output"
+                            Command="{Binding ClearLogCommand}"/>
+                </Grid>
+            </StackPanel>
         </controls:PageFrame.Footer>
 
         <controls:PageFrame.Rail>

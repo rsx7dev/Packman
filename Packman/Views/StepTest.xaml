@@ -170,14 +170,6 @@
                         ToolTip="Search the target for the installed executable and build a detection rule from it."/>
             </Grid>
 
-            <StackPanel Margin="0,14,0,0" Visibility="{Binding IsCopying, Converter={StaticResource BoolToVis}}">
-                <TextBlock Style="{StaticResource Caption}">
-                    <Run Text="Copying package: "/><Run Text="{Binding CopyPercent, Mode=OneWay}"/><Run Text="%"/>
-                </TextBlock>
-                <ProgressBar Margin="0,6,0,0" Minimum="0" Maximum="100"
-                             Value="{Binding CopyPercent, Mode=OneWay}"
-                             AutomationProperties.Name="Copying package"/>
-            </StackPanel>
 
             <!-- Detection rule discovered on the target -->
             <Border Style="{StaticResource CalloutOk}" Margin="0,16,0,0"

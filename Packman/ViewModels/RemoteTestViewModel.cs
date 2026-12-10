@@ -49,6 +49,9 @@ public sealed class RemoteTestViewModel : ObservableObject
     private bool _isOnline;
     private string _statusText = "no target selected";
     private int? _copyPercent;
+    private string _runTitle = "";
+    private string _runPhase = "";
+    private string _runningText = "";
     private bool? _lastRunSucceeded;
     private string _lastRunSummary = "";
     private DetectionRule? _discoveredRule;
@@ -337,10 +340,40 @@ public sealed class RemoteTestViewModel : ObservableObject
     public int? CopyPercent
     {
         get => _copyPercent;
-        private set { if (Set(ref _copyPercent, value)) OnPropertyChanged(nameof(IsCopying)); }
+        private set
+        {
+            if (!Set(ref _copyPercent, value)) return;
+            OnPropertyChanged(nameof(IsCopying));
+            OnPropertyChanged(nameof(RunPhase));
+            OnPropertyChanged(nameof(RunProgress));
+            OnPropertyChanged(nameof(IsRunIndeterminate));
+        }
     }
 
     public bool IsCopying => _copyPercent.HasValue;
+
+    // ── Footer progress (the activity strip) ──
+    /// <summary>"Install on localhost": the job the footer strip names while a test runs.</summary>
+    public string RunTitle { get => _runTitle; private set => Set(ref _runTitle, value); }
+
+    /// <summary>Copying with a percentage, then running, then discovering detection.</summary>
+    public string RunPhase => _copyPercent switch
+    {
+        null => _runPhase,
+        < 100 => $"Copying package · {_copyPercent}%",
+        _ => _runningText,
+    };
+
+    public double RunProgress => _copyPercent ?? 0;
+
+    /// <summary>Only the copy reports progress; the install itself does not.</summary>
+    public bool IsRunIndeterminate => _copyPercent is null or >= 100;
+
+    private void SetRunPhase(string phase)
+    {
+        _runPhase = phase;
+        OnPropertyChanged(nameof(RunPhase));
+    }
 
     /// <summary>Outcome of the last install or uninstall; null before a run and while one runs.</summary>
     public bool? LastRunSucceeded { get => _lastRunSucceeded; private set => Set(ref _lastRunSucceeded, value); }
@@ -414,6 +447,8 @@ public sealed class RemoteTestViewModel : ObservableObject
         LastRunSucceeded = null;
         LastRunSummary = "";
         StatusText = $"{deploymentType.ToLowerInvariant()} running…";
+        RunTitle = $"{deploymentType} on {TargetLabel}";
+        SetRunPhase("Checking the package");
         ActivityLog.Shared.Section($"Remote test: {deploymentType.ToLowerInvariant()} on {TargetLabel}");
         _flushTimer.Start();
         var context = CaptureDetectionContext();
@@ -437,6 +472,10 @@ public sealed class RemoteTestViewModel : ObservableObject
                 foreach (var issue in await Task.Run(() => PackagePreflight.Check(packagePath)))
                     Append($"WARNING: {issue}");
 
+                _runningText = sandbox
+                    ? $"Running {deploymentType.ToLowerInvariant()} in Windows Sandbox"
+                    : $"Running {deploymentType.ToLowerInvariant()} as {(runAsUser ? "the logged-on user" : "SYSTEM")}";
+                SetRunPhase(_runningText);
                 var paths = _settingsService.Settings.NetworkPaths;
                 exitCode = await Task.Run(() => new RemoteTestService().DeployAsync(
                     context.Computer, packagePath, deploymentType, commandLine, cleanup, runAsUser,
@@ -480,6 +519,7 @@ public sealed class RemoteTestViewModel : ObservableObject
             // A sandbox is not reachable by name, so there is nothing to search afterwards.
             if (success && deploymentType == "Install" && !sandbox)
             {
+                SetRunPhase("Discovering detection rule");
                 Append("Waiting for the registry to settle…");
                 Flush();
                 await Task.Delay(3000);
@@ -502,6 +542,8 @@ public sealed class RemoteTestViewModel : ObservableObject
         if (IsRunning || !NeedsComputer || !IsValidTarget) return;
 
         IsRunning = true;
+        RunTitle = $"Detection on {TargetLabel}";
+        SetRunPhase("Discovering detection rule");
         _flushTimer.Start();
         try
         {

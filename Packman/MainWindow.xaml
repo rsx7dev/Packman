@@ -375,7 +375,7 @@
                     </controls:PageFrame>
 
                     <!-- Remote test from inside the wizard: the package is the one just generated. -->
-                    <controls:PageFrame Title="{Binding ToolTitle}" Subtitle="{Binding ToolSubtitle}" HasConsole="True" ContentMaxWidth="860"
+                    <controls:PageFrame Title="{Binding ToolTitle}" Subtitle="{Binding ToolSubtitle}" ContentMaxWidth="860"
                                         Visibility="{Binding IsTestToolOpen, Converter={StaticResource BoolToVis}}">
                         <controls:PageFrame.Breadcrumb>
                             <StackPanel Orientation="Horizontal">
@@ -386,27 +386,37 @@
                             </StackPanel>
                         </controls:PageFrame.Breadcrumb>
                         <controls:PageFrame.Footer>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <Button Style="{StaticResource BackButton}" Command="{Binding CloseToolCommand}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <controls:LineIcon Data="{DynamicResource IconArrowL}" Width="15" Height="15"/>
-                                        <TextBlock Text="Back to package" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <TextBlock Grid.Column="1" Style="{StaticResource FooterHint}" Margin="18,0"
-                                           Text="Tests run on the device only. Nothing is uploaded to Intune."/>
-                                <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Command="{Binding ContinueToUploadCommand}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Continue to configure" VerticalAlignment="Center"/>
-                                        <controls:LineIcon Data="{DynamicResource IconArrowR}" Width="15" Height="15" Margin="10,0,0,0"/>
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
+                            <!-- No console on Remote test: Output carries the PSADT output, this strip the progress. -->
+                            <StackPanel>
+                                <controls:ActivityDock Margin="0,0,0,12"
+                                                       IsActive="{Binding RemoteTest.IsRunning}"
+                                                       JobName="{Binding RemoteTest.RunTitle}"
+                                                       Phase="{Binding RemoteTest.RunPhase}"
+                                                       Progress="{Binding RemoteTest.RunProgress}"
+                                                       IsIndeterminate="{Binding RemoteTest.IsRunIndeterminate}"
+                                                       CancelCommand="{Binding RemoteTest.CancelCommand}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Style="{StaticResource BackButton}" Command="{Binding CloseToolCommand}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <controls:LineIcon Data="{DynamicResource IconArrowL}" Width="15" Height="15"/>
+                                            <TextBlock Text="Back to package" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock Grid.Column="1" Style="{StaticResource FooterHint}" Margin="18,0"
+                                               Text="Tests run on the device only. Nothing is uploaded to Intune."/>
+                                    <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Command="{Binding ContinueToUploadCommand}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Continue to configure" VerticalAlignment="Center"/>
+                                            <controls:LineIcon Data="{DynamicResource IconArrowR}" Width="15" Height="15" Margin="10,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
                         </controls:PageFrame.Footer>
                         <controls:PageFrame.Rail>
                             <!-- DataContext is set in code: a binding here found no DataContext to start from. -->
