@@ -17,6 +17,27 @@ All notable changes to Packman are recorded here. The format follows
   check or cross as they finish, a failed publish shakes its result, and confirmation dialogs
   fade out. Motion now also plays over Remote Desktop, which turns Windows' animation flag off.
 
+### Security
+
+- Code signing keeps a PowerShell file's existing signature only when Windows verifies it (or it is
+  Packman's own intact signature from the configured certificate). A file that was changed after
+  signing, or only carries the text of a signature block, stops the publish before anything is
+  signed; previously it was skipped and shipped as is.
+- The Advanced screen asks for `Group.Read.All` instead of `Group.ReadWrite.All`. Creating a group
+  per package asks for `Group.ReadWrite.All` when you publish (or test the connection) with that
+  option on, and an app registration needs `Group.Create` and `Group.Read.All` instead of
+  `Group.ReadWrite.All`.
+- Graph requests, including the next page of a list, are refused for any host other than
+  `graph.microsoft.com`, so the sign-in is never sent elsewhere.
+- Remote test over PsExec runs PsExec only when it carries a valid Microsoft signature.
+- Remote, local and Windows Sandbox test copies no longer follow junctions or symbolic links in
+  the package folder.
+- The crash log under `Logs\Errors` is redacted like the console.
+- MSAL.NET updated from 4.67.2 to 4.93.0; versions before 4.81 put HTTP response headers in
+  exception text.
+- Release builds: GitHub Actions are pinned to commits, and the signing job runs in the protected
+  `release` environment.
+
 ## [1.1.0] - 2026-12-03
 
 The first public release.
