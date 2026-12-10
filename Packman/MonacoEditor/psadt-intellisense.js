@@ -7,6 +7,7 @@
   let byName = new Map();   // lower-case name -> function
   let names = [];           // lower-case names, for the prefix test
   let packageVersion = null; // raw ModuleVersion of the open package, or null
+  let exported = null;       // lower-cased FunctionsToExport of the open package, or null
   let loading = null;
   const snippets = new Map();
 
@@ -31,8 +32,9 @@
     return loading;
   }
 
-  function setVersion(version) {
+  function setVersion(version, functions) {
     packageVersion = version || null;
+    exported = Array.isArray(functions) && functions.length ? new Set(functions.map(f => f.toLowerCase())) : null;
   }
 
   function majorMinor(text) {
@@ -50,12 +52,15 @@
   }
 
   function availability(fn) {
+    // The package's own module is the truth: it covers every 4.x, not just the catalog's two lines.
+    if (exported) return exported.has(fn.name.toLowerCase()) ? 'available' : 'missing';
     const line = versionLine();
     if (!line || fn[line]) return 'available';
     return line === 'in_release' ? 'devOnly' : 'removed';
   }
 
   function badgeText(fn) {
+    if (exported) return exported.has(fn.name.toLowerCase()) ? '' : 'not in ' + (packageVersion || 'this package');
     if (!fn.in_release) return catalog.dev + ' only';
     if (!fn.in_dev) return 'removed in ' + catalog.dev;
     return '';

@@ -24,6 +24,8 @@ internal static class ScriptEditorTests
         ("A malformed version returns null", MalformedVersionNull),
         ("An unquoted version returns null", UnquotedVersionNull),
         ("An unreadable psd1 returns null instead of throwing", UnreadableNull),
+        ("FunctionsToExport gives the functions the package can call", ExportsRead),
+        ("A psd1 without FunctionsToExport gives no list", NoExportsNull),
     ];
 
     public static int Main()
@@ -104,6 +106,35 @@ internal static class ScriptEditorTests
         try
         {
             Equal(null, PsadtManifest.ReadModuleVersion(package));
+        }
+        finally
+        {
+            Directory.Delete(package, recursive: true);
+        }
+    }
+
+    private static void ExportsRead()
+    {
+        var package = NewPackage();
+        try
+        {
+            File.WriteAllText(Path.Combine(package, "PSAppDeployToolkit", "PSAppDeployToolkit.psd1"),
+                "ModuleVersion = '4.0.6'\nFunctionsToExport = @(\n    'Add-ADTSessionClosingCallback'\n    \"Get-ADTSchedulerTask\"\n)\nCmdletsToExport = @()");
+            Equal("Add-ADTSessionClosingCallback,Get-ADTSchedulerTask", string.Join(",", PsadtManifest.ReadExportedFunctions(package) ?? []));
+        }
+        finally
+        {
+            Directory.Delete(package, recursive: true);
+        }
+    }
+
+    private static void NoExportsNull()
+    {
+        var package = NewPackage();
+        try
+        {
+            File.WriteAllText(Path.Combine(package, "PSAppDeployToolkit", "PSAppDeployToolkit.psd1"), "ModuleVersion = '4.1.8'");
+            Equal(null, PsadtManifest.ReadExportedFunctions(package) is null ? null : "list");
         }
         finally
         {

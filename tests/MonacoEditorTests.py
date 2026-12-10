@@ -71,7 +71,7 @@ def expected_search(query):
 class Editor:
     """One page with the editor loaded, initialised, opened on an empty PowerShell script, and given a version."""
 
-    def __init__(self, browser, base, version="4.1.7", dark=True, content="", catalog_status=None):
+    def __init__(self, browser, base, version="4.1.7", dark=True, content="", catalog_status=None, functions=None):
         self.context = browser.new_context(viewport={"width": 1200, "height": 800})
         self.page = self.context.new_page()
         self.errors = []
@@ -86,7 +86,7 @@ class Editor:
         self.send({"type": "open", "path": SCRIPT_PATH, "content": content, "language": "powershell",
                    "readOnly": False, "eol": "crlf", "activate": True})
         # Sent before the catalog is awaited below, so the version may arrive while the fetch is still running.
-        self.send({"type": "psadtVersion", "version": version})
+        self.send({"type": "psadtVersion", "version": version, "functions": functions})
         self.page.wait_for_function("window.monaco && monaco.editor.getEditors().length > 0 && window.PsadtIntellisense")
         self.page.evaluate(HELPERS)
         self.page.evaluate("PsadtIntellisense.load('psadt-functions.json')")
@@ -382,6 +382,19 @@ def check_version_filter(browser, base):
             ed.check_no_page_errors()
 
 
+def check_package_exports_win(browser, base):
+    # A 4.0.6 package exports its own list; the catalog's 4.1 lines must not override it.
+    exports = ["Show-ADTInstallationWelcome", "Add-ADTEdgeExtension", "Get-ADTEnvironment"]
+    with editor(browser, base, version="4.0.6", functions=exports) as ed:
+        shown = set(ed.labels("Show-ADT")) | set(ed.labels("Add-ADT")) | set(ed.labels("Get-ADT")) | set(ed.labels("Set-ADT"))
+        assert "Show-ADTInstallationWelcome" in shown and "Add-ADTEdgeExtension" in shown, f"exported functions hidden: {shown}"
+        assert "Set-ADTEnvironmentVariable" not in shown, "a function the package does not export was offered"
+        assert ed.page.evaluate("(fn) => PsadtIntellisense.availability(fn)", FUNCTIONS["Set-ADTEnvironmentVariable"]) == "missing"
+        ed.open_picker()
+        unavailable = ed.page.eval_on_selector_all("#psadt-list li[role=option].psadt-unavailable", "els => els.map(e => e.dataset.name)")
+        assert "Set-ADTEnvironmentVariable" in unavailable and "Get-ADTEnvironment" not in unavailable, f"picker rows {unavailable[:5]}"
+
+
 def check_version_badges(browser, base):
     with editor(browser, base, version="4.1.7") as ed:
         assert ed.page.evaluate("(fn) => PsadtIntellisense.badgeText(fn)", FUNCTIONS["Show-ADTNotifyIcon"]) == "4.2 only"
@@ -541,6 +554,7 @@ CHECKS = [
     ("Hover contents: synopsis, docs link, parameter type and availability", check_hover_contents),
     ("Signature help lists parameters in catalog order with the active one", check_signature_help_values),
     ("Version filter: 4.1.7, 4.2.0 and no version hide the right functions", check_version_filter),
+    ("The package's own exported functions decide availability (4.0.6)", check_package_exports_win),
     ("Picker and hover badges: 4.2 only and removed in 4.2", check_version_badges),
     ("Picker groups by verb and lists every function", check_picker_groups_and_rows),
     ("Picker search, arrow keys, Enter inserts at the cursor", check_picker_search_keyboard_and_insert),

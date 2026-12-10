@@ -20,7 +20,7 @@
   //   { type: 'activate', path } | { type: 'close', path }
   //   { type: 'markSaved', path, versionId } | { type: 'reveal', line }
   //   { type: 'theme', background, dark } | { type: 'markers', path, markers: [...] }
-  //   { type: 'psadtVersion', version } (ModuleVersion of the package's PSAppDeployToolkit, or null)
+  //   { type: 'psadtVersion', version, functions } (ModuleVersion and FunctionsToExport of the package's PSAppDeployToolkit, or null)
   //   { type: 'pickFunction' } (opens the PSADT Functions picker)
   // Messages to C#:
   //   { type: 'ready' } | { type: 'dirty', path, dirty } | { type: 'save' }
@@ -170,7 +170,7 @@
         applyTheme(msg.background, msg.dark);
         break;
       case 'psadtVersion':
-        PsadtIntellisense.setVersion(msg.version);
+        PsadtIntellisense.setVersion(msg.version, msg.functions);
         break;
       case 'pickFunction':
         PsadtIntellisense.openPicker();
