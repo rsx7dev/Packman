@@ -1,7 +1,6 @@
 <UserControl x:Class="Packman.Views.StepTest"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:Packman"
              xmlns:controls="clr-namespace:Packman.Views.Controls"
              xmlns:vm="clr-namespace:Packman.ViewModels"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -9,170 +8,26 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:RemoteTestViewModel}"
              FontFamily="{StaticResource UIFontFamily}">
-    <!-- Body of Remote test, in the wizard's tool frame and on the standalone page.
-         The host supplies the PageFrame, footer and the "Test session" rail. -->
+    <!-- Body of Remote test, in the wizard's tool frame and on the standalone page: the results only,
+         a discovered rule and the output, which takes the rest of the height. Everything set before
+         a run is in the "Test session" rail (RemoteTestRail); the host supplies it, the footer and
+         the PageFrame (with IsBodyScrollable off, so the output can fill). -->
 
     <Border Style="{StaticResource SectionPanel}" MaxWidth="860" HorizontalAlignment="Stretch">
-        <StackPanel>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
 
-            <!-- Package: the package root staged on the target. -->
-            <DockPanel Margin="0,0,0,6">
-                <TextBlock DockPanel.Dock="Right" Text="{Binding PackageSourceCaption}" Style="{StaticResource Caption}"/>
-                <TextBlock Text="Package" Style="{StaticResource FieldLabel}" Margin="0"/>
-            </DockPanel>
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBox Style="{StaticResource MonoField}" IsReadOnly="True" FontSize="13"
-                         Text="{Binding PackagePath, Mode=OneWay}"
-                         local:PlaceholderText.Text="No package selected"
-                         AutomationProperties.Name="Package folder"
-                         ToolTip="The PSADT package folder staged on the target."/>
-                <Button Grid.Column="1" Style="{StaticResource FieldActionButton}" Content="Browse…"
-                        Click="BrowsePackage_Click" IsEnabled="{Binding IsIdle}"
-                        AutomationProperties.Name="Browse for package"
-                        ToolTip="Pick a PSADT package folder on the share to test."/>
-            </Grid>
-            <TextBlock Text="Generate a package on the Package step and it lands here automatically, or browse to a package already built on the share."
-                       Margin="0,8,0,0" FontSize="12" LineHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+            <TextBlock Text="Generate a package on the Package step and it lands here, or browse to one already built on the share."
+                       Margin="0,0,0,8" FontSize="12" LineHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
                        Visibility="{Binding NeedsPackage, Converter={StaticResource BoolToVis}}"/>
 
-            <!-- Method: how the test reaches the computer it runs on. -->
-            <TextBlock Text="Test with" Style="{StaticResource FieldLabel}" Margin="0,20,0,0"/>
-            <Border Style="{StaticResource SegmentGroup}" Height="36" HorizontalAlignment="Left">
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton Style="{StaticResource ContextToggle}" Content="WinRM" MinWidth="84"
-                                 IsChecked="{Binding IsWinRm, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
-                                 AutomationProperties.Name="Test over WinRM"
-                                 ToolTip="PowerShell remoting to a remote computer, or this computer when you enter localhost."/>
-                    <RadioButton Style="{StaticResource ContextToggle}" Content="PsExec" MinWidth="84"
-                                 IsChecked="{Binding IsPsExec, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
-                                 AutomationProperties.Name="Test with PsExec"
-                                 ToolTip="Sysinternals PsExec over the admin shares, for a remote computer without WinRM."/>
-                    <RadioButton Style="{StaticResource ContextToggle}" Content="Windows Sandbox" MinWidth="140"
-                                 IsChecked="{Binding IsSandbox, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
-                                 AutomationProperties.Name="Test in Windows Sandbox"
-                                 ToolTip="A clean, disposable Windows on this computer. No test device needed."/>
-                </StackPanel>
-            </Border>
-            <TextBlock Text="{Binding MethodHelpText}" Margin="0,10,0,0" FontSize="12" LineHeight="18"
-                       TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-
-            <!-- Target: computer, run context and deploy mode on one row. -->
-            <Grid Margin="0,20,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="3*"/>
-                    <ColumnDefinition Width="16"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="16"/>
-                    <ColumnDefinition Width="2*"/>
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <TextBlock Text="Computer" Style="{StaticResource FieldLabel}"/>
-                <Grid Grid.Row="1">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <!-- A sandbox run has no computer to name; the field keeps its value for the other methods. -->
-                    <ComboBox IsEditable="True"
-                              ItemsSource="{Binding RecentComputers}"
-                              Text="{Binding TargetComputer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                              AutomationProperties.Name="Computer name"
-                              ToolTip="Name of the machine to test on. Enter localhost to test on this computer: one administrator prompt per run. Not used for Windows Sandbox.">
-                        <ComboBox.Style>
-                            <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
-                                <Setter Property="IsEnabled" Value="{Binding IsIdle}"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding NeedsComputer}" Value="False">
-                                        <Setter Property="IsEnabled" Value="False"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ComboBox.Style>
-                    </ComboBox>
-                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Width="36" Height="36" Margin="8,0,0,0"
-                            BorderBrush="{DynamicResource EdgeBrush}"
-                            Command="{Binding CheckOnlineCommand}"
-                            ToolTip="Check the computer is online (ping)">
-                        <controls:LineIcon Data="{DynamicResource IconPulse}"/>
-                    </Button>
-                </Grid>
-
-                <TextBlock Grid.Column="2" Text="Context" Style="{StaticResource FieldLabel}"/>
-                <Border Grid.Column="2" Grid.Row="1" Style="{StaticResource SegmentGroup}" Height="36">
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton Style="{StaticResource ContextToggle}" Content="System" MinWidth="72"
-                                     IsChecked="{Binding IsSystemContext, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
-                                     AutomationProperties.Name="Run as System"/>
-                        <RadioButton Style="{StaticResource ContextToggle}" Content="User" MinWidth="72"
-                                     IsChecked="{Binding RunAsUser, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
-                                     AutomationProperties.Name="Run as the logged-on user"/>
-                    </StackPanel>
-                </Border>
-
-                <TextBlock Grid.Column="4" Text="Deploy mode" Style="{StaticResource FieldLabel}"/>
-                <ComboBox Grid.Column="4" Grid.Row="1"
-                          ItemsSource="{Binding DeployModes}"
-                          SelectedItem="{Binding SelectedDeployMode, Mode=TwoWay}"
-                          IsEnabled="{Binding IsIdle}"
-                          AutomationProperties.Name="PSADT deploy mode"
-                          ToolTip="Appended to the command line as -DeployMode, the same way the publish step does it. Auto leaves the choice to PSADT."/>
-            </Grid>
-
-            <TextBlock Text="{Binding ContextHelpText}" Margin="0,10,0,0" FontSize="12" LineHeight="18"
-                       TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-            <TextBlock Margin="0,6,0,0" FontSize="12" LineHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}">
-                <Run Text="Runs the Intune command lines from the staged package: "/>
-                <Run Text="{Binding CommandPreview, Mode=OneWay}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource InkBrush}"/>
-            </TextBlock>
-            <CheckBox Content="{Binding CleanupLabel}"
-                      Margin="0,12,0,0" FontSize="12" HorizontalAlignment="Left"
-                      IsChecked="{Binding CleanupAfterRun, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
-                      AutomationProperties.Name="{Binding CleanupLabel}"
-                      ToolTip="{Binding CleanupToolTip}"/>
-            <CheckBox Content="Let the sandbox use the network"
-                      Margin="0,8,0,0" FontSize="12" HorizontalAlignment="Left"
-                      IsChecked="{Binding SandboxNetworking, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
-                      Visibility="{Binding IsSandbox, Converter={StaticResource BoolToVis}}"
-                      AutomationProperties.Name="Let the sandbox use the network"
-                      ToolTip="On by default, because many installers download files. Turn it off to test with no network at all."/>
-
-            <!-- Actions. They live in the Test session rail beside the page; here only when the
-                 frame is compact and the rail is folded away. -->
-            <Grid Margin="0,20,0,0"
-                  Visibility="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=controls:PageFrame}, Converter={StaticResource BoolToVis}}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <Button Style="{StaticResource PrimaryButton}" Content="Install" MinWidth="120"
-                        Command="{Binding InstallCommand}"
-                        ToolTip="Stage the package on the target and run the install command line."/>
-                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Uninstall" MinWidth="120" Margin="10,0,0,0"
-                        Command="{Binding UninstallCommand}"
-                        ToolTip="Stage the package on the target and run the uninstall command line."/>
-                <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="Cancel" Margin="10,0,0,0"
-                        Command="{Binding CancelCommand}"
-                        Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"
-                        ToolTip="Stop the copy or the deployment and remove the test task from the target. A sandbox test closes the sandbox."/>
-                <Button Grid.Column="4" Style="{StaticResource GhostButton}" Content="Discover detection" Margin="10,0,0,0"
-                        Command="{Binding DetectCommand}"
-                        ToolTip="Search the target for the installed executable and build a detection rule from it."/>
-            </Grid>
-
-
             <!-- Detection rule discovered on the target -->
-            <Border Style="{StaticResource CalloutOk}" Margin="0,16,0,0"
+            <Border Grid.Row="1" Style="{StaticResource CalloutOk}" Margin="0,0,0,16"
                     Visibility="{Binding HasDiscoveredRule, Converter={StaticResource BoolToVis}}">
                 <DockPanel>
                     <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconCheck}" Foreground="{DynamicResource OkBrush}"
@@ -197,10 +52,8 @@
                 </DockPanel>
             </Border>
 
-            <Border Style="{StaticResource SectionRule}"/>
-
             <!-- Output -->
-            <DockPanel Margin="0,0,0,12">
+            <DockPanel Grid.Row="2" Margin="0,0,0,12">
                 <!-- The standalone page clears from its footer; the wizard's footer holds navigation. -->
                 <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Clear"
                         Command="{Binding ClearLogCommand}" AutomationProperties.Name="Clear output"
@@ -208,8 +61,8 @@
                 <TextBlock Text="Output" Style="{StaticResource H2}" VerticalAlignment="Center"/>
             </DockPanel>
 
-            <Border Style="{StaticResource Card}" Background="{DynamicResource CodeBgBrush}"
-                    Padding="16,14" MinHeight="380" MaxHeight="720">
+            <Border Grid.Row="3" Style="{StaticResource Card}" Background="{DynamicResource CodeBgBrush}"
+                    Padding="16,14" MinHeight="200">
                 <Grid>
                     <TextBlock Text="Output from the device appears here when a test runs."
                                FontFamily="{StaticResource MonoFontFamily}" FontSize="12"
@@ -261,6 +114,6 @@
                     </ScrollViewer>
                 </Grid>
             </Border>
-        </StackPanel>
+        </Grid>
     </Border>
 </UserControl>

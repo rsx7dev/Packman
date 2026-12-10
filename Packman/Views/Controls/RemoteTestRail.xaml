@@ -3,52 +3,127 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Packman.Views.Controls"
              FontFamily="{StaticResource UIFontFamily}">
-    <!-- Beside Remote test, in the wizard and on its own page: the run actions and recent targets.
-         The settings themselves are only on the page, not repeated here. DataContext: RemoteTestViewModel. -->
+    <!-- Beside Remote test, in the wizard and on its own page: everything for a run, top to bottom
+         in the order it is done (package, where, how, run). The page body keeps only the results:
+         a discovered rule and the output. DataContext: RemoteTestViewModel. -->
     <StackPanel>
         <TextBlock Text="Test session" Style="{StaticResource RailTitle}"/>
 
-        <!-- Run actions sit here, beside the output, so the page body is mostly output. -->
-        <StackPanel Margin="0,16,0,0">
-            <Button Style="{StaticResource PrimaryButton}" Content="Install" HorizontalAlignment="Stretch"
-                    Command="{Binding InstallCommand}"
-                    ToolTip="Stage the package on the target and run the install command line."/>
-            <Button Style="{StaticResource GhostButton}" Content="Uninstall" HorizontalAlignment="Stretch" Margin="0,8,0,0"
-                    Command="{Binding UninstallCommand}"
-                    ToolTip="Stage the package on the target and run the uninstall command line."/>
-            <Button Style="{StaticResource GhostButton}" Content="Discover detection" HorizontalAlignment="Stretch" Margin="0,8,0,0"
-                    Command="{Binding DetectCommand}"
-                    ToolTip="Search the target for the installed executable and build a detection rule from it."/>
-            <Button Style="{StaticResource GhostButton}" Content="Cancel" HorizontalAlignment="Stretch" Margin="0,8,0,0"
-                    Command="{Binding CancelCommand}"
-                    Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"
-                    ToolTip="Stop the copy or the deployment and remove the test task from the target. A sandbox test closes the sandbox."/>
+        <!-- 1. Package: what is tested. -->
+        <TextBlock Text="Package" Style="{StaticResource FieldLabel}" Margin="0,18,0,6"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" ToolTip="{Binding PackagePath}">
+                <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{Binding PackageLabel}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding NeedsPackage}" Value="True">
+                                    <Setter Property="Text" Value="No package selected"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding PackagePath}" Style="{StaticResource Caption}" Margin="0,2,0,0"
+                           FontFamily="{StaticResource MonoFontFamily}" TextTrimming="CharacterEllipsis"
+                           AutomationProperties.Name="Package folder"/>
+            </StackPanel>
+            <Button Grid.Column="1" Style="{StaticResource MiniButton}" Content="Browse…" Margin="8,0,0,0" VerticalAlignment="Center"
+                    Click="BrowsePackage_Click" IsEnabled="{Binding IsIdle}"
+                    AutomationProperties.Name="Browse for package"
+                    ToolTip="Pick a PSADT package folder on the share to test."/>
+        </Grid>
+
+        <!-- 2. Where it runs. -->
+        <TextBlock Text="Test with" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
+        <Border Style="{StaticResource SegmentGroup}" Height="36" HorizontalAlignment="Stretch">
+            <UniformGrid Rows="1">
+                <RadioButton Style="{StaticResource ContextToggle}" Content="WinRM"
+                             IsChecked="{Binding IsWinRm, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
+                             AutomationProperties.Name="Test over WinRM"
+                             ToolTip="PowerShell remoting to a remote computer, or this computer when you enter localhost."/>
+                <RadioButton Style="{StaticResource ContextToggle}" Content="PsExec"
+                             IsChecked="{Binding IsPsExec, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
+                             AutomationProperties.Name="Test with PsExec"
+                             ToolTip="Sysinternals PsExec over the admin shares, for a computer without WinRM. Needs your own PsExec (Settings → Paths, or on PATH)."/>
+                <RadioButton Style="{StaticResource ContextToggle}" Content="Sandbox"
+                             IsChecked="{Binding IsSandbox, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
+                             AutomationProperties.Name="Test in Windows Sandbox"
+                             ToolTip="A clean, disposable Windows on this computer. Needs the Windows Sandbox feature."/>
+            </UniformGrid>
+        </Border>
+
+        <!-- Computer: not used for a sandbox run, which has no name to reach. -->
+        <StackPanel Visibility="{Binding NeedsComputer, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="Computer" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ComboBox IsEditable="True" IsEnabled="{Binding IsIdle}"
+                          ItemsSource="{Binding RecentComputers}"
+                          Text="{Binding TargetComputer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                          AutomationProperties.Name="Computer name"
+                          ToolTip="Name of the machine to test on; the list holds the recent ones. localhost tests on this computer: one administrator prompt per run."/>
+                <Button Grid.Column="1" Style="{StaticResource IconButton}" Width="36" Height="36" Margin="8,0,0,0"
+                        BorderBrush="{DynamicResource EdgeBrush}"
+                        Command="{Binding CheckOnlineCommand}"
+                        ToolTip="Check the computer is online (ping)">
+                    <controls:LineIcon Data="{DynamicResource IconPulse}"/>
+                </Button>
+            </Grid>
         </StackPanel>
 
-        <TextBlock Text="Recent computers" Margin="0,24,0,8">
-            <TextBlock.Style>
-                <Style TargetType="TextBlock" BasedOn="{StaticResource H3}">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding RecentComputers.Count}" Value="0">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </TextBlock.Style>
-        </TextBlock>
-        <ItemsControl ItemsSource="{Binding RecentComputers}" Focusable="False">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Button Style="{StaticResource PickerRow}" Padding="0" Margin="0,0,0,2"
-                            Command="{Binding DataContext.UseComputerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding}">
-                        <StackPanel Orientation="Horizontal" Margin="8,8" TextElement.Foreground="{DynamicResource Text2Brush}">
-                            <controls:LineIcon Data="{DynamicResource IconLaptop}"/>
-                            <TextBlock Text="{Binding}" Margin="10,0,0,0" FontSize="13" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <!-- 3. How it runs. -->
+        <TextBlock Text="Run as" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
+        <Border Style="{StaticResource SegmentGroup}" Height="36" HorizontalAlignment="Stretch"
+                ToolTip="{Binding ContextHelpText}">
+            <UniformGrid Rows="1">
+                <RadioButton Style="{StaticResource ContextToggle}" Content="System"
+                             IsChecked="{Binding IsSystemContext, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
+                             AutomationProperties.Name="Run as System"/>
+                <RadioButton Style="{StaticResource ContextToggle}" Content="User"
+                             IsChecked="{Binding RunAsUser, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
+                             AutomationProperties.Name="Run as the logged-on user"/>
+            </UniformGrid>
+        </Border>
+
+        <TextBlock Text="Deploy mode" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
+        <ComboBox ItemsSource="{Binding DeployModes}"
+                  SelectedItem="{Binding SelectedDeployMode, Mode=TwoWay}"
+                  IsEnabled="{Binding IsIdle}"
+                  AutomationProperties.Name="PSADT deploy mode"
+                  ToolTip="Appended to the command line as -DeployMode, the same way publishing does it. Auto leaves the choice to PSADT."/>
+
+        <CheckBox Content="{Binding CleanupLabel}" Margin="0,14,0,0" FontSize="12"
+                  IsChecked="{Binding CleanupAfterRun, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
+                  AutomationProperties.Name="{Binding CleanupLabel}"
+                  ToolTip="{Binding CleanupToolTip}"/>
+        <CheckBox Content="Let the sandbox use the network" Margin="0,8,0,0" FontSize="12"
+                  IsChecked="{Binding SandboxNetworking, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
+                  Visibility="{Binding IsSandbox, Converter={StaticResource BoolToVis}}"
+                  AutomationProperties.Name="Let the sandbox use the network"
+                  ToolTip="On by default, because many installers download files. Turn it off to test with no network at all."/>
+
+        <!-- 4. Run it. -->
+        <StackPanel Margin="0,20,0,0">
+            <Button Style="{StaticResource PrimaryButton}" Content="Install" HorizontalAlignment="Stretch"
+                    Command="{Binding InstallCommand}"
+                    ToolTip="{Binding CommandPreview}"/>
+            <UniformGrid Rows="1" Margin="0,8,0,0">
+                <Button Style="{StaticResource GhostButton}" Content="Uninstall" Margin="0,0,4,0"
+                        Command="{Binding UninstallCommand}"
+                        ToolTip="Stage the package on the target and run the uninstall command line."/>
+                <Button Style="{StaticResource GhostButton}" Content="Discover detection" Margin="4,0,0,0" Padding="8,5"
+                        Command="{Binding DetectCommand}"
+                        ToolTip="Search the target for the installed executable and build a detection rule from it."/>
+            </UniformGrid>
+        </StackPanel>
     </StackPanel>
 </UserControl>
