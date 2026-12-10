@@ -509,7 +509,7 @@ public sealed class UploadToIntuneViewModel : ObservableObject
                 string.IsNullOrEmpty(PackageIconPath) ? null : PackageIconPath, progress, null, null,
                 requirements, returnCodes,
                 settings.IntuneDefaults.PrivacyUrl, settings.IntuneDefaults.InformationUrl,
-                groups, settings.IntuneDefaults.RestartBehavior, settings.IntuneDefaults.MaxRunTimeMinutes, ct),
+                groups, settings.IntuneDefaults.RestartBehavior, settings.IntuneDefaults.MaxRunTimeMinutes, ct: ct),
             appId => (groups.Count > 0
                 ? $"Published and assigned to {groups.Count} group(s). App ID {appId}"
                 : $"Published successfully. App ID {appId}")

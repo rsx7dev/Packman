@@ -102,6 +102,7 @@ public sealed class GraphClient
     public const string Host = "https://graph.microsoft.com/";
     public const string Beta = "https://graph.microsoft.com/beta";
     public const string MobileApps = Beta + "/deviceAppManagement/mobileApps";
+    public const string MobileAppCategories = Beta + "/deviceAppManagement/mobileAppCategories";
     public const string Groups = Beta + "/groups";
     public const string Devices = Beta + "/devices";
     public const string Users = Beta + "/users";
