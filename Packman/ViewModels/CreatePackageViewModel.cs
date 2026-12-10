@@ -523,7 +523,7 @@ public class CreatePackageViewModel : ObservableObject
 
             if (string.IsNullOrWhiteSpace(outputPath))
             {
-                StatusText = "Set the Intune Applications Path in Settings first.";
+                StatusText = "Set the Intune applications path in Settings first.";
                 ActivityLog.Shared.Error(StatusText);
                 return null;
             }

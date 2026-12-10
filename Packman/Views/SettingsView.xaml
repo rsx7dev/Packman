@@ -22,6 +22,8 @@
                     <RadioButton x:Name="TabIntuneDefaults" Style="{StaticResource PageTab}" Content="Intune defaults"/>
                     <RadioButton x:Name="TabGroupAssignment" Style="{StaticResource PageTab}" Content="Group assignment"/>
                     <RadioButton x:Name="TabCodeSign" Style="{StaticResource PageTab}" Content="Code signing"/>
+                    <RadioButton x:Name="TabRemoteTest" Style="{StaticResource PageTab}" Content="Remote test"/>
+                    <RadioButton x:Name="TabLogs" Style="{StaticResource PageTab}" Content="Logs"/>
                     <RadioButton x:Name="TabAppearance" Style="{StaticResource PageTab}" Content="Appearance"/>
                 </WrapPanel>
                 <!-- Underline for the checked tab, moved by helpers:TabUnderline. -->
@@ -37,6 +39,14 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
+                <DockPanel VerticalAlignment="Center">
+                <!-- Unsaved edits: Appearance is not counted, it saves on its own. -->
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0"
+                            AutomationProperties.LiveSetting="Polite"
+                            Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVis}}">
+                    <Ellipse Width="8" Height="8" Fill="{DynamicResource AccentMarkBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="Unsaved changes" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
                 <Border HorizontalAlignment="Left" VerticalAlignment="Center" Padding="14,9" Margin="0,0,18,0"
                         Visibility="{Binding SaveStatus, Converter={StaticResource NonEmptyToVis}}">
                     <Border.Style>
@@ -76,8 +86,10 @@
                                    VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                     </DockPanel>
                 </Border>
+                </DockPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource GhostButton}" Content="Reset" Command="{Binding ResetCommand}" Margin="0,0,10,0" MinWidth="96"/>
+                    <Button Style="{StaticResource GhostButton}" Content="Discard changes" Command="{Binding ResetCommand}" Margin="0,0,10,0" MinWidth="96"
+                            ToolTip="Puts the form back to the last saved settings"/>
                     <Button Style="{StaticResource PrimaryButton}" Content="Save settings" Command="{Binding SaveCommand}" MinWidth="150"/>
                 </StackPanel>
             </Grid>
@@ -90,11 +102,11 @@
                 <controls:StatusRow Label="Authentication"
                                     Value="{Binding IsSignedIn, Converter={StaticResource BoolToText}, ConverterParameter='Connected|Not connected'}"
                                     Kind="{Binding IsSignedIn, Converter={StaticResource BoolToText}, ConverterParameter='ok|pending'}"/>
-                <controls:StatusRow Label="Paths"
-                                    Value="{Binding IsConfigured, Converter={StaticResource BoolToText}, ConverterParameter='Configured|Incomplete'}"
+                <controls:StatusRow Label="Intune applications path"
+                                    Value="{Binding IsConfigured, Converter={StaticResource BoolToText}, ConverterParameter='Set|Not set'}"
                                     Kind="{Binding IsConfigured, Converter={StaticResource BoolToText}, ConverterParameter='ok|warn'}"/>
-                <controls:StatusRow Label="Intune defaults"
-                                    Value="{Binding IntuneDefaultsConfigured, Converter={StaticResource BoolToText}, ConverterParameter='Configured|Incomplete'}"
+                <controls:StatusRow Label="Install commands"
+                                    Value="{Binding IntuneDefaultsConfigured, Converter={StaticResource BoolToText}, ConverterParameter='Set|Missing'}"
                                     Kind="{Binding IntuneDefaultsConfigured, Converter={StaticResource BoolToText}, ConverterParameter='ok|warn'}"/>
                 <controls:StatusRow Label="Code signing" Detail="{Binding CodeSignCertDisplay}"
                                     Value="{Binding CodeSigningEnabled, Converter={StaticResource BoolToText}, ConverterParameter='Enabled|Disabled'}"
@@ -140,6 +152,8 @@
                         <controls:IntuneDefaultsSettings Visibility="{Binding IsChecked, ElementName=TabIntuneDefaults, Converter={StaticResource BoolToVis}}"/>
                         <controls:GroupAssignmentSettings Visibility="{Binding IsChecked, ElementName=TabGroupAssignment, Converter={StaticResource BoolToVis}}"/>
                         <controls:CodeSigningSettings Visibility="{Binding IsChecked, ElementName=TabCodeSign, Converter={StaticResource BoolToVis}}"/>
+                        <controls:RemoteTestSettings Visibility="{Binding IsChecked, ElementName=TabRemoteTest, Converter={StaticResource BoolToVis}}"/>
+                        <controls:LogsSettings Visibility="{Binding IsChecked, ElementName=TabLogs, Converter={StaticResource BoolToVis}}"/>
                         <controls:AppearanceSettings Visibility="{Binding IsChecked, ElementName=TabAppearance, Converter={StaticResource BoolToVis}}"/>
                     </Grid>
                 </Border>

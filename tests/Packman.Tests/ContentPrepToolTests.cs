@@ -89,7 +89,7 @@ public sealed class ContentPrepToolTests : IDisposable
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => ContentPrepTool.EnsureAsync(Target, ToolHash, CancellationToken.None));
 
         Assert.Contains("could not be downloaded", ex.Message);
-        Assert.Contains("IntuneWinAppUtil Path", ex.Message);
+        Assert.Contains("IntuneWinAppUtil path", ex.Message);
         Assert.False(File.Exists(Target));
     }
 

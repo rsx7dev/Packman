@@ -65,7 +65,7 @@ public sealed class PackageLayoutViewModel : ObservableObject
     {
         get
         {
-            // As Generate writes it: {app folder}\{version} under the Intune Applications Path.
+            // As Generate writes it: {app folder}\{version} under the Intune applications path.
             // A format that can't be used yet shows the default, so the tree never goes blank.
             var appFolder = PackagePaths.AppFolder(HasFolderNameProblem ? null : FolderNameTemplate, SampleVendor, SampleApp);
             var lines = appFolder.Split('\\').Select((level, depth) => new TreeLine(depth, level, "", true)).ToList();

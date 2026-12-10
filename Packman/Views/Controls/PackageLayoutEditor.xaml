@@ -13,10 +13,10 @@
 
         <!-- ── Choices ───────────────────────────────────────────── -->
         <StackPanel>
-            <!-- Package folder name: where a new package lands under the Intune Applications Path. -->
+            <!-- Package folder name: where a new package lands under the Intune applications path. -->
             <TextBlock Text="Package folder name" Style="{StaticResource H3}"/>
             <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,3,0,12"
-                       Text="How each new package's folder is named under the Intune Applications Path. The version is always its own subfolder."/>
+                       Text="How each new package's folder is named under the Intune applications path. The version is always its own subfolder."/>
             <TextBox AutomationProperties.Name="Package folder name format" Style="{StaticResource MonoField}"
                      Text="{Binding FolderNameTemplate, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="%vendor%_%appName%"/>
             <TextBlock Style="{StaticResource SubText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"

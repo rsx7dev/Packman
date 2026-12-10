@@ -35,9 +35,9 @@ terms do not allow redistributing it: on your first publish Packman downloads ve
 [microsoft/Microsoft-Win32-Content-Prep-Tool](https://github.com/microsoft/Microsoft-Win32-Content-Prep-Tool),
 checks its SHA-256 and keeps it in `%LocalAppData%\Packman\Tools`. Microsoft's license terms for the
 tool apply to your use of it. On a computer that cannot reach `raw.githubusercontent.com`, download
-the tool yourself and set **IntuneWinAppUtil Path**.
+the tool yourself and set **IntuneWinAppUtil path**.
 
-To use another build, set **IntuneWinAppUtil Path** or **PSADT Template Path** under
+To use another build, set **IntuneWinAppUtil path** or **PSADT template path** under
 **Settings ▸ Paths**; empty uses Packman's own. Check a tool of your own before you point
 Settings at it:
 
@@ -76,7 +76,7 @@ are gone.
 
 **Remote test** → enter a **Computer** name, then press the ping icon. Choose a **Context**
 (**System** or **User**) to match the app’s Intune install behavior and the **Deploy mode** you
-will publish with, then **Install** — it stages the package in `C:\ProgramData\Packman` (or under the **Staging Folder on Target** from Settings ▸ Paths; SYSTEM and Administrators only),
+will publish with, then **Install** — it stages the package in `C:\ProgramData\Packman` (or under the **Staging folder on target** from Settings ▸ Remote test; SYSTEM and Administrators only),
 runs the same `Invoke-AppDeployToolkit.exe` command line Intune will, and streams the PSADT log live.
 Package problems such as a leftover EXE placeholder show as warnings at the top of the log, and
 **Cancel** stops a run. Check the discovered detection rule and use

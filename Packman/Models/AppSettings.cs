@@ -94,7 +94,7 @@ public class AppSettings
         public List<string> ExtraFolders { get; set; } = new();
 
         /// <summary>
-        /// How a new package's folder under the Intune Applications Path is named. Tokens:
+        /// How a new package's folder under the Intune applications path is named. Tokens:
         /// %vendor% %appName%; one '\' allowed for a vendor folder. The version is always a subfolder.
         /// </summary>
         // Same text as PackagePaths.DefaultFolderTemplate; a literal so this model compiles on its own.

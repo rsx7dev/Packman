@@ -4,115 +4,9 @@
                                 Caption="Connect to Microsoft Intune to retrieve application metadata and publish packages."/>
         <Border Style="{StaticResource SectionRule}" Margin="0,18"/>
 
-        <!-- ── Connection method ─────────────────────────────── -->
-        <TextBlock Text="Connection method" Style="{StaticResource H3}"/>
-        <TextBlock Text="Choose how Packman authenticates to Microsoft Intune." Style="{StaticResource SubText}" Margin="0,3,0,12" TextWrapping="Wrap"/>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <RadioButton Style="{StaticResource MethodCard}" IsChecked="{Binding IsInteractive}" AutomationProperties.Name="Interactive sign-in">
-                <StackPanel>
-                    <TextBlock Text="Interactive sign-in" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"/>
-                    <TextBlock Text="Sign in with your work or school account in a browser window." Style="{StaticResource SubText}"
-                               TextWrapping="Wrap" Margin="0,3,0,0"/>
-                </StackPanel>
-            </RadioButton>
-            <RadioButton Grid.Column="2" Style="{StaticResource MethodCard}" IsChecked="{Binding IsAppRegistration}" AutomationProperties.Name="App registration">
-                <StackPanel>
-                    <TextBlock Text="App registration" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"/>
-                    <TextBlock Text="Use an Entra ID app registration with a certificate, without a user sign-in." Style="{StaticResource SubText}"
-                               TextWrapping="Wrap" Margin="0,3,0,0"/>
-                </StackPanel>
-            </RadioButton>
-        </Grid>
-
-        <!-- Interactive: tenant only -->
-        <StackPanel Margin="0,20,0,0" Visibility="{Binding IsInteractive, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="Tenant ID" Style="{StaticResource FieldLabel}"/>
-            <TextBox AutomationProperties.Name="Tenant ID" Style="{StaticResource MonoField}" Text="{Binding TenantId, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="contoso.onmicrosoft.com or tenant GUID"/>
-            <TextBlock Text="Application (Client) ID" Style="{StaticResource FieldLabel}" Margin="0,18,0,7"/>
-            <TextBox AutomationProperties.Name="Application (Client) ID for interactive sign-in" Style="{StaticResource MonoField}"
-                     Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="Optional: your own app registration"/>
-            <Border Style="{StaticResource CalloutNeutral}" Margin="0,14,0,0"
-                    Visibility="{Binding UsesSharedClient, Converter={StaticResource BoolToVis}}">
-                <DockPanel>
-                    <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconInfo}" Foreground="{DynamicResource Muted2Brush}"
-                                       VerticalAlignment="Top" Margin="0,1,10,0"/>
-                    <TextBlock FontSize="13" TextWrapping="Wrap"
-                               Text="With no Client ID, Packman signs in through Microsoft Graph Command Line Tools, a client shared with every Graph script in your tenant. Packman asks it for read access only and requests write permission when you first publish or change an app. For tighter control, create a dedicated app registration (see the README, Authentication) and enter its Client ID here."/>
-                </DockPanel>
-            </Border>
-        </StackPanel>
-
-        <!-- App registration: tenant, client and certificate -->
-        <StackPanel Margin="0,20,0,0" Visibility="{Binding IsAppRegistration, Converter={StaticResource BoolToVis}}">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="20"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Tenant ID" Style="{StaticResource FieldLabel}"/>
-                        <TextBlock Text=" *" Foreground="{DynamicResource AccentTextBrush}" FontSize="12.5" FontWeight="SemiBold"/>
-                    </StackPanel>
-                    <TextBox AutomationProperties.Name="Tenant ID" Style="{StaticResource MonoField}" Text="{Binding TenantId, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="00000000-0000-0000-0000-000000000000"/>
-                </StackPanel>
-                <StackPanel Grid.Column="2">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Application (Client) ID" Style="{StaticResource FieldLabel}"/>
-                        <TextBlock Text=" *" Foreground="{DynamicResource AccentTextBrush}" FontSize="12.5" FontWeight="SemiBold"/>
-                    </StackPanel>
-                    <TextBox AutomationProperties.Name="Application (Client) ID" Style="{StaticResource MonoField}" Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="Application (Client) ID"/>
-                </StackPanel>
-            </Grid>
-            <!-- Certificate source -->
-            <TextBlock Text="Certificate" Style="{StaticResource FieldLabel}" Margin="0,18,0,7"/>
-            <Border Style="{StaticResource SegmentGroup}" Padding="3">
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton Style="{StaticResource ContextToggle}" IsChecked="{Binding AuthUseStoreCert}">
-                        <StackPanel Orientation="Horizontal">
-                            <controls:LineIcon Data="{DynamicResource IconBook}" Width="13" Height="13"/>
-                            <TextBlock Text="Select from store" Margin="7,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Style="{StaticResource ContextToggle}" Margin="3,0,0,0" IsChecked="{Binding AuthUseManualThumbprint}">
-                        <StackPanel Orientation="Horizontal">
-                            <controls:LineIcon Data="{DynamicResource IconCode}" Width="13" Height="13"/>
-                            <TextBlock Text="Enter thumbprint" Margin="7,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                </StackPanel>
-            </Border>
-            <!-- Store cert picker -->
-            <ComboBox AutomationProperties.Name="Certificate" Margin="0,10,0,0" ItemsSource="{Binding AvailableCertificates}" SelectedItem="{Binding SelectedAuthCert}" Visibility="{Binding AuthUseStoreCert, Converter={StaticResource BoolToVis}}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel Margin="0,2">
-                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding Detail}" FontSize="11" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding Thumbprint}" FontSize="12" Foreground="{DynamicResource MutedBrush}" FontFamily="{StaticResource MonoFontFamily}" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <!-- Manual thumbprint -->
-            <TextBox Margin="0,10,0,0" AutomationProperties.Name="Certificate thumbprint" Style="{StaticResource MonoField}" Text="{Binding AuthThumbprint, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="40-char SHA-1 thumbprint"
-                     Visibility="{Binding AuthUseManualThumbprint, Converter={StaticResource BoolToVis}}"/>
-            <TextBlock Style="{StaticResource SubText}" Margin="0,10,0,0" TextWrapping="Wrap">
-                <Run Text="Certificate must be installed in the"/>
-                <Run Text=" CurrentUser\My " FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextBrush}"/>
-                <Run Text="store on this machine."/>
-            </TextBlock>
-        </StackPanel>
-
         <!-- ── Connection state ──────────────────────────────── -->
-        <TextBlock Text="Connection state" Style="{StaticResource H3}" Margin="0,26,0,0"/>
-        <TextBlock Text="Current connection status and signed-in account." Style="{StaticResource SubText}" Margin="0,3,0,12" TextWrapping="Wrap"/>
+        <!-- First, so the status and Test connection are in view without scrolling. -->
+        <TextBlock Text="Connection" Style="{StaticResource H3}" Margin="0,0,0,12"/>
 
         <Border Style="{StaticResource CalloutOk}" Visibility="{Binding IsSignedIn, Converter={StaticResource BoolToVis}}">
             <DockPanel>
@@ -154,7 +48,7 @@
             <Button Style="{StaticResource GhostButton}" Content="Sign out" Command="{Binding SignOutCommand}" MinWidth="120"
                     Visibility="{Binding IsSignedIn, Converter={StaticResource BoolToVis}}"/>
         </StackPanel>
-        <TextBlock Text="Test connection checks read access and the write permissions publishing needs, without changing anything. Sign out clears the cached sign-in."
+        <TextBlock Text="Test connection checks read access and the write permission publishing needs. It changes nothing."
                    Style="{StaticResource SubText}" Margin="0,10,0,0" TextWrapping="Wrap"/>
 
         <!-- Connection check results -->
@@ -204,5 +98,113 @@
                 </Style>
             </TextBlock.Style>
         </TextBlock>
+        <Border Style="{StaticResource SectionRule}" Margin="0,24"/>
+
+        <!-- ── Connection method ─────────────────────────────── -->
+        <TextBlock Text="Connection method" Style="{StaticResource H3}"/>
+        <TextBlock Text="How Packman signs in to Intune." Style="{StaticResource SubText}" Margin="0,3,0,12" TextWrapping="Wrap"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <RadioButton Style="{StaticResource MethodCard}" IsChecked="{Binding IsInteractive}" AutomationProperties.Name="Interactive sign-in">
+                <StackPanel>
+                    <TextBlock Text="Interactive sign-in" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"/>
+                    <TextBlock Text="Sign in with your work or school account in a browser window." Style="{StaticResource SubText}"
+                               TextWrapping="Wrap" Margin="0,3,0,0"/>
+                </StackPanel>
+            </RadioButton>
+            <RadioButton Grid.Column="2" Style="{StaticResource MethodCard}" IsChecked="{Binding IsAppRegistration}" AutomationProperties.Name="App registration">
+                <StackPanel>
+                    <TextBlock Text="App registration" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"/>
+                    <TextBlock Text="Use an Entra ID app registration with a certificate, without a user sign-in." Style="{StaticResource SubText}"
+                               TextWrapping="Wrap" Margin="0,3,0,0"/>
+                </StackPanel>
+            </RadioButton>
+        </Grid>
+
+        <!-- Interactive: tenant only -->
+        <StackPanel Margin="0,20,0,0" Visibility="{Binding IsInteractive, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="Tenant ID" Style="{StaticResource FieldLabel}"/>
+            <TextBox AutomationProperties.Name="Tenant ID" Style="{StaticResource MonoField}" Text="{Binding TenantId, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="contoso.onmicrosoft.com or tenant GUID"/>
+            <TextBlock Text="Application (client) ID" Style="{StaticResource FieldLabel}" Margin="0,18,0,7"/>
+            <TextBox AutomationProperties.Name="Application (Client) ID for interactive sign-in" Style="{StaticResource MonoField}"
+                     Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="Optional: your own app registration"/>
+            <Border Style="{StaticResource CalloutNeutral}" Margin="0,14,0,0"
+                    Visibility="{Binding UsesSharedClient, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconInfo}" Foreground="{DynamicResource Muted2Brush}"
+                                       VerticalAlignment="Top" Margin="0,1,10,0"/>
+                    <TextBlock FontSize="13" TextWrapping="Wrap"
+                               Text="Without a client ID, Packman signs in through Microsoft Graph Command Line Tools, which every Graph script in your tenant shares. Write permission is asked for on your first publish. For tighter control, enter the client ID of your own app registration (README, Authentication)."/>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- App registration: tenant, client and certificate -->
+        <StackPanel Margin="0,20,0,0" Visibility="{Binding IsAppRegistration, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Tenant ID" Style="{StaticResource FieldLabel}"/>
+                        <TextBlock Text=" *" Foreground="{DynamicResource AccentTextBrush}" FontSize="12.5" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <TextBox AutomationProperties.Name="Tenant ID" Style="{StaticResource MonoField}" Text="{Binding TenantId, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="00000000-0000-0000-0000-000000000000"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Application (client) ID" Style="{StaticResource FieldLabel}"/>
+                        <TextBlock Text=" *" Foreground="{DynamicResource AccentTextBrush}" FontSize="12.5" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <TextBox AutomationProperties.Name="Application (client) ID" Style="{StaticResource MonoField}" Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="Application (client) ID"/>
+                </StackPanel>
+            </Grid>
+            <!-- Certificate source -->
+            <TextBlock Text="Certificate" Style="{StaticResource FieldLabel}" Margin="0,18,0,7"/>
+            <Border Style="{StaticResource SegmentGroup}" Padding="3">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource ContextToggle}" IsChecked="{Binding AuthUseStoreCert}">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:LineIcon Data="{DynamicResource IconBook}" Width="13" Height="13"/>
+                            <TextBlock Text="Select from store" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource ContextToggle}" Margin="3,0,0,0" IsChecked="{Binding AuthUseManualThumbprint}">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:LineIcon Data="{DynamicResource IconCode}" Width="13" Height="13"/>
+                            <TextBlock Text="Enter thumbprint" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </Border>
+            <!-- Store cert picker -->
+            <ComboBox AutomationProperties.Name="Certificate" Margin="0,10,0,0" ItemsSource="{Binding AvailableCertificates}" SelectedItem="{Binding SelectedAuthCert}" Visibility="{Binding AuthUseStoreCert, Converter={StaticResource BoolToVis}}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,2">
+                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Detail}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Thumbprint}" FontSize="12" Foreground="{DynamicResource MutedBrush}" FontFamily="{StaticResource MonoFontFamily}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <!-- Manual thumbprint -->
+            <TextBox Margin="0,10,0,0" AutomationProperties.Name="Certificate thumbprint" Style="{StaticResource MonoField}" Text="{Binding AuthThumbprint, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="40-char SHA-1 thumbprint"
+                     Visibility="{Binding AuthUseManualThumbprint, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Style="{StaticResource SubText}" Margin="0,10,0,0" TextWrapping="Wrap">
+                <Run Text="Certificate must be installed in the"/>
+                <Run Text=" CurrentUser\My " FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextBrush}"/>
+                <Run Text="store on this machine."/>
+            </TextBlock>
+        </StackPanel>
+
     </StackPanel>
 </UserControl>

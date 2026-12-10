@@ -71,36 +71,36 @@
                     </Grid.RowDefinitions>
                     <!-- Row 0: Name + Subject -->
                     <StackPanel Grid.Column="0" Grid.Row="0">
-                        <TextBlock Text="Certificate Name" Style="{StaticResource FieldLabel}"/>
+                        <TextBlock Text="Certificate name" Style="{StaticResource FieldLabel}"/>
                         <Grid Margin="0,7,0,0">
-                            <TextBox AutomationProperties.Name="Certificate Name" Style="{StaticResource TextField}" Text="{Binding CodeSignCertName, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="Friendly name"/>
+                            <TextBox AutomationProperties.Name="Certificate name" Style="{StaticResource TextField}" Text="{Binding CodeSignCertName, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="Friendly name"/>
                         </Grid>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Grid.Row="0">
-                        <TextBlock Text="Certificate Subject" Style="{StaticResource FieldLabel}"/>
+                        <TextBlock Text="Certificate subject" Style="{StaticResource FieldLabel}"/>
                         <Grid Margin="0,7,0,0">
-                            <TextBox AutomationProperties.Name="Certificate Subject" Style="{StaticResource TextField}" Text="{Binding CodeSignCertSubject, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="CN=Company, O=..."/>
+                            <TextBox AutomationProperties.Name="Certificate subject" Style="{StaticResource TextField}" Text="{Binding CodeSignCertSubject, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="CN=Company, O=..."/>
                         </Grid>
                     </StackPanel>
                     <!-- Row 2: Thumbprint + Timestamp -->
                     <StackPanel Grid.Column="0" Grid.Row="2">
-                        <TextBlock Text="Certificate Thumbprint" Style="{StaticResource FieldLabel}"/>
+                        <TextBlock Text="Certificate thumbprint" Style="{StaticResource FieldLabel}"/>
                         <Grid Margin="0,7,0,0">
-                            <TextBox AutomationProperties.Name="Certificate Thumbprint" Style="{StaticResource TextField}" FontFamily="{StaticResource MonoFontFamily}" Text="{Binding CodeSignThumbprint, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="SHA-1 thumbprint"/>
+                            <TextBox AutomationProperties.Name="Certificate thumbprint" Style="{StaticResource TextField}" FontFamily="{StaticResource MonoFontFamily}" Text="{Binding CodeSignThumbprint, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="SHA-1 thumbprint"/>
                         </Grid>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Grid.Row="2">
-                        <TextBlock Text="Timestamp Server" Style="{StaticResource FieldLabel}"/>
+                        <TextBlock Text="Timestamp server" Style="{StaticResource FieldLabel}"/>
                         <Grid Margin="0,7,0,0">
-                            <TextBox AutomationProperties.Name="Timestamp Server" Style="{StaticResource TextField}" Text="{Binding CodeSignTimestampServer, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="http://timestamp.digicert.com"/>
+                            <TextBox AutomationProperties.Name="Timestamp server" Style="{StaticResource TextField}" Text="{Binding CodeSignTimestampServer, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="http://timestamp.digicert.com"/>
                         </Grid>
                     </StackPanel>
                 </Grid>
                 <!-- Timestamp for store mode -->
                 <StackPanel Margin="0,0,0,0" Visibility="{Binding CodeSignUseStoreCert, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Timestamp Server" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Text="Timestamp server" Style="{StaticResource FieldLabel}"/>
                     <Grid Margin="0,7,0,0">
-                        <TextBox AutomationProperties.Name="Timestamp Server" Style="{StaticResource TextField}" Text="{Binding CodeSignTimestampServer, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="http://timestamp.digicert.com"/>
+                        <TextBox AutomationProperties.Name="Timestamp server" Style="{StaticResource TextField}" Text="{Binding CodeSignTimestampServer, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="http://timestamp.digicert.com"/>
                     </Grid>
                 </StackPanel>
             </StackPanel>

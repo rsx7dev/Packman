@@ -160,7 +160,7 @@ internal static class UiPreviews
             Show("SettingsPage");
             var settings = (SettingsView)shell.FindName("SettingsPage");
             var settingsVm = (SettingsViewModel)settings.DataContext;
-            foreach (var name in new[] { "TabAuth", "TabNetworkPaths", "TabPackageLayout", "TabIntuneDefaults", "TabGroupAssignment", "TabCodeSign", "TabAppearance" })
+            foreach (var name in new[] { "TabAuth", "TabNetworkPaths", "TabPackageLayout", "TabIntuneDefaults", "TabGroupAssignment", "TabCodeSign", "TabRemoteTest", "TabLogs", "TabAppearance" })
             {
                 ((RadioButton)settings.FindName(name)).IsChecked = true;
                 ((ScrollViewer)settings.FindName("SectionScroll")).ScrollToTop();
@@ -270,10 +270,10 @@ internal static class UiPreviews
             RenderShell(root, $"{theme}-21-narrow1080-settings-TabAuth", 1080, 780);
         }
 
-        // ── Settings: bottom of Paths and Package layout, and a format one folder deeper ──
+        // ── Settings: bottom of Remote test and Package layout, and a format one folder deeper ──
         show("SettingsPage");
-        Tab("TabNetworkPaths");
-        RenderShell(root, $"{theme}-22-settings-TabNetworkPaths-bottom", 1440, 860, sectionScroll.ScrollToBottom);
+        Tab("TabRemoteTest");
+        RenderShell(root, $"{theme}-22-settings-TabRemoteTest-bottom", 1440, 860, sectionScroll.ScrollToBottom);
         var layout = settingsVm.Layout;
         var savedTemplate = layout.FolderNameTemplate;
         var savedFolders = layout.ExtraFolders.ToList();

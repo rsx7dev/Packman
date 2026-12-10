@@ -462,7 +462,7 @@ public sealed class SettingsViewModel : ObservableObject
         _svc = svc;
         _auth = auth;
         SaveCommand = new RelayCommand(Save);
-        ResetCommand = new RelayCommand(Reset);
+        ResetCommand = new RelayCommand(Reset, () => HasUnsavedChanges);
         OpenLogsFolderCommand = new RelayCommand(OpenLogsFolder);
         SignInCommand = new AsyncRelayCommand(SignInAsync);
         SignOutCommand = new AsyncRelayCommand(SignOutAsync);
@@ -484,6 +484,7 @@ public sealed class SettingsViewModel : ObservableObject
             SaveStatusKind = "warn";
             SaveStatus = _svc.LoadError;
         }
+        MarkClean();
     }
 
     private void LoadFromSettings()
@@ -744,6 +745,54 @@ public sealed class SettingsViewModel : ObservableObject
     {
         LoadFromSettings();
         SaveStatus = "";
+        MarkClean();
+    }
+
+    // ── Unsaved changes ────────────────────────────────────────────────
+    // The form is compared with what it held when it was last loaded or saved. Appearance is
+    // left out: it applies and saves on its own.
+    private string _cleanSnapshot = "";
+
+    private bool _hasUnsavedChanges;
+    /// <summary>The form differs from the saved settings.</summary>
+    public bool HasUnsavedChanges
+    {
+        get => _hasUnsavedChanges;
+        private set { if (Set(ref _hasUnsavedChanges, value)) ResetCommand.RaiseCanExecuteChanged(); }
+    }
+
+    /// <summary>Compares the form with the saved settings again. The view calls it after any edit.</summary>
+    public void RecheckUnsavedChanges()
+    {
+        HasUnsavedChanges = FormSnapshot() != _cleanSnapshot;
+        // "Settings saved at …" would be wrong once the form changes again.
+        if (HasUnsavedChanges && SaveStatusKind == "ok") SaveStatus = "";
+    }
+
+    private void MarkClean()
+    {
+        _cleanSnapshot = FormSnapshot();
+        HasUnsavedChanges = false;
+    }
+
+    private string FormSnapshot()
+    {
+        var parts = new List<string?>
+        {
+            IsInteractive.ToString(), TenantId, ClientId, AuthThumbprint,
+            CodeSigningEnabled.ToString(), CodeSignThumbprint, CodeSignCertName, CodeSignCertSubject, CodeSignTimestampServer,
+            _selectedCodeSignCert?.Thumbprint,
+            IntuneApplicationsPath, PSADTTemplatePath, IntuneWinAppUtilPath, RemoteStagingFolder, PsExecPath, UploadLogsFolder,
+            System.Text.Json.JsonSerializer.Serialize(Layout.ToConfig()),
+            CreateGroupPerPackage.ToString(), GroupNameTemplate, NewGroupIntent.ToString(),
+            CreateUninstallGroupPerPackage.ToString(), UninstallGroupNameTemplate,
+            DefaultOperatingSystem, DefaultMinFreeDiskSpaceMB, DefaultMinMemoryMB, DefaultMinProcessors, DefaultMinCpuSpeedMHz,
+            DefaultInstallCommand, DefaultUninstallCommand, DefaultRestartBehavior, DefaultMaxRunTimeMinutes, PublishWaitMinutes,
+            DefaultPrivacyUrl, DefaultInformationUrl, DisplayNameTemplate,
+        };
+        parts.AddRange(ExistingGroups.Select(g => $"group:{g.GroupName}:{g.Intent}"));
+        parts.AddRange(ReturnCodes.Select(r => $"code:{r.Code}:{r.Type}:{r.Description}"));
+        return string.Join("\u001f", parts);
     }
 
     private static string Fallback(string text, string fallback) =>
@@ -835,6 +884,7 @@ public sealed class SettingsViewModel : ObservableObject
             _svc.Save();
             SaveStatusKind = "ok";
             SaveStatus = $"Settings saved at {DateTime.Now:t}";
+            MarkClean();
         }
         catch (Exception ex)
         {

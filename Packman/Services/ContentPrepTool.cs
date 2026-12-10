@@ -68,7 +68,7 @@ public static class ContentPrepTool
         {
             throw new InvalidOperationException(
                 $"IntuneWinAppUtil.exe {Version} could not be downloaded from {DownloadUri.Host}: {ex.Message} " +
-                "Check the connection, or download the tool from Microsoft yourself and set IntuneWinAppUtil Path under Settings → Paths.", ex);
+                "Check the connection, or download the tool from Microsoft yourself and set IntuneWinAppUtil path under Settings → Paths.", ex);
         }
 
         var hash = SHA256.HashData(bytes);
@@ -94,7 +94,7 @@ public static class ContentPrepTool
 
     private static string Refused(string reason) =>
         $"The IntuneWinAppUtil.exe downloaded from {DownloadUri.Host} was not saved: {reason}. " +
-        $"Packman only runs the pinned {Version} build. Download the tool from Microsoft yourself and set IntuneWinAppUtil Path under Settings → Paths.";
+        $"Packman only runs the pinned {Version} build. Download the tool from Microsoft yourself and set IntuneWinAppUtil path under Settings → Paths.";
 
     private static bool Matches(byte[] hash, string sha256) =>
         Convert.ToHexStringLower(hash).Equals(sha256, StringComparison.OrdinalIgnoreCase);

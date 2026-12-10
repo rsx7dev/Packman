@@ -2,7 +2,7 @@
     <Border Background="Transparent" BorderThickness="0" Padding="0">
         <StackPanel>
             <!-- Card header -->
-            <controls:SectionHeader Title="Intune defaults" Caption="App details, requirements and return codes applied to every package unless changed on the Create package page." Margin="0,0,0,20"/>
+            <controls:SectionHeader Title="Intune defaults" Caption="App details, requirements and return codes applied to every package unless changed on the Create page." Margin="0,0,0,20"/>
             <!-- ── App details ────────────────────────────────── -->
             <TextBlock Text="App details" Style="{StaticResource H3}"/>
             <TextBlock Text="Sent with every Win32 app created in Intune" Style="{StaticResource SubText}" Margin="0,3,0,12"/>
@@ -67,22 +67,6 @@
                     <TextBlock Text="Information URL" Style="{StaticResource FieldLabel}"/>
                     <TextBox AutomationProperties.Name="Information URL" Style="{StaticResource TextField}" Margin="0,7,0,0" local:PlaceholderText.Text="https://contoso.com/apps" Text="{Binding DefaultInformationUrl, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
-            </Grid>
-            <!-- ── Publishing ─────────────────────────────────── -->
-            <Grid Margin="0,16,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="Wait for Intune processing (minutes)" Style="{StaticResource FieldLabel}"/>
-                    <TextBox AutomationProperties.Name="Wait for Intune processing (minutes)" Style="{StaticResource TextField}" Margin="0,7,0,0" local:PlaceholderText.Text="10"
-                             Text="{Binding PublishWaitMinutes, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="1–120. After the upload, Intune processes the content before it accepts supersedence and group assignments. If that takes longer than this, the publish stops and lists what is still to do."/>
-                </StackPanel>
-                <TextBlock Grid.Column="2" Style="{StaticResource SubText}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="0,0,0,4"
-                           Text="Raise this if large packages finish uploading but their assignments are skipped. It is not sent to Intune."/>
             </Grid>
             <!-- Divider -->
             <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,18,0,18"/>
@@ -166,6 +150,25 @@
             </Grid>
             <!-- Return code rows -->
             <controls:ReturnCodeEditor Margin="0,12,0,0"/>
+            <!-- ── Publishing: Packman's own wait, not an Intune property ── -->
+            <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,18,0,18"/>
+            <TextBlock Text="Publishing" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"/>
+            <TextBlock Text="How Packman publishes. Not sent to Intune." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,12"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Wait for Intune processing (minutes)" Style="{StaticResource FieldLabel}"/>
+                    <TextBox AutomationProperties.Name="Wait for Intune processing (minutes)" Style="{StaticResource TextField}" Margin="0,7,0,0" local:PlaceholderText.Text="10"
+                             Text="{Binding PublishWaitMinutes, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="1–120. After the upload, Intune processes the content before it accepts supersedence and group assignments. If that takes longer than this, the publish stops and lists what is still to do."/>
+                </StackPanel>
+                <TextBlock Grid.Column="2" Style="{StaticResource SubText}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                           Text="Raise this if large packages finish uploading but their assignments are skipped."/>
+            </Grid>
         </StackPanel>
     </Border>
 </UserControl>
