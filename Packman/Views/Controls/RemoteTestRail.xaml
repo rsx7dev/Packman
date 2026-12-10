@@ -5,7 +5,7 @@
              FontFamily="{StaticResource UIFontFamily}">
     <!-- Beside Remote test, in the wizard and on its own page: everything for a run, top to bottom
          in the order it is done (package, where, how, run). The page body keeps only the results:
-         a discovered rule and the output. DataContext: RemoteTestViewModel. -->
+         the output. DataContext: RemoteTestViewModel. -->
     <StackPanel>
         <TextBlock Text="Test session" Style="{StaticResource RailTitle}"/>
 
@@ -116,14 +116,9 @@
             <Button Style="{StaticResource PrimaryButton}" Content="Install" HorizontalAlignment="Stretch"
                     Command="{Binding InstallCommand}"
                     ToolTip="{Binding CommandPreview}"/>
-            <UniformGrid Rows="1" Margin="0,8,0,0">
-                <Button Style="{StaticResource GhostButton}" Content="Uninstall" Margin="0,0,4,0"
-                        Command="{Binding UninstallCommand}"
-                        ToolTip="Stage the package on the target and run the uninstall command line."/>
-                <Button Style="{StaticResource GhostButton}" Content="Discover detection" Margin="4,0,0,0" Padding="8,5"
-                        Command="{Binding DetectCommand}"
-                        ToolTip="Search the target for the installed executable and build a detection rule from it."/>
-            </UniformGrid>
+            <Button Style="{StaticResource GhostButton}" Content="Uninstall" Margin="0,8,0,0" HorizontalAlignment="Stretch"
+                    Command="{Binding UninstallCommand}"
+                    ToolTip="Stage the package on the target and run the uninstall command line."/>
         </StackPanel>
     </StackPanel>
 </UserControl>

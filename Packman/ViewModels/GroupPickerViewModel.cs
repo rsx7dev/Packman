@@ -61,9 +61,12 @@ public sealed class GroupPickerViewModel : ObservableObject
             GroupSearchHint = "Sign in to Intune on the Settings page first.";
             return;
         }
-        if (!_auth.HasScopes(IntuneAuthService.DirectoryScopes))
+        // Searching is something the user asked for, so it may ask for group access: silently
+        // when the tenant already granted it, otherwise with the consent prompt.
+        if (!_auth.HasScopes(IntuneAuthService.DirectoryScopes)
+            && !await _auth.EnsureScopesAsync(IntuneAuthService.DirectoryScopes, IntuneAuthService.MainWindowHandle()))
         {
-            GroupSearchHint = IntuneAuthService.DirectoryAccessHint;
+            GroupSearchHint = IntuneAuthService.ConsentDeclinedMessage(IntuneAuthService.DirectoryScopes);
             return;
         }
 
@@ -116,7 +119,9 @@ public sealed class GroupPickerViewModel : ObservableObject
             GroupSearchHint = "Sign in to load the default groups from Settings.";
             return false;
         }
-        if (!_auth.HasScopes(IntuneAuthService.DirectoryScopes))
+        // Seeding runs on its own, so it takes group access only when no prompt is needed.
+        if (!_auth.HasScopes(IntuneAuthService.DirectoryScopes)
+            && !await _auth.EnsureScopesAsync(IntuneAuthService.DirectoryScopes, IntuneAuthService.MainWindowHandle(), silentOnly: true))
         {
             GroupSearchHint = IntuneAuthService.DirectoryAccessHint;
             return false;

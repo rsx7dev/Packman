@@ -58,6 +58,8 @@ public class UploadStepViewModel : ObservableObject
         nameof(IsFileDetection), nameof(IsFileVersionDetection), nameof(IsRegistryDetection),
         nameof(IsRegistryValueDetection), nameof(IsScriptDetection), nameof(RegistryValueLabel),
         nameof(IsMsiDetection), nameof(HasNoMsiProductCode),
+        nameof(DetectionKind), nameof(SelectedFileCheck), nameof(SelectedRegistryCheck),
+        nameof(IsFileDateDetection), nameof(IsFileCompareDetection), nameof(CanCheckLocally), nameof(CanUseLocalFound),
     ];
 
     public UploadStepViewModel(CreatePackageViewModel create, SettingsService settingsService, IntuneAuthService auth)
@@ -67,8 +69,17 @@ public class UploadStepViewModel : ObservableObject
         _auth = auth;
 
         GroupPicker.SelectedGroups.CollectionChanged += (_, _) =>
-            RaiseAll(nameof(AssignmentCount), nameof(HasAssignment), nameof(AssignmentState), nameof(AssignmentDetail));
+            RaiseAll(nameof(AssignmentCount), nameof(HasAssignment), nameof(AssignmentState), nameof(AssignmentDetail), nameof(AssignmentKind));
         _auth.StateChanged += RaiseReadiness;
+        // A message from the last Publish click goes once the field it was about changes.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ConfigurationProblem) && _statusFromCheck && StatusText != ConfigurationProblem)
+            {
+                _statusFromCheck = false;
+                StatusText = "";
+            }
+        };
         _auth.StateChanged += OnSignInChanged;
         Supersedence = new SupersedencePickerViewModel(OwnAppId);
         Supersedence.Changed += () => RaiseAll(nameof(HasSupersedence), nameof(SupersedenceRailText));
@@ -89,6 +100,15 @@ public class UploadStepViewModel : ObservableObject
     public string AppSummaryDetail { get => _appSummaryDetail; private set => Set(ref _appSummaryDetail, value); }
     public string DetectionSummary { get => _detectionSummary; private set => Set(ref _detectionSummary, value); }
     public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
+
+    /// <summary>StatusText holds a Configure problem found when Publish was clicked.</summary>
+    private bool _statusFromCheck;
+
+    private void ShowCheckProblem(string problem)
+    {
+        StatusText = problem;
+        _statusFromCheck = true;
+    }
 
     public bool IsSignedIn => _auth.IsSignedIn;
     public bool IsNotSignedIn => !_auth.IsSignedIn;
@@ -123,7 +143,20 @@ public class UploadStepViewModel : ObservableObject
         1 => "1 group",
         var n => $"{n} groups",
     };
-    public string AssignmentDetail => HasAssignment ? "" : "Publishes without an assignment. Add a group to deploy it.";
+    public string AssignmentDetail => AssignmentOptionsProblem is { Length: > 0 } timing ? timing
+        : HasAssignment ? "" : "Publishes without an assignment. Add a group to deploy it.";
+
+    /// <summary>ok, info (no group) or warn (the typed times can't be used).</summary>
+    public string AssignmentKind => AssignmentOptionsProblem.Length > 0 ? "warn" : HasAssignment ? "ok" : "info";
+
+    /// <summary>
+    /// The first thing on Configure that stops a publish, or null. Review shows it beside a disabled
+    /// Publish, so a bad rule or date is caught before the click, not after.
+    /// </summary>
+    public string? ConfigurationProblem =>
+        DescribeDetectionProblem()
+        ?? (AssignmentOptionsProblem is { Length: > 0 } timing ? timing : null)
+        ?? (ReturnCodes.FirstOrDefault(r => r.ToInfo() == null) is { } code ? $"Return code '{code.Code}' is not a number." : null);
 
     /// <summary>The Supersedes field: the existing apps this one supersedes, chosen by the owner.</summary>
     public SupersedencePickerViewModel Supersedence { get; }
@@ -147,6 +180,9 @@ public class UploadStepViewModel : ObservableObject
         set
         {
             if (!Set(ref _selectedDetectionMethod, value)) return;
+            if (DetectionMethod.KindOf(value) == DetectionMethod.KindFile) _lastFileMethod = value;
+            if (DetectionMethod.KindOf(value) == DetectionMethod.KindRegistry) _lastRegistryMethod = value;
+            ClearLocalCheck();
             if (IsMsiDetection && string.IsNullOrWhiteSpace(_detectionProductCode))
             {
                 // Read the product code off the staged MSI.
@@ -158,7 +194,7 @@ public class UploadStepViewModel : ObservableObject
         }
     }
 
-    public bool IsFileDetection => _selectedDetectionMethod is DetectionMethod.FileExists or DetectionMethod.FileVersion;
+    public bool IsFileDetection => DetectionMethod.KindOf(_selectedDetectionMethod) == DetectionMethod.KindFile;
     public bool IsFileVersionDetection => _selectedDetectionMethod == DetectionMethod.FileVersion;
     public bool IsRegistryDetection => _selectedDetectionMethod is DetectionMethod.RegistryKey or DetectionMethod.RegistryValue;
     public bool IsRegistryValueDetection => _selectedDetectionMethod == DetectionMethod.RegistryValue;
@@ -200,6 +236,196 @@ public class UploadStepViewModel : ObservableObject
     {
         get => _registryCompareValue;
         set { if (Set(ref _registryCompareValue, value)) RefreshDetectionSummary(); }
+    }
+
+    // ── Method families: File, Registry, MSI and Script, each with its own checks ──
+    public sealed record DetectionChoice(string Label, string Method)
+    {
+        public override string ToString() => Label;
+    }
+
+    public IReadOnlyList<DetectionChoice> FileChecks { get; } =
+    [
+        new("Exists", DetectionMethod.FileExists),
+        new("Version", DetectionMethod.FileVersion),
+        new("Date modified", DetectionMethod.FileModified),
+        new("Date created", DetectionMethod.FileCreated),
+    ];
+
+    public IReadOnlyList<DetectionChoice> RegistryChecks { get; } =
+    [
+        new("Key or value exists", DetectionMethod.RegistryKey),
+        new("Compare a value", DetectionMethod.RegistryValue),
+    ];
+
+    private string _lastFileMethod = DetectionMethod.FileVersion;
+    private string _lastRegistryMethod = DetectionMethod.RegistryValue;
+
+    /// <summary>File, Registry, MSI or Script: the tab above the rule. Switching back returns to the last check used there.</summary>
+    public string DetectionKind
+    {
+        get => DetectionMethod.KindOf(_selectedDetectionMethod);
+        set
+        {
+            if (value == null || value == DetectionKind) return;
+            SelectedDetectionMethod = value switch
+            {
+                DetectionMethod.KindFile => _lastFileMethod,
+                DetectionMethod.KindRegistry => _lastRegistryMethod,
+                DetectionMethod.KindMsi => DetectionMethod.MsiProductCode,
+                _ => DetectionMethod.Script,
+            };
+        }
+    }
+
+    public DetectionChoice? SelectedFileCheck
+    {
+        get => FileChecks.FirstOrDefault(c => c.Method == _selectedDetectionMethod);
+        set { if (value != null) SelectedDetectionMethod = value.Method; }
+    }
+
+    public DetectionChoice? SelectedRegistryCheck
+    {
+        get => RegistryChecks.FirstOrDefault(c => c.Method == _selectedDetectionMethod);
+        set { if (value != null) SelectedDetectionMethod = value.Method; }
+    }
+
+    // ── File version and date comparisons ──
+    public IReadOnlyList<DetectionOperator> FileOperators => DetectionOperator.All;
+
+    private DetectionOperator _fileOperator = DetectionOperator.All[2];
+    /// <summary>How the file's version or date compares; at least / on or after by default.</summary>
+    public DetectionOperator SelectedFileOperator
+    {
+        get => _fileOperator;
+        set { if (value != null && Set(ref _fileOperator, value)) RefreshDetectionSummary(); }
+    }
+
+    public bool IsFileDateDetection => _selectedDetectionMethod is DetectionMethod.FileModified or DetectionMethod.FileCreated;
+    public bool IsFileCompareDetection => IsFileVersionDetection || IsFileDateDetection;
+
+    private string _detectionDate = "";
+    /// <summary>The date and time (UTC) a modified or created date is compared with, yyyy-MM-dd HH:mm.</summary>
+    public string DetectionDate
+    {
+        get => _detectionDate;
+        set { if (Set(ref _detectionDate, value)) RefreshDetectionSummary(); }
+    }
+
+    /// <summary>
+    /// The rule as a sentence: "Installed when …\notepad++.exe has version at least 8.7.1."
+    /// Empty while the fields can't make a rule; the problem says why instead.
+    /// </summary>
+    public string DetectionSentence
+    {
+        get
+        {
+            if (DescribeDetectionProblem() != null) return "";
+            string File() => System.IO.Path.Combine(DetectionPath.Trim(), DetectionName.Trim());
+            string Key() => RegistryHiveNames.Combine(SelectedRegistryHive, RegistryKeyPath);
+            return _selectedDetectionMethod switch
+            {
+                DetectionMethod.FileExists => $"Installed when {File()} exists.",
+                DetectionMethod.FileVersion => $"Installed when {File()} has version {_fileOperator.Phrase} {DetectionValue.Trim()}.",
+                DetectionMethod.FileModified => $"Installed when {File()} was last modified {_fileOperator.DatePhrase} {DetectionDate.Trim()} UTC.",
+                DetectionMethod.FileCreated => $"Installed when {File()} was created {_fileOperator.DatePhrase} {DetectionDate.Trim()} UTC.",
+                DetectionMethod.RegistryKey => Blank(RegistryValueName)
+                    ? $"Installed when the key {Key()} exists."
+                    : $"Installed when {Key()} has a value named {RegistryValueName.Trim()}.",
+                DetectionMethod.RegistryValue => _registryComparison.GraphType == "string"
+                    ? $"Installed when {RegistryValueName.Trim()} under {Key()} is {(_registryOperator.GraphValue == "notEqual" ? "not " : "")}\"{RegistryCompareValue.Trim()}\" (any case)."
+                    : $"Installed when {RegistryValueName.Trim()} under {Key()}, read as a {_registryComparison.Label.ToLowerInvariant()}, is {_registryOperator.Phrase} {RegistryCompareValue.Trim()}.",
+                DetectionMethod.MsiProductCode => $"Installed when Windows Installer lists product {DetectionInput.NormalizeProductCode(DetectionProductCode)}.",
+                DetectionMethod.Script => "Installed when the script exits 0 and writes something to standard output.",
+                _ => "",
+            };
+        }
+    }
+
+    // ── Check the rule on this computer ──
+    private string _localCheckText = "";
+    private string _localCheckKind = "";
+    private string _localFound = "";
+
+    /// <summary>What running the rule here found, e.g. "Matches on this computer. Its version here is 8.7.1.0."</summary>
+    public string LocalCheckText { get => _localCheckText; private set => Set(ref _localCheckText, value); }
+
+    /// <summary>ok (matches), warn (does not), info (could not tell); empty before a check.</summary>
+    public string LocalCheckKind { get => _localCheckKind; private set => Set(ref _localCheckKind, value); }
+
+    public bool CanCheckLocally => !IsScriptDetection;
+
+    /// <summary>The value read here, offered as the value to compare with.</summary>
+    public string LocalFound { get => _localFound; private set => Set(ref _localFound, value, [nameof(CanUseLocalFound), nameof(UseLocalFoundLabel)]); }
+    public bool CanUseLocalFound => LocalFound.Length > 0 && (IsFileCompareDetection || IsRegistryValueDetection);
+    public string UseLocalFoundLabel => $"Use {LocalFound}";
+
+    public RelayCommand CheckLocallyCommand => _checkLocally ??= new RelayCommand(CheckLocally);
+    private RelayCommand? _checkLocally;
+    public RelayCommand UseLocalFoundCommand => _useLocalFound ??= new RelayCommand(UseLocalFound);
+    private RelayCommand? _useLocalFound;
+
+    private void CheckLocally()
+    {
+        LocalFound = "";
+        var rule = BuildSelectedDetectionRule();
+        if (rule == null)
+        {
+            // A missing value is fine for a look: read what is there to fill it in.
+            rule = BuildProbeRule();
+            if (rule == null)
+            {
+                LocalCheckKind = "info";
+                LocalCheckText = DescribeDetectionProblem() ?? "Fill in the rule first.";
+                return;
+            }
+        }
+        var result = DetectionLocalCheck.Evaluate(rule);
+        LocalFound = result.Found;
+        LocalCheckKind = result.Matches switch { true => "ok", false => "warn", _ => "info" };
+        LocalCheckText = result.Matches switch
+        {
+            true => $"Matches on this computer. {result.Message}",
+            false => $"Does not match on this computer. {result.Message}",
+            _ => result.Message,
+        };
+    }
+
+    /// <summary>The rule without its compare value, to read the current value off this computer.</summary>
+    private DetectionRule? BuildProbeRule()
+    {
+        var is32 = string.Equals(_create.Architecture, "x86", StringComparison.OrdinalIgnoreCase);
+        if (IsFileCompareDetection && !Blank(DetectionPath) && !Blank(DetectionName))
+            return new DetectionRule
+            {
+                Type = DetectionRuleType.File, Path = DetectionPath.Trim(), FileOrFolderName = DetectionName.Trim(),
+                DetectionType = IsFileVersionDetection ? "version" : _selectedDetectionMethod == DetectionMethod.FileCreated ? "createdDate" : "modifiedDate",
+                Operator = _fileOperator.GraphValue, DetectionValue = "", Check32BitOn64System = is32,
+            };
+        if (IsRegistryValueDetection && !Blank(RegistryKeyPath) && !Blank(RegistryValueName))
+            return new DetectionRule
+            {
+                Type = DetectionRuleType.Registry, Path = RegistryHiveNames.Combine(SelectedRegistryHive, RegistryKeyPath),
+                FileOrFolderName = RegistryValueName.Trim(), DetectionType = _registryComparison.GraphType,
+                Operator = _registryOperator.GraphValue, DetectionValue = "", Check32BitOn64System = is32,
+            };
+        return null;
+    }
+
+    private void UseLocalFound()
+    {
+        if (!CanUseLocalFound) return;
+        if (IsFileVersionDetection) DetectionValue = LocalFound;
+        else if (IsFileDateDetection) DetectionDate = LocalFound;
+        else if (IsRegistryValueDetection) RegistryCompareValue = LocalFound;
+        CheckLocally();
+    }
+
+    private void ClearLocalCheck()
+    {
+        LocalCheckText = "";
+        LocalCheckKind = "";
+        LocalFound = "";
     }
 
     // ── PowerShell detection script ──
@@ -300,21 +526,6 @@ public class UploadStepViewModel : ObservableObject
         }
     }
 
-    /// <summary>Takes a rule the Remote Test tool discovered on a device.</summary>
-    public void ApplyDiscoveredRule(DetectionRule rule)
-    {
-        if (rule.Type != DetectionRuleType.File) return;
-
-        // Configure seeds detection the first time it sees a package, which would wipe a
-        // rule applied from Remote test before that. Remember it, so the seeding keeps it.
-        _discoveredRule = rule;
-        _discoveredFor = _create.CurrentPackagePath;
-        ApplyRuleFields(rule);
-    }
-
-    private DetectionRule? _discoveredRule;
-    private string _discoveredFor = "";
-
     /// <summary>
     /// The wizard has a different package, even if it sits at the same path: the next visit
     /// to Configure seeds defaults, detection and groups again, and the last result goes.
@@ -323,20 +534,7 @@ public class UploadStepViewModel : ObservableObject
     {
         _defaultsAppliedFor = "";
         _groupsSeededFor = "";
-        _discoveredRule = null;
-        _discoveredFor = "";
         StatusText = "";
-    }
-
-    private void ApplyRuleFields(DetectionRule rule)
-    {
-        _detectionPath = rule.Path;
-        _detectionName = rule.FileOrFolderName;
-        _detectionValue = rule.DetectionValue;
-        _selectedDetectionMethod = rule.CheckVersion ? DetectionMethod.FileVersion : DetectionMethod.FileExists;
-        RaiseAll(nameof(DetectionPath), nameof(DetectionName), nameof(DetectionValue), nameof(SelectedDetectionMethod));
-        RaiseAll(DetectionDependents);
-        RefreshDetectionSummary();
     }
 
     // ── Requirements & return codes (seeded from Settings ▸ Intune Defaults) ──
@@ -408,20 +606,51 @@ public class UploadStepViewModel : ObservableObject
     // ── App information (description, owner, developer, notes, categories) ──
     private string _description = "";
     /// <summary>Shown to users in Company Portal. Left blank, the name in Intune is used, as before.</summary>
-    public string Description { get => _description; set => Set(ref _description, value); }
+    public string ReviewDescription => NotSet(_description);
+    public string Description { get => _description; set => Set(ref _description, value, [nameof(ReviewDescription)]); }
 
     private string _owner = "";
-    public string Owner { get => _owner; set => Set(ref _owner, value); }
+    public string ReviewOwner => NotSet(_owner);
+    public string Owner { get => _owner; set => Set(ref _owner, value, [nameof(ReviewOwner)]); }
 
     private string _developer = "";
-    public string Developer { get => _developer; set => Set(ref _developer, value); }
+    public string ReviewDeveloper => NotSet(_developer);
+    public string Developer { get => _developer; set => Set(ref _developer, value, [nameof(ReviewDeveloper)]); }
 
     private string _notes = "";
-    public string Notes { get => _notes; set => Set(ref _notes, value); }
+    public string ReviewNotes => NotSet(_notes);
+    public string Notes { get => _notes; set => Set(ref _notes, value, [nameof(ReviewNotes)]); }
+
+    private static string NotSet(string value) => string.IsNullOrWhiteSpace(value) ? "Not set" : value.Trim();
 
     /// <summary>The tenant's app categories, loaded once signed in; ticked ones are added at publish.</summary>
     public ObservableCollection<AppCategory> Categories { get; } = new();
     public bool HasCategories => Categories.Count > 0;
+
+    public bool HasSelectedCategories => Categories.Any(c => c.IsSelected);
+
+    /// <summary>"2 of 9 selected" beside the chips.</summary>
+    public string CategoriesSummary
+    {
+        get
+        {
+            var n = Categories.Count(c => c.IsSelected);
+            return n == 0 ? $"None selected · {Categories.Count} available" : $"{n} of {Categories.Count} selected";
+        }
+    }
+
+    /// <summary>The ticked categories by name, for Review; "None" when nothing is ticked.</summary>
+    public string SelectedCategoryNames
+    {
+        get
+        {
+            var names = Categories.Where(c => c.IsSelected).Select(c => c.Name).ToList();
+            return names.Count == 0 ? "None" : string.Join(", ", names);
+        }
+    }
+
+    public RelayCommand ClearCategoriesCommand => _clearCategories ??= new RelayCommand(() => { foreach (var c in Categories) c.IsSelected = false; });
+    private RelayCommand? _clearCategories;
 
     private string _categoriesHint = "";
     public string CategoriesHint { get => _categoriesHint; private set => Set(ref _categoriesHint, value); }
@@ -446,6 +675,7 @@ public class UploadStepViewModel : ObservableObject
             foreach (var c in found)
             {
                 c.IsSelected = ticked.Contains(c.Id);
+                c.PropertyChanged += (_, _) => RaiseAll(nameof(CategoriesSummary), nameof(HasSelectedCategories), nameof(SelectedCategoryNames));
                 Categories.Add(c);
             }
             _categoriesLoaded = true;
@@ -458,7 +688,7 @@ public class UploadStepViewModel : ObservableObject
         finally
         {
             _loadingCategories = null;
-            OnPropertyChanged(nameof(HasCategories));
+            RaiseAll(nameof(HasCategories), nameof(CategoriesSummary), nameof(HasSelectedCategories), nameof(SelectedCategoryNames));
         }
     }
 
@@ -491,14 +721,25 @@ public class UploadStepViewModel : ObservableObject
 
     private string _availableFrom = "";
     /// <summary>yyyy-MM-dd HH:mm; blank is as soon as possible.</summary>
-    public string AvailableFrom { get => _availableFrom; set => Set(ref _availableFrom, value, [nameof(AssignmentOptionsProblem)]); }
+    public string AvailableFrom { get => _availableFrom; set => Set(ref _availableFrom, value, [nameof(ReviewTiming), nameof(AssignmentOptionsProblem), nameof(AssignmentDetail), nameof(AssignmentKind), nameof(ConfigurationProblem)]); }
 
     private string _deadline = "";
     /// <summary>Required assignments only; blank is as soon as possible.</summary>
-    public string Deadline { get => _deadline; set => Set(ref _deadline, value, [nameof(AssignmentOptionsProblem)]); }
+    public string Deadline { get => _deadline; set => Set(ref _deadline, value, [nameof(ReviewTiming), nameof(AssignmentOptionsProblem), nameof(AssignmentDetail), nameof(AssignmentKind), nameof(ConfigurationProblem)]); }
 
     private bool _useDeviceLocalTime;
-    public bool UseDeviceLocalTime { get => _useDeviceLocalTime; set => Set(ref _useDeviceLocalTime, value); }
+    public bool UseDeviceLocalTime { get => _useDeviceLocalTime; set => Set(ref _useDeviceLocalTime, value, [nameof(ReviewTiming)]); }
+
+    /// <summary>Review's line for timing: "Available as soon as possible · deadline 2026-12-12 17:00 UTC".</summary>
+    public string ReviewTiming
+    {
+        get
+        {
+            var zone = UseDeviceLocalTime ? "device time" : "UTC";
+            string When(string v) => string.IsNullOrWhiteSpace(v) ? "as soon as possible" : $"{v.Trim()} {zone}";
+            return $"Available {When(AvailableFrom)} · deadline {When(Deadline)} (Required only)";
+        }
+    }
 
     /// <summary>Why the typed times can't be used, or empty.</summary>
     public string AssignmentOptionsProblem
@@ -672,7 +913,7 @@ public class UploadStepViewModel : ObservableObject
 
     private void RefreshDetectionSummary()
     {
-        RaiseAll(nameof(DetectionReady), nameof(DetectionState), nameof(DetectionIssue), nameof(DetectionMethodLabel));
+        RaiseAll(nameof(DetectionReady), nameof(DetectionState), nameof(DetectionIssue), nameof(DetectionMethodLabel), nameof(ConfigurationProblem), nameof(DetectionSentence));
         if (string.IsNullOrEmpty(_create.CurrentPackagePath)) return;
         DetectionSummary = DescribeDetectionProblem() ?? (BuildSelectedDetectionRule()?.Title ?? "No detection rule");
     }
@@ -699,6 +940,12 @@ public class UploadStepViewModel : ObservableObject
             => "Detection needs the version to compare against.",
         DetectionMethod.FileVersion when !DetectionInput.IsVersion(DetectionValue)
             => DetectionInput.VersionProblem,
+        DetectionMethod.FileModified or DetectionMethod.FileCreated when Blank(DetectionPath) || Blank(DetectionName)
+            => "Detection needs a path and a file name.",
+        DetectionMethod.FileModified or DetectionMethod.FileCreated when Blank(DetectionDate)
+            => "Detection needs the date and time to compare with.",
+        DetectionMethod.FileModified or DetectionMethod.FileCreated when !AssignmentOptions.TryParseTime(DetectionDate, out _)
+            => "The date must be a date and time like 2026-12-31 18:00.",
         DetectionMethod.RegistryKey when Blank(RegistryKeyPath)
             => "Detection needs a registry key path.",
         DetectionMethod.RegistryKey when Blank(SelectedRegistryHive)
@@ -727,7 +974,7 @@ public class UploadStepViewModel : ObservableObject
     private static bool Blank(string? value) => string.IsNullOrWhiteSpace(value);
 
     // Null while the fields can't make a rule: the problem is reported, never thrown from a setter.
-    private DetectionRule? BuildSelectedDetectionRule() => DescribeDetectionProblem() != null ? null
+    internal DetectionRule? BuildSelectedDetectionRule() => DescribeDetectionProblem() != null ? null
         : SelectedDetectionMethod switch
         {
             DetectionMethod.RegistryValue => DetectionRuleFactory.RegistryValueCompare(
@@ -735,8 +982,20 @@ public class UploadStepViewModel : ObservableObject
                 _registryComparison.GraphType, _registryOperator.GraphValue, RegistryCompareValue,
                 is32BitApp: string.Equals(_create.Architecture, "x86", StringComparison.OrdinalIgnoreCase)),
             DetectionMethod.Script => DetectionRuleFactory.Script(_scriptBytes!, ScriptRunAs32Bit, ScriptEnforceSignature),
+            DetectionMethod.FileVersion => DetectionRuleFactory.FileVersion(DetectionPath, DetectionName, DetectionValue, _fileOperator.GraphValue,
+                is32BitApp: string.Equals(_create.Architecture, "x86", StringComparison.OrdinalIgnoreCase)),
+            DetectionMethod.FileModified or DetectionMethod.FileCreated => BuildFileDateRule(),
             _ => BuildBasicRule(),
         };
+
+    private DetectionRule? BuildFileDateRule()
+    {
+        AssignmentOptions.TryParseTime(DetectionDate, out var at);
+        return at == null ? null : DetectionRuleFactory.FileDate(DetectionPath, DetectionName,
+            created: _selectedDetectionMethod == DetectionMethod.FileCreated, _fileOperator.GraphValue,
+            DateTime.SpecifyKind(at.Value, DateTimeKind.Utc),
+            is32BitApp: string.Equals(_create.Architecture, "x86", StringComparison.OrdinalIgnoreCase));
+    }
 
     private DetectionRule? BuildBasicRule() => DetectionRuleFactory.FromMethod(
             SelectedDetectionMethod,
@@ -813,7 +1072,7 @@ public class UploadStepViewModel : ObservableObject
         var detectionProblem = DescribeDetectionProblem();
         if (detectionProblem != null)
         {
-            StatusText = detectionProblem;
+            ShowCheckProblem(detectionProblem);
             return;
         }
 
@@ -823,14 +1082,14 @@ public class UploadStepViewModel : ObservableObject
 
         if (AssignmentOptionsProblem is { Length: > 0 } timing)
         {
-            StatusText = timing;
+            ShowCheckProblem(timing);
             return;
         }
 
         var invalidCode = ReturnCodes.FirstOrDefault(r => r.ToInfo() == null);
         if (invalidCode != null)
         {
-            StatusText = $"Return code '{invalidCode.Code}' is not a number.";
+            ShowCheckProblem($"Return code '{invalidCode.Code}' is not a number.");
             return;
         }
 
@@ -917,18 +1176,11 @@ public class UploadStepViewModel : ObservableObject
         _scriptPath = "";
         _scriptBytes = null;
         _scriptReadError = "";
+        _detectionDate = "";
+        _fileOperator = DetectionOperator.All[2];
+        ClearLocalCheck();
 
         var productCode = FindMsiProductCode();
-        // The product code stays known for the MSI option even when a tested rule wins.
-        if (!string.IsNullOrEmpty(productCode)) _detectionProductCode = productCode;
-
-        if (_discoveredRule != null && _discoveredFor == _create.CurrentPackagePath)
-        {
-            ApplyRuleFields(_discoveredRule);
-            return;
-        }
-        _discoveredRule = null;
-
         if (!string.IsNullOrEmpty(productCode))
         {
             _detectionProductCode = productCode;
@@ -947,7 +1199,7 @@ public class UploadStepViewModel : ObservableObject
 
         RaiseAll(nameof(SelectedDetectionMethod), nameof(DetectionPath), nameof(DetectionName), nameof(DetectionValue),
                  nameof(RegistryKeyPath), nameof(RegistryValueName), nameof(SelectedRegistryHive), nameof(DetectionProductCode),
-                 nameof(RegistryCompareValue), nameof(ScriptPath));
+                 nameof(RegistryCompareValue), nameof(ScriptPath), nameof(DetectionDate), nameof(SelectedFileOperator));
         RaiseAll(DetectionDependents);
     }
 }

@@ -189,6 +189,8 @@ public class PSADTGenerator
 
         // The template may carry the upstream signature; the edits below invalidate it anyway.
         script.StripSignatureBlock();
+        if (script.RemoveSamplePrompt())
+            ActivityLog.Shared.Info("Removed the template's sample end-of-install prompt.");
 
         var layout = script.DetectLayout();
         ActivityLog.Shared.Info($"Template: PSADT {script.ToolkitVersion ?? "version unknown"}, {Describe(layout)}");

@@ -236,9 +236,37 @@ public sealed class PsadtScript
         return sb.ToString();
     }
 
+    // ── Sample prompt ─────────────────────────────────────────────────────────
+
+    // The template's sample closing prompt: "## Display a message …", the UseDefaultMsi check and
+    // the Show-ADTInstallationPrompt line with PSADT's placeholder text.
+    private static readonly Regex SamplePromptBlock = new(
+        @"^[ \t]*## Display a message at the end of the install\.?[ \t]*\r?\n" +
+        @"[ \t]*if \(!\$adtSession\.UseDefaultMsi\)[ \t]*\r?\n[ \t]*\{[ \t]*\r?\n" +
+        @"[ \t]*Show-ADTInstallationPrompt -Message 'You can customize text[^\r\n]*\r?\n" +
+        @"[ \t]*\}[ \t]*\r?\n",
+        RegexOptions.Multiline | RegexOptions.Compiled);
+
+    private static readonly Regex SamplePromptLine = new(
+        @"^[ \t]*Show-ADTInstallationPrompt -Message 'You can customize text[^\r\n]*(\r?\n|$)",
+        RegexOptions.Multiline | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Removes the template's sample end-of-install prompt ("You can customize text to appear at
+    /// the end of an install…"). Left in, it pops up for the signed-in user whenever PSADT runs
+    /// interactively, which Auto does when someone is logged on. Returns true when it was there.
+    /// </summary>
+    public bool RemoveSamplePrompt()
+    {
+        var before = Content;
+        Content = SamplePromptBlock.Replace(Content, "");
+        Content = SamplePromptLine.Replace(Content, "");
+        return before != Content;
+    }
     // ── Signature block ───────────────────────────────────────────────────────
 
     public bool HasSignatureBlock => Content.Contains(SignatureBegin, StringComparison.Ordinal);
+
 
     /// <summary>
     /// Removes an Authenticode signature block. Any edit invalidates it, and an invalid

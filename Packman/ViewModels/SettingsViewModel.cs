@@ -237,7 +237,7 @@ public sealed class SettingsViewModel : ObservableObject
         {
             var path = _psadtTemplatePath.Trim();
             if (path == "") return "";
-            var folder = path.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(path) ?? path : path;
+            var folder = TemplateFolder(path);
             if (File.Exists(Path.Combine(folder, PsadtLayout.ScriptName)))
                 return PsadtManifest.ReadModuleVersion(folder) is { } version ? $"PSADT {version} template." : "PSADT v4 template.";
             if (File.Exists(Path.Combine(folder, "Deploy-Application.exe")) || File.Exists(Path.Combine(folder, "Deploy-Application.ps1")))
@@ -245,6 +245,9 @@ public sealed class SettingsViewModel : ObservableObject
             return $"No {PsadtLayout.ScriptName} here. Choose the PSADT v4 template folder that contains it.";
         }
     }
+
+    private static string TemplateFolder(string path) =>
+        path.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(path) ?? path : path;
 
     public bool IsPsadtTemplateWrong => PsadtTemplateStatus.Length > 0 && !PsadtTemplateStatus.StartsWith("PSADT ", StringComparison.Ordinal);
 
@@ -820,6 +823,14 @@ public sealed class SettingsViewModel : ObservableObject
         {
             SaveStatusKind = "warn";
             SaveStatus = $"Remote test staging folder: {RemoteStagingProblem} Nothing was saved.";
+            return;
+        }
+        // A folder that is there but is not a v4 template would only fail at Generate. A share
+        // that can't be reached right now is let through: it may be fine once it is back.
+        if (IsPsadtTemplateWrong && Directory.Exists(TemplateFolder(_psadtTemplatePath.Trim())))
+        {
+            SaveStatusKind = "warn";
+            SaveStatus = $"PSADT template path: {PsadtTemplateStatus} Nothing was saved.";
             return;
         }
 

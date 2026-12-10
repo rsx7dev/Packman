@@ -20,8 +20,7 @@ public sealed class RemoteTestLine
 
 /// <summary>
 /// The Remote Test tool: stages a package on a test machine (over WinRM or PsExec) or in a
-/// Windows Sandbox on this computer, runs PSADT as SYSTEM or as the logged-on user, then discovers the detection rule the install
-/// produced and offers it to the publish step.
+/// Windows Sandbox on this computer, runs PSADT as SYSTEM or as the logged-on user, and streams the PSADT output.
 /// </summary>
 public sealed class RemoteTestViewModel : ObservableObject
 {
@@ -40,7 +39,6 @@ public sealed class RemoteTestViewModel : ObservableObject
     private string _packageLabel = "";
     private string _packageAppName = "";
     private string _packageVersion = "";
-    private string _packageSourcePath = "";
     private bool _isGeneratedPackage;
     private string _targetComputer = "";
     private bool _runAsUser;
@@ -54,15 +52,12 @@ public sealed class RemoteTestViewModel : ObservableObject
     private string _runningText = "";
     private bool? _lastRunSucceeded;
     private string _lastRunSummary = "";
-    private DetectionRule? _discoveredRule;
-    private string _discoveredSummary = "";
     private int _contextVersion;
     private CancellationTokenSource? _runCts;
 
-    private sealed record DetectionContext(int Revision, string Computer, string AppName, string Version, string SourcePath);
+    private sealed record RunContext(int Revision, string Computer);
 
-    private DetectionContext CaptureDetectionContext() =>
-        new(_contextVersion, _targetComputer, _packageAppName, _packageVersion, _packageSourcePath);
+    private RunContext CaptureContext() => new(_contextVersion, _targetComputer);
 
     public ObservableCollection<RemoteTestLine> Lines { get; } = new();
     public ObservableCollection<string> RecentComputers { get; } = new();
@@ -72,14 +67,9 @@ public sealed class RemoteTestViewModel : ObservableObject
 
     public AsyncRelayCommand InstallCommand { get; }
     public AsyncRelayCommand UninstallCommand { get; }
-    public AsyncRelayCommand DetectCommand { get; }
     public AsyncRelayCommand CheckOnlineCommand { get; }
-    public RelayCommand ApplyDetectionCommand { get; }
     public RelayCommand ClearLogCommand { get; }
     public RelayCommand CancelCommand { get; }
-
-    /// <summary>Raised with the discovered rule when the packager applies it; the host routes it to the publish step.</summary>
-    public event Action<DetectionRule>? ApplyDetectionRequested;
 
     public RemoteTestViewModel(SettingsService settingsService,
         CreatePackageViewModel? create = null, bool hasPublishStep = false)
@@ -96,9 +86,7 @@ public sealed class RemoteTestViewModel : ObservableObject
 
         InstallCommand        = new AsyncRelayCommand(() => RunAsync("Install"), CanRun);
         UninstallCommand      = new AsyncRelayCommand(() => RunAsync("Uninstall"), CanRun);
-        DetectCommand         = new AsyncRelayCommand(DiscoverAsync, () => !_isRunning && NeedsComputer && IsValidTarget);
         CheckOnlineCommand    = new AsyncRelayCommand(CheckOnlineAsync, () => !_isRunning && NeedsComputer && IsValidTarget);
-        ApplyDetectionCommand = new RelayCommand(ApplyDetection, () => !_isRunning && _discoveredRule != null && _isGeneratedPackage);
         ClearLogCommand       = new RelayCommand(() => { Lines.Clear(); lock (_pending) _pending.Clear(); });
         CancelCommand         = new RelayCommand(CancelRun, () => _isRunning && _runCts is { IsCancellationRequested: false });
         UseComputerCommand = new RelayCommand<string>(c => { if (!string.IsNullOrWhiteSpace(c)) TargetComputer = c; });
@@ -142,7 +130,7 @@ public sealed class RemoteTestViewModel : ObservableObject
         {
             // A hand-picked package stands on its own; only a wizard one clears.
             if (!_isGeneratedPackage) return;
-            _packageAppName = _packageVersion = _packageSourcePath = "";
+            _packageAppName = _packageVersion = "";
             PackageLabel = "";
             SetPackage("", fromWizard: false);
             return;
@@ -151,7 +139,6 @@ public sealed class RemoteTestViewModel : ObservableObject
         var appInfo = _create!.BuildApplicationInfo();
         _packageAppName = appInfo.Name;
         _packageVersion = appInfo.Version;
-        _packageSourcePath = appInfo.SourcesPath;
         PackageLabel = $"{appInfo.Manufacturer} {appInfo.Name} {appInfo.Version}".Trim();
         SetPackage(path, fromWizard: true);
     }
@@ -172,7 +159,6 @@ public sealed class RemoteTestViewModel : ObservableObject
 
     /// <summary>
     /// Takes a package built earlier, reading name and version back from the script.
-    /// With no installer to inspect, detection discovery works from those alone.
     /// </summary>
     public void SelectPackage(string selectedPath)
     {
@@ -190,7 +176,6 @@ public sealed class RemoteTestViewModel : ObservableObject
         var metadata = MetadataExtractor.ExtractMetadataFromScript(scriptPath);
         _packageAppName = metadata.GetValueOrDefault("AppName", "");
         _packageVersion = metadata.GetValueOrDefault("Version", "");
-        _packageSourcePath = "";
         PackageLabel = $"{metadata.GetValueOrDefault("Vendor", "")} {_packageAppName} {_packageVersion}".Trim();
         SetPackage(root, fromWizard: false);
 
@@ -356,7 +341,7 @@ public sealed class RemoteTestViewModel : ObservableObject
     /// <summary>"Install on localhost": the job the footer strip names while a test runs.</summary>
     public string RunTitle { get => _runTitle; private set => Set(ref _runTitle, value); }
 
-    /// <summary>Copying with a percentage, then running, then discovering detection.</summary>
+    /// <summary>Copying with a percentage, then running.</summary>
     public string RunPhase => _copyPercent switch
     {
         null => _runPhase,
@@ -381,18 +366,7 @@ public sealed class RemoteTestViewModel : ObservableObject
     /// <summary>"Install succeeded", "Uninstall failed (exit 1603)"; empty when there is no result.</summary>
     public string LastRunSummary { get => _lastRunSummary; private set => Set(ref _lastRunSummary, value); }
 
-    // ── Discovered detection ───────────────────────────────────────────
-    public bool HasDiscoveredRule => _discoveredRule != null;
-    public string DiscoveredSummary { get => _discoveredSummary; private set => Set(ref _discoveredSummary, value); }
-
-    private void InvalidateDetection()
-    {
-        _contextVersion++;
-        _discoveredRule = null;
-        DiscoveredSummary = "";
-        OnPropertyChanged(nameof(HasDiscoveredRule));
-        ApplyDetectionCommand.RaiseCanExecuteChanged();
-    }
+    private void InvalidateDetection() => _contextVersion++;
 
     private bool CanRun() => !_isRunning && HasPackage && (IsSandbox || IsValidTarget);
 
@@ -400,9 +374,7 @@ public sealed class RemoteTestViewModel : ObservableObject
     {
         InstallCommand.RaiseCanExecuteChanged();
         UninstallCommand.RaiseCanExecuteChanged();
-        DetectCommand.RaiseCanExecuteChanged();
         CheckOnlineCommand.RaiseCanExecuteChanged();
-        ApplyDetectionCommand.RaiseCanExecuteChanged();
         CancelCommand.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(IsValidTarget));
     }
@@ -410,7 +382,7 @@ public sealed class RemoteTestViewModel : ObservableObject
     // ── Actions ────────────────────────────────────────────────────────
     private async Task CheckOnlineAsync()
     {
-        var context = CaptureDetectionContext();
+        var context = CaptureContext();
         StatusText = "checking…";
         ActivityLog.Shared.Info($"Checking whether {context.Computer} is online…");
         bool online = await Task.Run(() =>
@@ -437,10 +409,6 @@ public sealed class RemoteTestViewModel : ObservableObject
 
         Lines.Clear();
         lock (_pending) _pending.Clear();
-        _discoveredRule = null;
-        DiscoveredSummary = "";
-        OnPropertyChanged(nameof(HasDiscoveredRule));
-
         using var cts = new CancellationTokenSource();
         _runCts = cts;
         IsRunning = true;
@@ -451,7 +419,7 @@ public sealed class RemoteTestViewModel : ObservableObject
         SetRunPhase("Checking the package");
         ActivityLog.Shared.Section($"Remote test: {deploymentType.ToLowerInvariant()} on {TargetLabel}");
         _flushTimer.Start();
-        var context = CaptureDetectionContext();
+        var context = CaptureContext();
 
         string packagePath = _packagePath;
         string commandLine = CommandLine(deploymentType);
@@ -513,21 +481,6 @@ public sealed class RemoteTestViewModel : ObservableObject
             LastRunSucceeded = success;
             LastRunSummary = cancelled ? $"{deploymentType} cancelled"
                 : success ? $"{deploymentType} succeeded" : $"{deploymentType} failed (exit {exitCode})";
-
-            // Keep the operation busy through follow-up discovery so another action
-            // cannot uninstall the app or change the target during this delay.
-            // A sandbox is not reachable by name, so there is nothing to search afterwards.
-            if (success && deploymentType == "Install" && !sandbox)
-            {
-                SetRunPhase("Discovering detection rule");
-                Append("Waiting for the registry to settle…");
-                Flush();
-                await Task.Delay(3000);
-                if (context.Revision == _contextVersion && !cts.IsCancellationRequested)
-                    await DiscoverCoreAsync(context);
-                else
-                    Append("Detection discovery skipped: the target or package changed during the run. Use Discover detection to run it now.");
-            }
         }
         finally
         {
@@ -539,89 +492,11 @@ public sealed class RemoteTestViewModel : ObservableObject
         }
     }
 
-    private async Task DiscoverAsync()
-    {
-        if (IsRunning || !NeedsComputer || !IsValidTarget) return;
-
-        IsRunning = true;
-        RunTitle = $"Detection on {TargetLabel}";
-        SetRunPhase("Discovering detection rule");
-        _flushTimer.Start();
-        try
-        {
-            await DiscoverCoreAsync(CaptureDetectionContext());
-        }
-        finally
-        {
-            _flushTimer.Stop();
-            Flush();
-            IsRunning = false;
-        }
-    }
-
-    private async Task DiscoverCoreAsync(DetectionContext context)
-    {
-        StatusText = "discovering detection rule…";
-
-        try
-        {
-            var result = await new DetectionDiscoveryService()
-                .DiscoverAsync(context.Computer, context.AppName, context.Version, context.SourcePath);
-
-            // The wizard can replace its package while this tool is running in the
-            // background. Only the context that requested discovery owns its result.
-            if (context.Revision != _contextVersion) return;
-
-            foreach (var message in result.Messages) Append(message);
-
-            if (result.Success && result.SuggestedRules.Count > 0)
-            {
-                // Prefer the version rule: it still holds across an upgrade.
-                _discoveredRule = result.SuggestedRules.LastOrDefault(r => r.CheckVersion) ?? result.SuggestedRules[0];
-                DiscoveredSummary = _discoveredRule.Title;
-                Append($"[OK] Detection rule found: {_discoveredRule.Title}");
-                StatusText = "detection rule found";
-            }
-            else
-            {
-                _discoveredRule = null;
-                DiscoveredSummary = "";
-                Append($"WARNING: {result.ErrorMessage}");
-                StatusText = "no detection rule found";
-            }
-        }
-        catch (Exception ex)
-        {
-            if (context.Revision != _contextVersion) return;
-            _discoveredRule = null;
-            DiscoveredSummary = "";
-            Append($"ERROR: {ex.Message}");
-            StatusText = "detection failed";
-        }
-        finally
-        {
-            OnPropertyChanged(nameof(HasDiscoveredRule));
-            ApplyDetectionCommand.RaiseCanExecuteChanged();
-        }
-    }
-
     private void CancelRun()
     {
         _runCts?.Cancel();
         StatusText = "cancelling…";
         CancelCommand.RaiseCanExecuteChanged();
-    }
-
-    /// <summary>Pushes the discovered rule into the publish step's detection fields.</summary>
-    private void ApplyDetection()
-    {
-        if (IsRunning || _discoveredRule == null || !_hasPublishStep || !_isGeneratedPackage) return;
-
-        ApplyDetectionRequested?.Invoke(_discoveredRule);
-
-        Append($"[OK] Applied to the publish step: {_discoveredRule.Title}");
-        Flush();
-        StatusText = "detection rule applied to publish";
     }
 
     /// <summary>Remove the staged package after a run. Persisted between tests.</summary>

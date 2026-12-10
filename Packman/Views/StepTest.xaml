@@ -8,8 +8,8 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:RemoteTestViewModel}"
              FontFamily="{StaticResource UIFontFamily}">
-    <!-- Body of Remote test, in the wizard's tool frame and on the standalone page: the results only,
-         a discovered rule and the output, which takes the rest of the height. Everything set before
+    <!-- Body of Remote test, in the wizard's tool frame and on the standalone page: the PSADT
+         output, which takes the rest of the height. Everything set before
          a run is in the "Test session" rail (RemoteTestRail); the host supplies it, the footer and
          the PageFrame (with IsBodyScrollable off, so the output can fill). -->
 
@@ -25,32 +25,6 @@
             <TextBlock Text="Generate a package on the Package step and it lands here, or browse to one already built on the share."
                        Margin="0,0,0,8" FontSize="12" LineHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
                        Visibility="{Binding NeedsPackage, Converter={StaticResource BoolToVis}}"/>
-
-            <!-- Detection rule discovered on the target -->
-            <Border Grid.Row="1" Style="{StaticResource CalloutOk}" Margin="0,0,0,16"
-                    Visibility="{Binding HasDiscoveredRule, Converter={StaticResource BoolToVis}}">
-                <DockPanel>
-                    <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconCheck}" Foreground="{DynamicResource OkBrush}"
-                                       VerticalAlignment="Top" Margin="0,2,12,0"/>
-                    <StackPanel>
-                        <TextBlock Text="Detection rule found on the target" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource InkBrush}"/>
-                        <TextBlock Text="{Binding DiscoveredSummary}" Margin="0,4,0,0" FontSize="12.5" TextWrapping="Wrap"
-                                   FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextBrush}"/>
-
-                        <!-- Only the wizard has a publish step to hand the rule to. -->
-                        <StackPanel Visibility="{Binding HasPublishStep, Converter={StaticResource BoolToVis}}">
-                            <Button Style="{StaticResource LinkButton}" Content="Use this rule for publishing" HorizontalAlignment="Left"
-                                    Margin="-2,8,0,0" Command="{Binding ApplyDetectionCommand}"
-                                    ToolTip="Replace the publish step's detection rule with this one."/>
-                            <TextBlock Text="The publish step holds the wizard's own package, so a package picked from the share cannot feed it."
-                                       Margin="0,4,0,0" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource MutedBrush}"
-                                       Visibility="{Binding IsSelectedPackage, Converter={StaticResource BoolToVis}}"/>
-                        </StackPanel>
-                    </StackPanel>
-                </DockPanel>
-            </Border>
 
             <!-- Output -->
             <DockPanel Grid.Row="2" Margin="0,0,0,12">

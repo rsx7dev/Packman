@@ -9,6 +9,9 @@ namespace Packman.ViewModels;
 public sealed record SetupItem(string Label, string Kind, string Message, RelayCommand Go)
 {
     public bool IsOk => Kind == "ok";
+
+    /// <summary>What a list item reads out to a screen reader.</summary>
+    public override string ToString() => $"{Label}: {Message}";
 }
 
 /// <summary>

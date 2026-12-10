@@ -109,35 +109,35 @@
             <Border Grid.Row="0" Style="{StaticResource PanelCard}" Margin="0,0,0,8">
                 <WrapPanel Orientation="Horizontal">
                     <Button Style="{StaticResource PrimaryButton}" Margin="0,0,8,8"
-                            Command="{Binding Editor.SaveCommand}" ToolTip="Save the active file (Ctrl+S)">
+                            Command="{Binding Editor.SaveCommand}" ToolTip="Save the active file (Ctrl+S)" AutomationProperties.Name="Save">
                         <StackPanel Orientation="Horizontal">
                             <controls:LineIcon Data="{DynamicResource IconSave}" Width="16" Height="16"/>
                             <TextBlock Text="Save" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource ToolbarButton}" Margin="0,0,8,8"
-                            Command="{Binding Editor.ReloadCommand}" ToolTip="Re-read this file from disk">
+                            Command="{Binding Editor.ReloadCommand}" ToolTip="Re-read this file from disk" AutomationProperties.Name="Reload">
                         <StackPanel Orientation="Horizontal">
                             <controls:LineIcon Data="{DynamicResource IconRefresh}" Width="16" Height="16"/>
                             <TextBlock Text="Reload" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource ToolbarButton}" Margin="0,0,8,8"
-                            Command="{Binding Editor.RevertCommand}" ToolTip="Discard unsaved changes in this file">
+                            Command="{Binding Editor.RevertCommand}" ToolTip="Discard unsaved changes in this file" AutomationProperties.Name="Revert">
                         <StackPanel Orientation="Horizontal">
                             <controls:LineIcon Data="{DynamicResource IconUndo}" Width="16" Height="16"/>
                             <TextBlock Text="Revert" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource ToolbarButton}" Margin="0,0,8,8"
-                            Click="PickFunction_Click" ToolTip="Insert a PSADT function (Ctrl+Shift+I)">
+                            Click="PickFunction_Click" ToolTip="Insert a PSADT function (Ctrl+Shift+I)" AutomationProperties.Name="Functions">
                         <StackPanel Orientation="Horizontal">
                             <controls:LineIcon Data="{DynamicResource IconList}" Width="16" Height="16"/>
                             <TextBlock Text="Functions" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource ToolbarButton}" Margin="0,0,8,8"
-                            Click="OpenExternally_Click" ToolTip="Open the active file in VS Code or another script editor">
+                            Click="OpenExternally_Click" ToolTip="Open the active file in VS Code or another script editor" AutomationProperties.Name="Open externally">
                         <StackPanel Orientation="Horizontal">
                             <controls:LineIcon Data="{DynamicResource IconExternal}" Width="16" Height="16"/>
                             <TextBlock Text="Open externally" Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -145,14 +145,14 @@
                     </Button>
                     <Border Width="1" Height="24" Margin="4,0,12,8" VerticalAlignment="Center" Background="{DynamicResource LineBrush}"/>
                     <Button Style="{StaticResource ToolbarButton}" Margin="0,0,8,8"
-                            Command="{Binding OpenTestToolCommand}" ToolTip="Test the package on a remote Windows device">
+                            Command="{Binding OpenTestToolCommand}" ToolTip="Test the package on a remote Windows device" AutomationProperties.Name="Remote test">
                         <StackPanel Orientation="Horizontal">
                             <controls:LineIcon Data="{DynamicResource IconLaptop}" Width="16" Height="16"/>
                             <TextBlock Text="Remote test" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource ToolbarButton}" Margin="0,0,8,8"
-                            Command="{Binding OpenPackageFolderCommand}" ToolTip="Open the package folder in File Explorer">
+                            Command="{Binding OpenPackageFolderCommand}" ToolTip="Open the package folder in File Explorer" AutomationProperties.Name="Open folder">
                         <StackPanel Orientation="Horizontal">
                             <controls:LineIcon Data="{DynamicResource IconFolder}" Width="16" Height="16"/>
                             <TextBlock Text="Open folder" Margin="8,0,0,0" VerticalAlignment="Center"/>

@@ -188,7 +188,7 @@
                                 <ItemsControl ItemsSource="{Binding BulkGroupResults}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Button Style="{StaticResource PickerRow}" Click="BulkGroupResult_Click">
+                                            <Button Style="{StaticResource PickerRow}" Click="BulkGroupResult_Click" AutomationProperties.Name="{Binding DisplayName}">
                                                 <TextBlock Text="{Binding DisplayName}" FontSize="13" Foreground="{DynamicResource InkBrush}" Margin="12,8" TextTrimming="CharacterEllipsis"/>
                                             </Button>
                                         </DataTemplate>
@@ -328,7 +328,7 @@
                                 <ItemsControl ItemsSource="{Binding DeviceResults}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Button Style="{StaticResource PickerRow}" Click="DeviceResult_Click">
+                                            <Button Style="{StaticResource PickerRow}" Click="DeviceResult_Click" AutomationProperties.Name="{Binding DisplayName}">
                                                 <StackPanel Margin="12,7">
                                                     <TextBlock Text="{Binding DisplayName}" FontSize="13" Foreground="{DynamicResource InkBrush}" TextTrimming="CharacterEllipsis"/>
                                                     <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource Muted2Brush}" TextTrimming="CharacterEllipsis"/>
@@ -393,7 +393,7 @@
                                 <ItemsControl ItemsSource="{Binding AppGroupResults}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Button Style="{StaticResource PickerRow}" Click="AppGroupResult_Click">
+                                            <Button Style="{StaticResource PickerRow}" Click="AppGroupResult_Click" AutomationProperties.Name="{Binding DisplayName}">
                                                 <TextBlock Text="{Binding DisplayName}" FontSize="13" Foreground="{DynamicResource InkBrush}" Margin="12,8" TextTrimming="CharacterEllipsis"/>
                                             </Button>
                                         </DataTemplate>

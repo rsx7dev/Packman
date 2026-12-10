@@ -305,8 +305,10 @@ public class IntuneAuthService
     /// only when the user cancels or declines the consent. With no interactive session to
     /// widen (signed out, app registration, tests) it returns true and leaves the existing
     /// sign-in checks to fail. The session stays the same one, so running operations go on.
+    /// With <paramref name="silentOnly"/> it never opens a window: false means the user still
+    /// has to consent somewhere.
     /// </summary>
-    public async Task<bool> EnsureScopesAsync(IReadOnlyList<string> extra, nint hwnd)
+    public async Task<bool> EnsureScopesAsync(IReadOnlyList<string> extra, nint hwnd, bool silentOnly = false)
     {
         AuthSession? session;
         IPublicClientApplication? client;
@@ -325,6 +327,10 @@ public class IntuneAuthService
             try
             {
                 await client.AcquireTokenSilent(wanted, session.Account).ExecuteAsync();
+            }
+            catch (MsalUiRequiredException) when (silentOnly)
+            {
+                return false;
             }
             catch (MsalUiRequiredException)
             {
@@ -362,7 +368,7 @@ public class IntuneAuthService
 
     /// <summary>Shown where a group or device feature needs <see cref="DirectoryScopes"/> not yet granted.</summary>
     public const string DirectoryAccessHint =
-        "Group and device access is granted on the Advanced screen. Open Advanced once, allow access, then try again.";
+        "Group and device access is not allowed yet. Search for a group, or open Advanced, and allow it when asked.";
 
     /// <summary>The message shown when <see cref="EnsureScopesAsync"/> returns false.</summary>
     public static string ConsentDeclinedMessage(IReadOnlyList<string> scopes) =>

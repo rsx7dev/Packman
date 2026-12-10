@@ -79,8 +79,7 @@ are gone.
 will publish with, then **Install** — it stages the package in `C:\ProgramData\Packman` (or under the **Staging folder on target** from Settings ▸ Remote test; SYSTEM and Administrators only),
 runs the same `Invoke-AppDeployToolkit.exe` command line Intune will, and streams the PSADT log live.
 Package problems such as a leftover EXE placeholder show as warnings at the top of the log, and
-**Cancel** stops a run. Check the discovered detection rule and use
-**Use this rule for publishing** to carry it into Configure for the wizard’s package. Verify
+**Cancel** stops a run. Set the detection rule on Configure from where the app really installed. Verify
 **Uninstall** on the test device too; test devices need WinRM and admin-share access. No WinRM on the test device? Choose **PsExec** under **Test with** (you supply PsExec; see the manual). No test machine? Choose **Windows Sandbox** for a clean, disposable Windows, or enter `localhost` to test on this computer with one administrator prompt.
 
 → [Remote testing](docs/MANUAL.md#remote-testing)

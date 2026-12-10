@@ -29,6 +29,24 @@ public static class DetectionRuleFactory
         Check32BitOn64System = is32BitApp,
     };
 
+    /// <summary>
+    /// A file's modified or created date compared with <paramref name="utc"/>. Graph takes the
+    /// time as an ISO 8601 UTC string, which is what the Intune admin center sends too.
+    /// </summary>
+    public static DetectionRule FileDate(string path, string fileName, bool created, string op, DateTime utc, bool is32BitApp = false) => new()
+    {
+        Type = DetectionRuleType.File,
+        Path = path.Trim(),
+        FileOrFolderName = fileName.Trim(),
+        DetectionType = created ? "createdDate" : "modifiedDate",
+        Operator = string.IsNullOrWhiteSpace(op) ? DefaultVersionOperator : op,
+        DetectionValue = ToGraphDate(utc),
+        Check32BitOn64System = is32BitApp,
+    };
+
+    public static string ToGraphDate(DateTime utc) =>
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+
     public static DetectionRule RegistryKeyExists(string hive, string keyPath, string valueName, bool is32BitApp = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(hive);

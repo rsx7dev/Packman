@@ -1,8 +1,8 @@
-using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
+using Packman.Helpers;
 using Packman.Models;
 using Packman.Services;
 using Packman.ViewModels;
@@ -1264,94 +1264,10 @@ public sealed class DetectionRuleTests : GraphStaticsFixture
             DetectionRuleDisplay.From(new DetectionRule { Type = DetectionRuleType.Script }).Summary);
     }
 
-    // ── Discovery from a test machine ───────────────────────────────────
-
     [Fact]
-    public void ADiscoveredPathUnderTheTestUsersProfileBecomesLocalAppData()
+    public void FileExistsAndVersionRulesRoundTrip()
     {
-        Assert.Equal(@"%LOCALAPPDATA%\Programs\Contoso",
-            DetectionDiscoveryService.ToLocalPath(@"\\qa-01\C$\Users\tester\AppData\Local\Programs\Contoso", "qa-01"));
-        Assert.Equal("%LOCALAPPDATA%",
-            DetectionDiscoveryService.ToLocalPath(@"\\qa-01\C$\Users\tester\AppData\Local", "qa-01"));
-    }
-
-    [Fact]
-    public void ADiscoveredMachineWidePathBecomesALocalCDrivePath()
-    {
-        Assert.Equal(@"C:\Program Files\Contoso",
-            DetectionDiscoveryService.ToLocalPath(@"\\qa-01\C$\Program Files\Contoso", "qa-01"));
-        // The share is matched case-insensitively, as the UNC itself is.
-        Assert.Equal(@"C:\Program Files\Contoso",
-            DetectionDiscoveryService.ToLocalPath(@"\\QA-01\c$\Program Files\Contoso", "qa-01"));
-        Assert.Equal(@"C:\Users\Public\Contoso",
-            DetectionDiscoveryService.ToLocalPath(@"\\qa-01\C$\Users\Public\Contoso", "qa-01"));
-    }
-
-    [Fact]
-    public void APathForAnotherComputerIsLeftAlone()
-    {
-        Assert.Equal(@"\\qa-02\C$\Program Files\Contoso",
-            DetectionDiscoveryService.ToLocalPath(@"\\qa-02\C$\Program Files\Contoso", "qa-01"));
-    }
-
-    [Fact]
-    public void AFolderNameWithPunctuationStillMatchesItsSearchTerm()
-    {
-        // "7-Zip" is searched as "7Zip"; the installed folder keeps its hyphen.
-        Assert.True(DetectionDiscoveryService.FolderMatches("7-Zip", "7Zip"));
-        Assert.True(DetectionDiscoveryService.FolderMatches("Notepad++", "Notepad"));
-        Assert.False(DetectionDiscoveryService.FolderMatches("WinRAR", "7Zip"));
-    }
-
-    [Fact]
-    public void AFileWithoutVersionInfoYieldsNoVersionRule()
-    {
-        var text = Path.Combine(_root, "not-a-binary.txt");
-        File.WriteAllText(text, "hello");
-
-        Assert.Null(DetectionDiscoveryService.NormalizedFileVersion(FileVersionInfo.GetVersionInfo(text)));
-    }
-
-    [Fact]
-    public void ADiscoveredVersionIsNormalisedToFourParts()
-    {
-        var assembly = FileVersionInfo.GetVersionInfo(typeof(DetectionRuleTests).Assembly.Location);
-
-        var version = DetectionDiscoveryService.NormalizedFileVersion(assembly);
-
-        Assert.NotNull(version);
-        Assert.Equal(4, version!.Split('.').Length);
-        Assert.All(version.Split('.'), part => Assert.True(int.TryParse(part, out _), $"'{part}' is not numeric"));
-        Assert.Equal($"{assembly.FileMajorPart}.{assembly.FileMinorPart}.{assembly.FileBuildPart}.{assembly.FilePrivatePart}", version);
-    }
-
-    [Fact]
-    public async Task DiscoveryWithNoUsableSearchTermsSaysSo()
-    {
-        var result = await new DetectionDiscoveryService().DiscoverAsync("qa-01", "ab", "1.0");
-
-        Assert.False(result.Success);
-        Assert.Equal("Could not derive search terms from app name 'ab'", result.ErrorMessage);
-        Assert.Empty(result.SuggestedRules);
-    }
-
-    [Fact]
-    public async Task DiscoveryThatFindsNothingReportsTheComputerAndSuggestsNoRule()
-    {
-        // An unusable computer name keeps every candidate root non-existent, so no share is
-        // ever touched.
-        var result = await new DetectionDiscoveryService().DiscoverAsync("no|such|host", "Contoso App", "1.0");
-
-        Assert.False(result.Success);
-        Assert.Equal("No matching application files found on no|such|host", result.ErrorMessage);
-        Assert.Empty(result.SuggestedRules);
-        Assert.Contains(result.Messages, m => m.StartsWith("Search terms:"));
-    }
-
-    [Fact]
-    public void ADiscoveredRuleIsAFileRuleIntuneCanEvaluate()
-    {
-        // The shape DetectionDiscoveryService produces, as the Remote Test tool hands it on.
+        // File exists and file version rules as Intune evaluates them.
         var exists = new DetectionRule
         {
             Type = DetectionRuleType.File,
@@ -1500,8 +1416,8 @@ public sealed class DetectionPickerTests : IDisposable
     public void EveryMethodTheDropdownOffersCanBuildARule()
     {
         Assert.Equal(
-            [DetectionMethod.FileExists, DetectionMethod.FileVersion, DetectionMethod.RegistryKey, DetectionMethod.RegistryValue,
-             DetectionMethod.MsiProductCode, DetectionMethod.Script],
+            [DetectionMethod.FileExists, DetectionMethod.FileVersion, DetectionMethod.FileModified, DetectionMethod.FileCreated,
+             DetectionMethod.RegistryKey, DetectionMethod.RegistryValue, DetectionMethod.MsiProductCode, DetectionMethod.Script],
             new UploadStepViewModel(_create, _settings, _auth).DetectionMethods);
 
         foreach (var method in DetectionMethod.All)
@@ -1833,109 +1749,154 @@ public sealed class DetectionPickerTests : IDisposable
         Assert.Equal("app.exe", vm.DetectionName);
     }
 
-    // ── Applying a rule discovered on a test machine ────────────────────
+    // ── Interactive editor: kinds, checks, comparisons, dates ───────────
 
     [Fact]
-    public void ADiscoveredVersionRuleFillsTheFileVersionFields()
+    public void KindTabsReturnToTheLastCheckUsedThere()
     {
         var vm = Picker();
+        vm.SelectedDetectionMethod = DetectionMethod.FileModified;
+        Assert.Equal(DetectionMethod.KindFile, vm.DetectionKind);
+        Assert.Equal("Date modified", vm.SelectedFileCheck!.Label);
 
-        vm.ApplyDiscoveredRule(new DetectionRule
-        {
-            Type = DetectionRuleType.File,
-            Path = @"C:\Program Files\Contoso",
-            FileOrFolderName = "app.exe",
-            DetectionType = "version",
-            DetectionValue = "4.2.1.0",
-            Operator = "greaterThanOrEqual",
-            CheckVersion = true,
-            Check32BitOn64System = true,
-        });
+        vm.DetectionKind = DetectionMethod.KindRegistry;
+        Assert.Equal(DetectionMethod.RegistryValue, vm.SelectedDetectionMethod);
+        vm.SelectedRegistryCheck = vm.RegistryChecks[0];
+        Assert.Equal(DetectionMethod.RegistryKey, vm.SelectedDetectionMethod);
 
-        Assert.Equal(DetectionMethod.FileVersion, vm.SelectedDetectionMethod);
-        Assert.Equal(@"C:\Program Files\Contoso", vm.DetectionPath);
-        Assert.Equal("app.exe", vm.DetectionName);
-        Assert.Equal("4.2.1.0", vm.DetectionValue);
-        Assert.True(vm.DetectionReady);
-        Assert.Equal(@"File: C:\Program Files\Contoso\app.exe (Version >= 4.2.1.0)", vm.DetectionSummary);
+        vm.DetectionKind = DetectionMethod.KindFile;
+        Assert.Equal(DetectionMethod.FileModified, vm.SelectedDetectionMethod);
+        vm.DetectionKind = DetectionMethod.KindRegistry;
+        Assert.Equal(DetectionMethod.RegistryKey, vm.SelectedDetectionMethod);
+        vm.DetectionKind = DetectionMethod.KindMsi;
+        Assert.Equal(DetectionMethod.MsiProductCode, vm.SelectedDetectionMethod);
+        vm.DetectionKind = DetectionMethod.KindScript;
+        Assert.Equal(DetectionMethod.Script, vm.SelectedDetectionMethod);
     }
 
     [Fact]
-    public void ADiscoveredExistsRuleSelectsFileExists()
+    public void AFileDateRuleValidatesTheDateAndSendsItAsUtc()
     {
         var vm = Picker();
+        vm.SelectedDetectionMethod = DetectionMethod.FileCreated;
+        vm.DetectionPath = @"C:\Program Files\Contoso";
+        vm.DetectionName = "app.exe";
+        Assert.Equal("Detection needs the date and time to compare with.", vm.DescribeDetectionProblem());
+        vm.DetectionDate = "31/12/2026";
+        Assert.Equal("The date must be a date and time like 2026-12-31 18:00.", vm.DescribeDetectionProblem());
+        vm.DetectionDate = "2026-12-31 18:00";
+        vm.SelectedFileOperator = DetectionOperator.All.Single(o => o.GraphValue == "lessThan");
+        Assert.Null(vm.DescribeDetectionProblem());
 
-        vm.ApplyDiscoveredRule(new DetectionRule
-        {
-            Type = DetectionRuleType.File,
-            Path = @"%LOCALAPPDATA%\Programs\Contoso",
-            FileOrFolderName = "app.exe",
-            DetectionType = "exists",
-            Check32BitOn64System = true,
-        });
-
-        Assert.Equal(DetectionMethod.FileExists, vm.SelectedDetectionMethod);
-        Assert.Equal(@"%LOCALAPPDATA%\Programs\Contoso", vm.DetectionPath);
-        Assert.True(vm.DetectionReady);
+        var rule = vm.BuildSelectedDetectionRule()!;
+        AssertPayload(rule,
+            ("@odata.type", "#microsoft.graph.win32LobAppFileSystemDetection"),
+            ("path", @"C:\Program Files\Contoso"),
+            ("fileOrFolderName", "app.exe"),
+            ("check32BitOn64System", false),
+            ("detectionType", "createdDate"),
+            ("operator", "lessThan"),
+            ("detectionValue", "2026-12-31T18:00:00Z"));
+        Assert.Equal(@"Installed when C:\Program Files\Contoso\app.exe was created before 2026-12-31 18:00 UTC.", vm.DetectionSentence);
     }
 
     [Fact]
-    public void ADiscoveredRuleThatIsNotAFileRuleIsIgnored()
+    public void AFileVersionRuleUsesTheChosenComparison()
+    {
+        var vm = Picker();
+        vm.SelectedDetectionMethod = DetectionMethod.FileVersion;
+        vm.DetectionPath = @"C:\Program Files\Contoso";
+        vm.DetectionName = "app.exe";
+        vm.DetectionValue = "2.0";
+        vm.SelectedFileOperator = DetectionOperator.All.Single(o => o.GraphValue == "equal");
+
+        Assert.Equal("equal", Serialize(vm.BuildSelectedDetectionRule()!)["operator"]);
+        Assert.Equal(@"Installed when C:\Program Files\Contoso\app.exe has version equal to 2.0.", vm.DetectionSentence);
+    }
+
+    [Fact]
+    public void CheckingOnThisComputerReadsTheValueAndOffersIt()
+    {
+        var folder = Directory.CreateTempSubdirectory("packman-local-check-").FullName;
+        try
+        {
+            var file = Path.Combine(folder, "app.txt");
+            File.WriteAllText(file, "x");
+            var stamp = new DateTime(2025, 3, 4, 5, 6, 0, DateTimeKind.Utc);
+            File.SetLastWriteTimeUtc(file, stamp);
+
+            var vm = Picker();
+            vm.SelectedDetectionMethod = DetectionMethod.FileModified;
+            vm.DetectionPath = folder;
+            vm.DetectionName = "app.txt";
+            vm.CheckLocallyCommand.Execute(null);
+            Assert.Equal("2025-03-04 05:06", vm.LocalFound);
+            Assert.True(vm.CanUseLocalFound);
+
+            vm.UseLocalFoundCommand.Execute(null);
+            Assert.Equal("2025-03-04 05:06", vm.DetectionDate);
+            Assert.Equal("ok", vm.LocalCheckKind);
+
+            vm.SelectedFileOperator = DetectionOperator.All.Single(o => o.GraphValue == "greaterThan");
+            vm.CheckLocallyCommand.Execute(null);
+            Assert.Equal("warn", vm.LocalCheckKind);
+
+            vm.DetectionName = "missing.txt";
+            vm.CheckLocallyCommand.Execute(null);
+            Assert.Equal("warn", vm.LocalCheckKind);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
+    public void ARegistryRuleCheckedHereReadsTheValue()
+    {
+        var vm = Picker();
+        vm.SelectedDetectionMethod = DetectionMethod.RegistryValue;
+        vm.SelectedRegistryHive = RegistryHiveNames.LocalMachine;
+        vm.RegistryKeyPath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+        vm.RegistryValueName = "CurrentBuild";
+        vm.SelectedRegistryComparison = RegistryComparison.All.Single(c => c.GraphType == "string");
+        vm.CheckLocallyCommand.Execute(null);
+        Assert.NotEqual("", vm.LocalFound);
+        vm.UseLocalFoundCommand.Execute(null);
+        Assert.Equal("ok", vm.LocalCheckKind);
+    }
+
+    [Fact]
+    public void ADeadlineBeforeAvailabilityIsAConfigurationProblem()
     {
         var vm = Picker();
         vm.SelectedDetectionMethod = DetectionMethod.FileExists;
-        vm.DetectionPath = @"C:\App";
+        vm.DetectionPath = @"C:\Program Files\Contoso";
         vm.DetectionName = "app.exe";
+        Assert.Null(vm.ConfigurationProblem);
 
-        vm.ApplyDiscoveredRule(DetectionRuleFactory.Msi(ProductCode));
+        vm.AvailableFrom = "2026-12-12 08:00";
+        vm.Deadline = "2026-12-11 17:00";
+        Assert.Equal("The deadline is before the app becomes available.", vm.ConfigurationProblem);
+        Assert.Equal("warn", vm.AssignmentKind);
+        Assert.Contains("2026-12-11 17:00 UTC", vm.ReviewTiming);
 
-        Assert.Equal(DetectionMethod.FileExists, vm.SelectedDetectionMethod);
-        Assert.Equal(@"C:\App", vm.DetectionPath);
-        Assert.Equal("", vm.DetectionProductCode);
+        vm.Deadline = "2026-12-13 17:00";
+        Assert.Null(vm.ConfigurationProblem);
     }
 
     [Fact]
-    public void ADiscoveredRuleSurvivesTheConfigureStepSeedingTheSamePackage()
+    public void TheTemplatesSamplePromptIsRemoved()
     {
-        var vm = Picker(productCode: ProductCode);
-
-        vm.ApplyDiscoveredRule(DetectionRuleFactory.FileVersion(@"C:\Program Files\Contoso", "app.exe", "4.2.1.0"));
-        // Configure seeds detection the first time it sees the package, after Remote test
-        // already applied a rule to it.
-        vm.RefreshFromPackage();
-
-        Assert.Equal(DetectionMethod.FileVersion, vm.SelectedDetectionMethod);
-        Assert.Equal(@"C:\Program Files\Contoso", vm.DetectionPath);
-        Assert.Equal("4.2.1.0", vm.DetectionValue);
-        // The MSI's product code stays available behind the MSI option.
-        Assert.Equal(ProductCode, vm.DetectionProductCode);
-    }
-
-    [Fact]
-    public void ForgettingThePackageDropsTheDiscoveredRule()
-    {
-        var vm = Picker(version: "4.2.1.0");
-        vm.ApplyDiscoveredRule(DetectionRuleFactory.FileExists(@"C:\Program Files\Contoso", "app.exe"));
-
-        vm.ForgetPackage();
-        vm.RefreshFromPackage();
-
-        Assert.Equal("", vm.DetectionPath);
-        Assert.Equal("", vm.DetectionName);
-        Assert.Equal(DetectionMethod.FileVersion, vm.SelectedDetectionMethod);
-    }
-
-    [Fact]
-    public void ADiscoveredRuleForAnotherPackageIsNotApplied()
-    {
-        var vm = Picker(version: "4.2.1.0");
-        vm.ApplyDiscoveredRule(DetectionRuleFactory.FileExists(@"C:\Program Files\Contoso", "app.exe"));
-
-        _create.CurrentPackagePath = Fakes.Package(Path.Combine(_folder, "package-3"));
-        vm.RefreshFromPackage();
-
-        Assert.Equal("", vm.DetectionPath);
-        Assert.Equal(DetectionMethod.FileVersion, vm.SelectedDetectionMethod);
+        var script = PsadtScript.Parse(
+            "    ## <Perform Post-Installation tasks here>\r\n\r\n" +
+            "    ## Display a message at the end of the install.\r\n" +
+            "    if (!$adtSession.UseDefaultMsi)\r\n" +
+            "    {\r\n" +
+            "        Show-ADTInstallationPrompt -Message 'You can customize text to appear at the end of an install or remove it completely for unattended installations.' -ButtonRightText 'OK' -NoWait\r\n" +
+            "    }\r\n" +
+            "}\r\n");
+        Assert.True(script.RemoveSamplePrompt());
+        Assert.DoesNotContain("Show-ADTInstallationPrompt", script.Content);
+        Assert.Contains("## <Perform Post-Installation tasks here>", script.Content);
+        Assert.False(script.RemoveSamplePrompt());
     }
 
     // ── The standalone Upload page's rule list ──────────────────────────

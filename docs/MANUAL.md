@@ -416,8 +416,7 @@ closing the sandbox window discards the test. **Computer** is not used. Two opti
 otherwise reach everything this computer can, including the internal network; turn it on for an
 installer that downloads files).
 Windows runs one sandbox at a time, so close an open one first. **User** context runs as the
-sandbox's own signed-in account, `WDAGUtilityAccount`. Detection discovery does not run for a
-sandbox test: the sandbox cannot be reached by name. A sandbox is a fresh Windows without your
+sandbox's own signed-in account, `WDAGUtilityAccount`. A sandbox is a fresh Windows without your
 organisation's policies, agents or software, so it shows whether the package installs cleanly, not
 whether it behaves on your managed devices.
 
@@ -468,11 +467,7 @@ Management Extension does, so the launcher, PowerShell edition and module isolat
    uninstall command line. The log folder comes from the package's `Config\config.psd1`
    (`Toolkit.LogPath`, falling back to `LogPathNoAdminRights` and the toolkit defaults); with
    `CompressLogs` enabled PSADT writes to a temp folder and zips at the end, so nothing streams.
-7. After a successful install Packman waits for the registry to settle and searches the target for
-   the executable that was installed, proposing a detection rule from its real path and
-   version. **Discover detection** re-runs that search on its own.
-8. **Use this rule for publishing** pushes that rule into the wizard's Configure step. This is only
-   available for the wizard's own package — a package picked from the share has no publish step to feed.
+Set the detection rule yourself on the Configure step; Remote test does not suggest one.
 
 **Cancel** stops the copy (robocopy and its workers are ended) or the deployment; a cancelled
 deployment also stops and removes the scheduled task on the target. Cancelling a sandbox test
@@ -797,14 +792,9 @@ Known limits, so you do not go looking:
 
 ### Wizard and testing
 
-- The Remote test **Use this rule for publishing** button only works for the package the wizard
-  generated. A package browsed from the share has no publish step to feed.
 - The remote test runs **Install** and **Uninstall** only — there is no Repair button.
 - Remote testing needs WinRM enabled on the target (except a `localhost`, PsExec or Windows Sandbox run), firewall access, and administrative rights (the
-  copy goes over `C$`). PsExec is not included; you supply it. A Windows Sandbox test cannot discover a detection rule. The **User** context additionally needs somebody logged on.
-- Detection discovery searches for an installed executable. Packages that install no `.exe`, or
-  whose executable name looks like an uninstaller/setup/helper, will not produce a rule — set one by
-  hand.
+  copy goes over `C$`). PsExec is not included; you supply it. The **User** context additionally needs somebody logged on.
 - The wizard's Configure step takes one detection rule. Use the standalone **Upload to Intune** page
   when you need several.
 - The standalone **Upload to Intune** page does not upload the package icon and cannot set
@@ -834,7 +824,7 @@ Known limits, so you do not go looking:
 | Connection test reads *Group creation not permitted* | Per-package groups are on but the token lacks `Group.ReadWrite.All` (or `Group.Create` for an app registration). Test the connection again and accept the prompt, grant it to the app registration, or turn the group options off. |
 | The connection test passes but a change is refused | The test reads the permissions in the token and cannot see Entra roles or group ownership. Check the signed-in user's role for the operation. |
 | *Detection needs a path and a file name.* | The upload is blocked deliberately — Intune would accept an incomplete rule and then never detect the app. |
-| The app installs but Intune keeps reinstalling it | The detection rule does not match reality. Remote-test the package and use **Discover detection**, or fix the rule on the app's Deployment tab. |
+| The app installs but Intune keeps reinstalling it | The detection rule does not match reality. Remote-test the package, check where it installs, and fix the rule on the app's Deployment tab. |
 | An EXE package "succeeds" but installs nothing | The `<silent flags>` placeholder was never replaced. Open the script and put the installer's real silent switches in. |
 | The in-app editor shows a plain note instead of code | The Edge WebView2 Runtime is missing. Install it, or use **Open externally**. |
 | Remote test: *WinRM connection failed* | Run `Enable-PSRemoting -Force` on the target and allow WinRM through its firewall. To test on this computer, enter `localhost`: that needs no WinRM. |
@@ -846,7 +836,6 @@ Known limits, so you do not go looking:
 | Remote test: *The administrator prompt was declined* | A `localhost` test needs administrator rights to stage the package and run it as SYSTEM. Run it again and approve the Windows prompt. |
 | Remote test: the status reads *unreachable* | The target did not answer a ping — check the name and that it is powered on. Some networks block ICMP while WinRM still works; try the run anyway. |
 | Remote test: *No user is logged on…* | A **User** context run needs somebody signed in to the target. Use **System**, or log on first. |
-| Remote test: *No matching application files found* | Detection discovery could not find the installed executable — set the detection rule by hand on the Configure step. |
 | Upload failed partway | Read the per-upload log under `<Upload logs folder>\Upload\` (default `%LocalAppData%\Packman\Logs`); its path is printed at the start of the run. Packman tries to delete a known half-created app. If publication was confirmed or is uncertain it keeps the app and shows its ID, so check Intune before retrying. |
 | Publish warning: *Intune did not report it as published within … minutes* | The app and its content are in Intune, but Intune was still processing them. The warning lists the supersedence and group assignments that were not done; add them on the app's Deployment tab once the app reads *Published*. Raise **Wait for Intune processing** under Settings ▸ Intune defaults to wait longer next time. |
 | Group not assigned after upload | The name did not resolve to an Entra group. The log names it under *GROUP ASSIGNMENT*. |

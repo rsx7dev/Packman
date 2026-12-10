@@ -5,6 +5,8 @@ public static class DetectionMethod
 {
     public const string FileExists = "File exists";
     public const string FileVersion = "File version";
+    public const string FileModified = "File date modified";
+    public const string FileCreated = "File date created";
     public const string RegistryKey = "Registry key exists";
     public const string MsiProductCode = "MSI product code";
     public const string RegistryValue = "Registry value comparison";
@@ -12,8 +14,22 @@ public static class DetectionMethod
 
     public static List<string> All => new() { FileExists, FileVersion, RegistryKey, MsiProductCode };
 
-    /// <summary>The wizard's choices: the four above, a registry value compared as text, number or version, and a script.</summary>
-    public static List<string> Wizard => new() { FileExists, FileVersion, RegistryKey, RegistryValue, MsiProductCode, Script };
+    /// <summary>
+    /// The wizard's choices: the four above, a file's modified or created date, a registry value
+    /// compared as text, number or version, and a script.
+    /// </summary>
+    public static List<string> Wizard => new() { FileExists, FileVersion, FileModified, FileCreated, RegistryKey, RegistryValue, MsiProductCode, Script };
+
+    /// <summary>The four families the wizard shows as tabs, each with its own checks.</summary>
+    public const string KindFile = "File", KindRegistry = "Registry", KindMsi = "MSI", KindScript = "Script";
+
+    public static string KindOf(string method) => method switch
+    {
+        FileExists or FileVersion or FileModified or FileCreated => KindFile,
+        RegistryKey or RegistryValue => KindRegistry,
+        MsiProductCode => KindMsi,
+        _ => KindScript,
+    };
 }
 
 /// <summary>How a registry value is compared: the label shown, and Graph's detectionType.</summary>
@@ -30,17 +46,28 @@ public sealed record RegistryComparison(string Label, string GraphType)
 }
 
 /// <summary>A comparison operator: the label shown, and Graph's operator value.</summary>
-public sealed record DetectionOperator(string Label, string GraphValue)
+public sealed record DetectionOperator(string Label, string GraphValue, string Symbol, string Phrase)
 {
     public static IReadOnlyList<DetectionOperator> All { get; } =
     [
-        new("Equal to", "equal"),
-        new("Not equal to", "notEqual"),
-        new("Greater than or equal to", "greaterThanOrEqual"),
-        new("Greater than", "greaterThan"),
-        new("Less than or equal to", "lessThanOrEqual"),
-        new("Less than", "lessThan"),
+        new("Equal to", "equal", "=", "equal to"),
+        new("Not equal to", "notEqual", "≠", "not equal to"),
+        new("Greater than or equal to", "greaterThanOrEqual", "≥", "at least"),
+        new("Greater than", "greaterThan", ">", "greater than"),
+        new("Less than or equal to", "lessThanOrEqual", "≤", "at most"),
+        new("Less than", "lessThan", "<", "less than"),
     ];
+
+    /// <summary>The same operators read as dates: on or after, before…</summary>
+    public string DatePhrase => GraphValue switch
+    {
+        "equal" => "exactly",
+        "notEqual" => "not",
+        "greaterThanOrEqual" => "on or after",
+        "greaterThan" => "after",
+        "lessThanOrEqual" => "on or before",
+        _ => "before",
+    };
 
     /// <summary>Intune compares text for equality only.</summary>
     public static IReadOnlyList<DetectionOperator> ForText { get; } = All.Take(2).ToList();

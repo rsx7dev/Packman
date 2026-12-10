@@ -21,6 +21,9 @@ public sealed class AppCategory : ViewModels.ObservableObject
 
     private bool _isSelected;
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
+
+    /// <summary>What a list item reads out to a screen reader.</summary>
+    public override string ToString() => Name;
 }
 
 /// <summary>
