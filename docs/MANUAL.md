@@ -510,6 +510,10 @@ every field here is pre-filled from Settings and then editable for this one pack
    the rule. Packman refuses to upload an incomplete rule — Intune would accept it and then never
    detect the app, so a Required assignment would reinstall forever.
 
+   ![The detection editor in the dark theme: File tab, Date modified check, comparison chips, a date field and the rule read back as a sentence](images/detection-editor-dark.png)
+
+   ![The date picker open over a file date rule: quick picks, a month calendar, hour and minute, and common times](images/detection-editor-date-picker-dark.png)
+
 3. **PSADT deploy mode** — how `Invoke-AppDeployToolkit.exe` runs on the device:
 
    | Mode | Behaviour |
