@@ -15,16 +15,17 @@
         <!-- ══ Section tabs ═════════════════════════════════════════════ -->
         <controls:PageFrame.HeaderBottom>
             <Grid helpers:TabUnderline.IsEnabled="True">
+                <!-- Nine tabs: a tighter gap than PageTab's, and none after the last, keep them on one row down to ~1080px. -->
                 <WrapPanel>
-                    <RadioButton x:Name="TabAuth" Style="{StaticResource PageTab}" Content="Authentication" IsChecked="True"/>
-                    <RadioButton x:Name="TabNetworkPaths" Style="{StaticResource PageTab}" Content="Paths"/>
-                    <RadioButton x:Name="TabPackageLayout" Style="{StaticResource PageTab}" Content="Package layout"/>
-                    <RadioButton x:Name="TabIntuneDefaults" Style="{StaticResource PageTab}" Content="Intune defaults"/>
-                    <RadioButton x:Name="TabGroupAssignment" Style="{StaticResource PageTab}" Content="Groups" AutomationProperties.HelpText="Group assignment"/>
-                    <RadioButton x:Name="TabCodeSign" Style="{StaticResource PageTab}" Content="Code signing"/>
-                    <RadioButton x:Name="TabRemoteTest" Style="{StaticResource PageTab}" Content="Remote test"/>
-                    <RadioButton x:Name="TabLogs" Style="{StaticResource PageTab}" Content="Logs"/>
-                    <RadioButton x:Name="TabAppearance" Style="{StaticResource PageTab}" Content="Appearance"/>
+                    <RadioButton x:Name="TabAuth" Style="{StaticResource PageTab}" Margin="0,0,20,0" Content="Authentication" IsChecked="True"/>
+                    <RadioButton x:Name="TabNetworkPaths" Style="{StaticResource PageTab}" Margin="0,0,20,0" Content="Paths"/>
+                    <RadioButton x:Name="TabPackageLayout" Style="{StaticResource PageTab}" Margin="0,0,20,0" Content="Package layout"/>
+                    <RadioButton x:Name="TabIntuneDefaults" Style="{StaticResource PageTab}" Margin="0,0,20,0" Content="Intune defaults"/>
+                    <RadioButton x:Name="TabGroupAssignment" Style="{StaticResource PageTab}" Margin="0,0,20,0" Content="Groups" AutomationProperties.HelpText="Group assignment"/>
+                    <RadioButton x:Name="TabCodeSign" Style="{StaticResource PageTab}" Margin="0,0,20,0" Content="Code signing"/>
+                    <RadioButton x:Name="TabRemoteTest" Style="{StaticResource PageTab}" Margin="0,0,20,0" Content="Remote test"/>
+                    <RadioButton x:Name="TabLogs" Style="{StaticResource PageTab}" Margin="0,0,20,0" Content="Logs"/>
+                    <RadioButton x:Name="TabAppearance" Style="{StaticResource PageTab}" Margin="0" Content="Appearance"/>
                 </WrapPanel>
                 <!-- Underline for the checked tab, moved by helpers:TabUnderline. -->
                 <Border Width="0" Height="2" CornerRadius="1" HorizontalAlignment="Left" VerticalAlignment="Top"
