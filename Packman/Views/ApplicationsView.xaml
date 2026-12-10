@@ -141,8 +141,10 @@
             <!-- Toolbar: search, filters, refresh -->
             <Border DockPanel.Dock="Top" Style="{StaticResource PanelCard}" Margin="0,0,0,12">
                 <Grid>
+                    <!-- The search column has its minimum on the column itself: a minimum on the box
+                         alone let it spill under the publisher filter when the window was narrow. -->
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" MaxWidth="360"/>
+                        <ColumnDefinition Width="4*" MinWidth="200" MaxWidth="360"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
@@ -150,7 +152,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <!-- Search and the three filters share one height, fill and outline so they read as one row. -->
-                    <Grid MinWidth="180" VerticalAlignment="Center">
+                    <Grid VerticalAlignment="Center">
                         <TextBox Style="{StaticResource TextField}" Padding="36,0,11,0" AutomationProperties.Name="Search applications"
                                  Background="{DynamicResource CardBrush}" Height="36"
                                  local:PlaceholderText.Text="Search applications"
@@ -165,10 +167,10 @@
                               ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"/>
                     <ComboBox Grid.Column="3" MinWidth="160" Margin="10,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Filter by last updated"
                               ItemsSource="{Binding UpdatedWindows}" SelectedItem="{Binding SelectedUpdatedWindow, Mode=TwoWay}"/>
-                    <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                Visibility="{Binding LastRefreshedText, Converter={StaticResource NonEmptyToVis}}">
-                        <TextBlock Text="{Binding LastRefreshedText}" Style="{StaticResource SubText}" FontSize="12.5" VerticalAlignment="Center"/>
-                    </StackPanel>
+                    <TextBlock Grid.Column="4" Text="{Binding LastRefreshedText}" Style="{StaticResource SubText}" FontSize="12.5"
+                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding LastRefreshedText}"
+                               Visibility="{Binding LastRefreshedText, Converter={StaticResource NonEmptyToVis}}"/>
                     <Button Grid.Column="5" Style="{StaticResource GhostButton}" Margin="12,0,0,0" Height="36" VerticalAlignment="Center"
                             Command="{Binding RefreshCommand}" ToolTip="Reload from Intune" AutomationProperties.Name="Refresh">
                         <StackPanel Orientation="Horizontal">
