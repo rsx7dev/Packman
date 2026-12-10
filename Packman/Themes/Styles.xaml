@@ -590,6 +590,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type RadioButton}">
+                    <!-- The checked underline is one element per tab strip that slides (helpers:TabUnderline). -->
                     <Border x:Name="bd" Background="Transparent" Padding="{TemplateBinding Padding}"
                             BorderThickness="0,0,0,2" BorderBrush="Transparent" Margin="0,0,0,-1">
                         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
@@ -599,7 +600,6 @@
                             <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentMarkBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
@@ -702,7 +702,8 @@
                                Placement="Bottom" PopupAnimation="Fade">
                             <Border Background="{DynamicResource FlyoutBrush}" BorderBrush="{DynamicResource EdgeBrush}"
                                     BorderThickness="1" CornerRadius="8" Margin="0,2,0,0" Padding="0,4"
-                                    MinWidth="{TemplateBinding ActualWidth}">
+                                    MinWidth="{TemplateBinding ActualWidth}" RenderTransformOrigin="0.5,0">
+                                <Border.RenderTransform><ScaleTransform x:Name="dropScale"/></Border.RenderTransform>
                                 <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
                                     <ItemsPresenter/>
                                 </ScrollViewer>
@@ -724,6 +725,22 @@
                         <Trigger Property="IsDropDownOpen" Value="True">
                             <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
                         </Trigger>
+                        <!-- The list grows down out of the field with a slight overshoot; the popup fades itself. -->
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsDropDownOpen, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                <Condition Binding="{Binding Source={x:Static helpers:Motion.Enabled}}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <MultiDataTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="dropScale" Storyboard.TargetProperty="ScaleY" From="0.9" To="1" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction><BackEase Amplitude="0.4" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.EnterActions>
+                        </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

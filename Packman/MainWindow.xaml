@@ -210,7 +210,12 @@
                 <RadioButton x:Name="SettingsNavBtn" DockPanel.Dock="Bottom" Style="{StaticResource NavItem}" GroupName="Nav"
                              Checked="SettingsNavBtn_Checked" AutomationProperties.Name="Settings">
                     <StackPanel Orientation="Horizontal">
-                        <controls:LineIcon Data="{DynamicResource IconGear}" Width="18" Height="18" StrokeThickness="1.7"/>
+                        <controls:LineIcon Data="{DynamicResource IconGear}" Width="18" Height="18" StrokeThickness="1.7"
+                                           RenderTransformOrigin="0.5,0.5">
+                            <controls:LineIcon.RenderTransform>
+                                <RotateTransform x:Name="SettingsGearTurn"/>
+                            </controls:LineIcon.RenderTransform>
+                        </controls:LineIcon>
                         <TextBlock Text="Settings" Margin="11,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
