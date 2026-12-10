@@ -409,7 +409,8 @@
                             </Grid>
                         </controls:PageFrame.Footer>
                         <controls:PageFrame.Rail>
-                            <controls:RemoteTestRail DataContext="{Binding RemoteTest}"/>
+                            <!-- DataContext is set in code: a binding here found no DataContext to start from. -->
+                            <controls:RemoteTestRail x:Name="WizardTestRail"/>
                         </controls:PageFrame.Rail>
                         <views:StepTest DataContext="{Binding RemoteTest}"/>
                     </controls:PageFrame>

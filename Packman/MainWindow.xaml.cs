@@ -17,8 +17,10 @@ public partial class MainWindow : FluentWindow
 
     public MainWindow()
     {
-        DataContext = new MainViewModel();
+        var vm = new MainViewModel();
+        DataContext = vm;
         InitializeComponent();
+        WizardTestRail.DataContext = vm.RemoteTest;
 
         ApplicationsPage.AppOpened += app =>
         {

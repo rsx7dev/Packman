@@ -1,5 +1,6 @@
 using System.IO;
 using System.Management.Automation.Language;
+using System.Text.RegularExpressions;
 using Packman.Helpers;
 
 namespace Packman.Services;
@@ -53,6 +54,11 @@ public static class PackagePreflight
                 literal.Value.Contains(PsadtScript.ProductCodePlaceholder, StringComparison.OrdinalIgnoreCase), searchNestedScriptBlocks: true);
             if (productCode.Any())
                 issues.Add($"Replace {PsadtScript.ProductCodePlaceholder} in Edit script with the MSI's product code, then save the script.");
+
+            // PSADT 4 takes a product code only through -ProductCode; as -FilePath it fails (exit 60001).
+            // Packages built before this was fixed carry that form.
+            if (Regex.IsMatch(code.ToString(), @"Start-ADTMsiProcess[^\r\n]*-FilePath\s+['""]?\{[0-9A-Fa-f-]{36}\}", RegexOptions.IgnoreCase))
+                issues.Add("The MSI uninstall passes the product code as -FilePath, which PSADT 4 rejects. In Edit script, change -FilePath to -ProductCode on that line, then save the script.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

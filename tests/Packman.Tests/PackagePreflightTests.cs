@@ -26,10 +26,20 @@ public sealed class PackagePreflightTests : IDisposable
     [Fact]
     public void ProductCodePlaceholderIsFlagged()
     {
-        var package = Fakes.Package(_root, "Start-ADTMsiProcess -Action 'Uninstall' -FilePath '{PRODUCT-CODE-PLACEHOLDER}'\n");
+        var package = Fakes.Package(_root, "Start-ADTMsiProcess -Action 'Uninstall' -ProductCode '{PRODUCT-CODE-PLACEHOLDER}'\n");
 
         var issue = Assert.Single(PackagePreflight.Check(package));
         Assert.Contains("product code", issue);
+    }
+
+    [Fact]
+    public void ProductCodePassedAsFilePathIsFlagged()
+    {
+        // Packages built before the generator wrote -ProductCode; PSADT 4 rejects this (exit 60001).
+        var package = Fakes.Package(_root, "Start-ADTMsiProcess -Action 'Uninstall' -FilePath '{23170F69-40C1-2702-2409-000001000000}'\n");
+
+        var issue = Assert.Single(PackagePreflight.Check(package));
+        Assert.Contains("-ProductCode", issue);
     }
 
     [Fact]

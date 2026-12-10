@@ -1295,6 +1295,15 @@ public sealed class DetectionRuleTests : GraphStaticsFixture
     }
 
     [Fact]
+    public void AFolderNameWithPunctuationStillMatchesItsSearchTerm()
+    {
+        // "7-Zip" is searched as "7Zip"; the installed folder keeps its hyphen.
+        Assert.True(DetectionDiscoveryService.FolderMatches("7-Zip", "7Zip"));
+        Assert.True(DetectionDiscoveryService.FolderMatches("Notepad++", "Notepad"));
+        Assert.False(DetectionDiscoveryService.FolderMatches("WinRAR", "7Zip"));
+    }
+
+    [Fact]
     public void AFileWithoutVersionInfoYieldsNoVersionRule()
     {
         var text = Path.Combine(_root, "not-a-binary.txt");

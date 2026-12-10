@@ -7,6 +7,23 @@
     <StackPanel>
         <TextBlock Text="Test session" Style="{StaticResource RailTitle}"/>
 
+        <!-- Run actions sit here, beside the output, so the page body is mostly output. -->
+        <StackPanel Margin="0,16,0,0">
+            <Button Style="{StaticResource PrimaryButton}" Content="Install" HorizontalAlignment="Stretch"
+                    Command="{Binding InstallCommand}"
+                    ToolTip="Stage the package on the target and run the install command line."/>
+            <Button Style="{StaticResource GhostButton}" Content="Uninstall" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+                    Command="{Binding UninstallCommand}"
+                    ToolTip="Stage the package on the target and run the uninstall command line."/>
+            <Button Style="{StaticResource GhostButton}" Content="Discover detection" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+                    Command="{Binding DetectCommand}"
+                    ToolTip="Search the target for the installed executable and build a detection rule from it."/>
+            <Button Style="{StaticResource GhostButton}" Content="Cancel" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+                    Command="{Binding CancelCommand}"
+                    Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"
+                    ToolTip="Stop the copy or the deployment and remove the test task from the target. A sandbox test closes the sandbox."/>
+        </StackPanel>
+
         <controls:AppIdentity Margin="0,18,0,8" Subtitle="{Binding PackageSourceCaption}">
             <controls:AppIdentity.Style>
                 <Style TargetType="controls:AppIdentity" BasedOn="{StaticResource {x:Type controls:AppIdentity}}">

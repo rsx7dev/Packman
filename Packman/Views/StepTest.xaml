@@ -144,8 +144,10 @@
                       AutomationProperties.Name="Let the sandbox use the network"
                       ToolTip="On by default, because many installers download files. Turn it off to test with no network at all."/>
 
-            <!-- Actions -->
-            <Grid Margin="0,20,0,0">
+            <!-- Actions. They live in the Test session rail beside the page; here only when the
+                 frame is compact and the rail is folded away. -->
+            <Grid Margin="0,20,0,0"
+                  Visibility="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=controls:PageFrame}, Converter={StaticResource BoolToVis}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
@@ -215,7 +217,7 @@
             </DockPanel>
 
             <Border Style="{StaticResource Card}" Background="{DynamicResource CodeBgBrush}"
-                    Padding="16,14" MinHeight="300" MaxHeight="600">
+                    Padding="16,14" MinHeight="380" MaxHeight="720">
                 <Grid>
                     <TextBlock Text="Output from the device appears here when a test runs."
                                FontFamily="{StaticResource MonoFontFamily}" FontSize="12"
