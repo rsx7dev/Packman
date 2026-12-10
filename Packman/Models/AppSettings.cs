@@ -197,8 +197,12 @@ public class AppSettings
         // Off by default so a re-run only copies what changed.
         public bool CleanupAfterRun { get; set; } = false;
         public RemoteTestMethod Method { get; set; } = RemoteTestMethod.WinRM;
-        /// <summary>Whether a Windows Sandbox test can reach the network; installers that download need it.</summary>
-        public bool SandboxNetworking { get; set; } = true;
+        /// <summary>
+        /// Whether a Windows Sandbox test can reach the network; installers that download need it.
+        /// Off by default: a package under test is untrusted, and the sandbox's network reaches
+        /// whatever this computer's does, the internal network included.
+        /// </summary>
+        public bool SandboxNetworking { get; set; } = false;
     }
 
     public class ExistingGroupAssignment

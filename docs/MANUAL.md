@@ -412,7 +412,9 @@ stage the package in its own `C:\ProgramData\Packman` and run the scheduled task
 is read from a log file in a second mapped folder. Nothing is installed on a real device, and
 closing the sandbox window discards the test. **Computer** is not used. Two options appear:
 **Close the sandbox after the run** (off by default, so you can look at what the install did) and
-**Let the sandbox use the network** (on by default, because many installers download files).
+**Let the sandbox use the network** (off by default, because the package under test could
+otherwise reach everything this computer can, including the internal network; turn it on for an
+installer that downloads files).
 Windows runs one sandbox at a time, so close an open one first. **User** context runs as the
 sandbox's own signed-in account, `WDAGUtilityAccount`. Detection discovery does not run for a
 sandbox test: the sandbox cannot be reached by name. A sandbox is a fresh Windows without your

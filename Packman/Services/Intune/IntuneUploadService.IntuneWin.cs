@@ -9,7 +9,8 @@ namespace Packman.Services;
 
 public partial class IntuneUploadService
 {
-    private async Task SignApplicationFilesAsync(string packagePath, IUploadProgress? progress, UploadLogger log, CancellationToken ct)
+    /// <returns>The files that were signed, in <paramref name="packagePath"/>; empty when signing is off.</returns>
+    private async Task<IReadOnlyList<string>> SignApplicationFilesAsync(string packagePath, IUploadProgress? progress, UploadLogger log, CancellationToken ct)
     {
         log.Section("FILE SIGNING");
         if (_signer is null)
@@ -17,7 +18,7 @@ public partial class IntuneUploadService
             ct.ThrowIfCancellationRequested();
             progress?.UpdateProgress(15, "Code signing disabled — skipping file signing");
             log.Info("Code signing explicitly disabled in Settings");
-            return;
+            return [];
         }
 
         Report(progress, log, 10, "Signing the package's PowerShell files...");
@@ -33,6 +34,7 @@ public partial class IntuneUploadService
             var summary = SignedSummary(Path.GetFileName(scriptPath) ?? PsadtLayout.ScriptName, signed.Count);
             log.Success(summary);
             progress?.UpdateProgress(15, summary);
+            return signed;
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
