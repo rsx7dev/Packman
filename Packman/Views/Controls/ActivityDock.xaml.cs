@@ -65,6 +65,7 @@ public partial class ActivityDock : UserControl
         _startedAt = DateTime.UtcNow;
         UpdateElapsed();
         _timer.Start();
+        Packman.Helpers.Motion.Enter(this, rise: 10);
     }
 
     private void UpdateElapsed()

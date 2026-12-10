@@ -24,7 +24,11 @@ public partial class ConfirmDialog : Window
         SecondButton.Content = second;
         SecondButton.Visibility = second == null ? Visibility.Collapsed : Visibility.Visible;
         SafeButton.Content = safe;
-        Loaded += (_, _) => SafeButton.Focus();
+        Loaded += (_, _) =>
+        {
+            SafeButton.Focus();
+            Packman.Helpers.Motion.Enter((UIElement)Content, rise: 6, ms: 180);
+        };
     }
 
     /// <summary>Shows the dialog over the main window and returns the button picked. Closing it picks the safe one.</summary>

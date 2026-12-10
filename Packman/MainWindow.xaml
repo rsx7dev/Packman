@@ -145,8 +145,20 @@
 
             <!-- Navigation pane: transparent so the backdrop carries it. Hidden (and its column
                  collapsed) when the bottom menu bar is showing instead. -->
-            <DockPanel Grid.Column="0" LastChildFill="False" Width="208" Margin="8,6,4,10"
-                       Visibility="{Binding IsNavHidden, Converter={StaticResource InverseBoolToVis}}">
+            <Grid x:Name="NavHost" Grid.Column="0" Width="208" Margin="8,6,4,10"
+                  Visibility="{Binding IsNavHidden, Converter={StaticResource InverseBoolToVis}}"
+                  IsVisibleChanged="NavHost_IsVisibleChanged" SizeChanged="NavHost_Relayout">
+            <!-- The current-page highlight, moved by MoveNavHighlight in code-behind. -->
+            <Grid x:Name="NavHighlight" VerticalAlignment="Top" IsHitTestVisible="False">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="NavHighlightShift"/>
+                </Grid.RenderTransform>
+                <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}"
+                        BorderThickness="1" CornerRadius="7"/>
+                <Border x:Name="NavAccent" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left"
+                        Margin="-7,0,0,0" VerticalAlignment="Center" Background="{DynamicResource AccentMarkBrush}"/>
+            </Grid>
+            <DockPanel LastChildFill="False" RadioButton.Checked="Nav_Checked">
                 <StackPanel DockPanel.Dock="Top">
                     <RadioButton x:Name="CreatePackageNavBtn" Style="{StaticResource NavItem}" IsChecked="True" GroupName="Nav"
                                  Checked="CreatePackageNavBtn_Checked" AutomationProperties.Name="Create package">
@@ -203,6 +215,7 @@
                     </StackPanel>
                 </RadioButton>
             </DockPanel>
+            </Grid>
 
             <!-- Pages. Each draws its own panels, so this area stays transparent. -->
             <Grid Grid.Column="1">
