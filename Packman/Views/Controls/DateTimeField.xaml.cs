@@ -179,7 +179,7 @@ public partial class DateTimeField : UserControl
     // The calendar keeps mouse capture after a click, which swallows the next click elsewhere.
     private void Mouse_ReleaseCalendarCapture()
     {
-        if (System.Windows.Input.Mouse.Captured is CalendarItem || System.Windows.Input.Mouse.Captured is Calendar)
+        if (System.Windows.Input.Mouse.Captured is CalendarItem || System.Windows.Input.Mouse.Captured is System.Windows.Controls.Calendar)
             System.Windows.Input.Mouse.Capture(null);
     }
 

@@ -13,10 +13,18 @@ All notable changes to Packman are recorded here. The format follows
   number, with an operator such as "greater than or equal") or run a PowerShell detection script
   (up to 200 KB, with options to run as 32-bit and to enforce the signature check).
 - **App information** in the publish step: description, owner, developer, notes and Intune
-  categories (loaded from the tenant once you sign in). The description falls back to the one
+  categories (loaded from the tenant once you sign in, shown as pills to click on or off). The description falls back to the one
   Packman wrote before when left blank.
 - Assignment options in the publish step: end-user notifications, an **Available from** time, a
   **Deadline** for Required assignments, and whether those times use the device's local time.
+- A date and time picker for Available from, Deadline and file date rules: quick picks, a month
+  calendar, hour and minute, common times, and the value read back with its weekday and how far
+  away it is.
+- Detection rules by file **date modified** or **date created**, with any comparison.
+- The detection editor shows File, Registry, MSI and Script as tabs and every check and comparison
+  as a chip (`≥ at least`, `< before`), reads the rule back as a sentence, and can **Check on this
+  computer** and copy the version, date or value it finds into the rule.
+- Review lists the app information, categories, notifications and timing.
 
 ### Changed
 
@@ -35,8 +43,20 @@ All notable changes to Packman are recorded here. The format follows
   (Intune applications path, install commands), and **Wait for Intune processing** moved to its
   own Publishing section, since it is not sent to Intune.
 
+### Removed
+
+- Remote test no longer suggests a detection rule from the test machine. Set it on Configure.
+
 ### Fixed
 
+- Review now blocks **Publish** when Configure has a problem (for example a deadline before the
+  app becomes available), and the message clears once it is fixed.
+- The PSADT template's sample "You can customize text…" prompt is removed from generated scripts.
+- Group search asks for directory access itself instead of needing a visit to Advanced first.
+- MSI packages show the product's icon (read from the MSI's Icon table).
+- Settings refuses to save a PSADT template folder that is not a PSADT template.
+- The Applications search box and filters line up: same height, fill and outline.
+- Buttons, categories, steps and activity lines have screen-reader names.
 - The Applications list now loads by itself after you sign in, instead of staying empty until
   you press Refresh.
 - EXE packages now uninstall through `Uninstall-ADTApplication`, which runs the uninstaller the

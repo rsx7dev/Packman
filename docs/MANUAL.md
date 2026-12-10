@@ -488,19 +488,27 @@ every field here is pre-filled from Settings and then editable for this one pack
    (`%vendor% %appName% %appVersion%` by default). This is the title users and admins see; edit it
    freely, it does not change the folder or the script.
 
-2. **Detection method** — how Intune decides the app is installed. One rule, one of four kinds:
+2. **Detection rule** — how Intune decides the app is installed. Pick **File**, **Registry**,
+   **MSI** or **Script** along the top, then what the rule checks. Every choice is a chip, so the
+   options are visible without opening a dropdown:
 
-   | Method | You supply | Pre-filled when |
-   |---|---|---|
-   | **MSI product code** | product code | the package contains an MSI — Packman reads the code off it and selects this method automatically |
-   | **File exists** | path + file or folder name | — |
-   | **File version** | path + file name + version to compare (`>=`) | non-MSI packages: the version is pre-filled from the package, the path is yours to supply |
-   | **Registry key exists** | hive + key path + optional value name | — |
+   | Tab | Checks | You supply | Pre-filled when |
+   |---|---|---|---|
+   | **File** | Exists, Version, Date modified, Date created | path + file or folder name; for Version a version, for the dates a date and time | non-MSI packages: Version with the package's version |
+   | **Registry** | Key or value exists, Compare a value | hive + key path + value name; to compare, read it as **Version**, **Text** or **Integer**, then a value | — |
+   | **MSI** | Product code | the product code | the package contains an MSI — Packman reads the code and selects this tab |
+   | **Script** | PowerShell script | a `.ps1` (32-bit and signature options) | — |
 
-   If you ran a remote test, **Use this rule for publishing** will have filled a file/version rule in from the
-   real install, and Configure keeps it. A **Registry key exists** rule with no value name checks
-   that the key itself exists. Packman refuses to upload an incomplete rule — Intune would accept it and then
-   never detect the app, so a Required assignment would reinstall forever.
+   Comparisons are chips showing the symbol and its meaning (`≥ at least`, `< less than`, and for
+   dates `≥ on or after`, `< before`). File dates use the date picker described under step 5
+   and are sent to Intune as UTC.
+
+   Under the fields, the rule is read back as a sentence ("Installed when …\app.exe has version at
+   least 8.7.1.") with the exact rule Intune receives. **Check on this computer** runs the rule
+   against the PC Packman is on, without changing anything, and says whether it matches and what it
+   found (the file's version or date, or the registry value). **Use …** copies what it found into
+   the rule. Packman refuses to upload an incomplete rule — Intune would accept it and then never
+   detect the app, so a Required assignment would reinstall forever.
 
 3. **PSADT deploy mode** — how `Invoke-AppDeployToolkit.exe` runs on the device:
 
@@ -527,6 +535,14 @@ every field here is pre-filled from Settings and then editable for this one pack
    offer itself to a wider group as Available, and remove itself from a third, all in one upload.
    Remove any row you do not want for this package. A default group that no longer exists in Entra
    is shown but skipped, with a note saying so.
+
+   **End-user notifications**, **Available from** and **Deadline** apply to every assignment the
+   publish makes. Type a date as `yyyy-MM-dd HH:mm`, or click the calendar button: it has quick
+   picks (Now, Today at 17:00, Tomorrow morning, Next Monday, In a week), a month calendar, hour
+   and minute, and common times of day. The line under each box reads the value back with its
+   weekday and how far away it is ("Fri 12 Dec 2026, 17:00 UTC · in 2 days"), and turns amber for a
+   time in the past or a value that is not a date. A deadline before the app becomes available
+   blocks **Publish** until it is fixed.
 6. **Supersedence** (optional) — search the connected tenant's Win32 apps in the **Supersedes**
    box and choose the ones this app supersedes, each as **Update** or **Replace**. Nothing is
    superseded unless you add it; the relationships are written in one call after upload.
