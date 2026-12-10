@@ -164,8 +164,9 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}"
+                    <Border x:Name="bd" RenderTransformOrigin="0.5,0.5" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}"
                             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                        <Border.RenderTransform><ScaleTransform x:Name="press"/></Border.RenderTransform>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -175,6 +176,33 @@
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
                         </Trigger>
+                        <!-- Press in, then spring back on release. Off with Windows' "Animation effects". -->
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsPressed, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
+                                <Condition Binding="{Binding Source={x:Static helpers:Motion.Enabled}}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <MultiDataTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.08"/>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.08"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.EnterActions>
+                            <MultiDataTrigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.24">
+                                            <DoubleAnimation.EasingFunction><BackEase Amplitude="0.6" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.24">
+                                            <DoubleAnimation.EasingFunction><BackEase Amplitude="0.6" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.ExitActions>
+                        </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -197,7 +225,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                    <Border x:Name="bd" RenderTransformOrigin="0.5,0.5" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                        <Border.RenderTransform><ScaleTransform x:Name="press"/></Border.RenderTransform>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -207,6 +236,33 @@
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
                         </Trigger>
+                        <!-- Press in, then spring back on release. Off with Windows' "Animation effects". -->
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsPressed, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
+                                <Condition Binding="{Binding Source={x:Static helpers:Motion.Enabled}}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <MultiDataTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.08"/>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.08"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.EnterActions>
+                            <MultiDataTrigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.24">
+                                            <DoubleAnimation.EasingFunction><BackEase Amplitude="0.6" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.24">
+                                            <DoubleAnimation.EasingFunction><BackEase Amplitude="0.6" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.ExitActions>
+                        </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -264,7 +320,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7">
+                    <Border x:Name="bd" RenderTransformOrigin="0.5,0.5" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7">
+                        <Border.RenderTransform><ScaleTransform x:Name="press"/></Border.RenderTransform>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -272,6 +329,33 @@
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
                         </Trigger>
+                        <!-- Press in, then spring back on release. Off with Windows' "Animation effects". -->
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsPressed, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
+                                <Condition Binding="{Binding Source={x:Static helpers:Motion.Enabled}}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <MultiDataTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.08"/>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.08"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.EnterActions>
+                            <MultiDataTrigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.24">
+                                            <DoubleAnimation.EasingFunction><BackEase Amplitude="0.6" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.24">
+                                            <DoubleAnimation.EasingFunction><BackEase Amplitude="0.6" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.ExitActions>
+                        </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -424,23 +508,19 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type RadioButton}">
-                    <Grid>
-                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="7"
-                                BorderBrush="Transparent" BorderThickness="1" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"
-                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
-                        </Border>
-                        <Border x:Name="pill" Width="3" Height="0" CornerRadius="2" HorizontalAlignment="Left"
-                                Margin="-7,0,0,0" VerticalAlignment="Center" Background="{DynamicResource AccentMarkBrush}"/>
-                    </Grid>
+                    <!-- The current item has no background of its own: MainWindow's NavHighlight
+                         (panel, outline and accent bar) slides under it. -->
+                    <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="7"
+                            BorderBrush="Transparent" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource PanelBrush}"/>
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
-                            <Setter TargetName="pill" Property="Height" Value="16"/>
+                            <Setter TargetName="bd" Property="Background" Value="Transparent"/>
                             <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
@@ -510,6 +590,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type RadioButton}">
+                    <!-- The checked underline is one element per tab strip that slides (helpers:TabUnderline). -->
                     <Border x:Name="bd" Background="Transparent" Padding="{TemplateBinding Padding}"
                             BorderThickness="0,0,0,2" BorderBrush="Transparent" Margin="0,0,0,-1">
                         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
@@ -519,7 +600,6 @@
                             <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentMarkBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
@@ -622,7 +702,8 @@
                                Placement="Bottom" PopupAnimation="Fade">
                             <Border Background="{DynamicResource FlyoutBrush}" BorderBrush="{DynamicResource EdgeBrush}"
                                     BorderThickness="1" CornerRadius="8" Margin="0,2,0,0" Padding="0,4"
-                                    MinWidth="{TemplateBinding ActualWidth}">
+                                    MinWidth="{TemplateBinding ActualWidth}" RenderTransformOrigin="0.5,0">
+                                <Border.RenderTransform><ScaleTransform x:Name="dropScale"/></Border.RenderTransform>
                                 <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
                                     <ItemsPresenter/>
                                 </ScrollViewer>
@@ -644,6 +725,22 @@
                         <Trigger Property="IsDropDownOpen" Value="True">
                             <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
                         </Trigger>
+                        <!-- The list grows down out of the field with a slight overshoot; the popup fades itself. -->
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsDropDownOpen, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                <Condition Binding="{Binding Source={x:Static helpers:Motion.Enabled}}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <MultiDataTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="dropScale" Storyboard.TargetProperty="ScaleY" From="0.9" To="1" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction><BackEase Amplitude="0.4" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.EnterActions>
+                        </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -1235,6 +1332,32 @@
         </Setter>
     </Style>
 
+    <!-- Header toggles on a page frame: Details (compact rail) and Activity. -->
+    <Style x:Key="HeaderToggle" TargetType="{x:Type ToggleButton}">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                    <Border x:Name="tb" Background="{DynamicResource ControlBrush}" BorderBrush="{DynamicResource EdgeBrush}"
+                            BorderThickness="1" CornerRadius="7" Padding="12,5" MinHeight="34">
+                        <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{DynamicResource InkBrush}"
+                                          TextElement.FontSize="13" TextElement.FontWeight="Medium"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="tb" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
+                            <Setter TargetName="tb" Property="Background" Value="{DynamicResource PrimaryFaintBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="tb" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- The page frame. See Views/Controls/PageFrame.cs. -->
     <Style TargetType="{x:Type controls:PageFrame}">
         <Setter Property="Focusable" Value="False"/>
@@ -1271,37 +1394,27 @@
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <ContentPresenter x:Name="crumb" Content="{TemplateBinding Breadcrumb}" Margin="0,0,0,6"
                                                           TextElement.FontSize="12.5" TextElement.Foreground="{DynamicResource MutedBrush}"/>
-                                        <TextBlock Text="{TemplateBinding Title}" Style="{StaticResource H1}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="title" Text="{TemplateBinding Title}" Style="{StaticResource H1}" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock x:Name="sub" Text="{TemplateBinding Subtitle}" Style="{StaticResource SubText}"
                                                    Margin="0,2,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
                                         <ContentPresenter Content="{TemplateBinding HeaderActions}" VerticalAlignment="Center"/>
+                                        <!-- Pages that run jobs: opens the Activity panel over the bottom of the body. -->
+                                        <ToggleButton x:Name="activityToggle" Style="{StaticResource HeaderToggle}" Visibility="Collapsed" Margin="8,0,0,0"
+                                                      ToolTip="Show or hide what generating, testing and publishing are doing"
+                                                      AutomationProperties.Name="Activity"
+                                                      IsChecked="{Binding IsOpen, Source={x:Static controls:ConsoleState.Shared}, Mode=TwoWay}">
+                                            <controls:ActivityToggleContent/>
+                                        </ToggleButton>
                                         <!-- Compact only: brings the rail over the body. -->
-                                        <ToggleButton x:Name="railToggle" Style="{x:Null}" Visibility="Collapsed" Margin="8,0,0,0"
-                                                      Cursor="Hand" FocusVisualStyle="{StaticResource FocusVisual}"
+                                        <ToggleButton x:Name="railToggle" Style="{StaticResource HeaderToggle}" Visibility="Collapsed" Margin="8,0,0,0"
                                                       ToolTip="Show or hide the details panel" AutomationProperties.Name="Details panel"
                                                       IsChecked="{Binding IsRailOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
-                                            <ToggleButton.Template>
-                                                <ControlTemplate TargetType="{x:Type ToggleButton}">
-                                                    <Border x:Name="tb" Background="{DynamicResource ControlBrush}" BorderBrush="{DynamicResource EdgeBrush}"
-                                                            BorderThickness="1" CornerRadius="7" Padding="12,5" MinHeight="34">
-                                                        <StackPanel Orientation="Horizontal" TextElement.Foreground="{DynamicResource InkBrush}">
-                                                            <controls:LineIcon Data="{DynamicResource IconInfo}" Width="15" Height="15"/>
-                                                            <TextBlock Text="Details" Margin="7,0,0,0" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"/>
-                                                        </StackPanel>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsChecked" Value="True">
-                                                            <Setter TargetName="tb" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
-                                                            <Setter TargetName="tb" Property="Background" Value="{DynamicResource PrimaryFaintBrush}"/>
-                                                        </Trigger>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="tb" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </ToggleButton.Template>
+                                            <StackPanel Orientation="Horizontal">
+                                                <controls:LineIcon Data="{DynamicResource IconInfo}" Width="15" Height="15"/>
+                                                <TextBlock Text="Details" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
                                         </ToggleButton>
                                     </StackPanel>
                                 </Grid>
@@ -1317,6 +1430,9 @@
                                 <ContentPresenter x:Name="body" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                                   Margin="32,24,32,28" MaxWidth="{TemplateBinding ContentMaxWidth}"/>
                             </ScrollViewer>
+
+                            <!-- Activity: slides up from under the footer, over the bottom of the body. -->
+                            <controls:ActivityPanel x:Name="activity" Grid.Row="1" Visibility="Collapsed" Panel.ZIndex="5"/>
 
                             <!-- Footer -->
                             <Border x:Name="footer" Grid.Row="2" Padding="32,14" MinHeight="62"
@@ -1336,24 +1452,23 @@
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                                         <ContentPresenter Content="{TemplateBinding Rail}" Margin="22,22,22,24"/>
                                     </ScrollViewer>
-                                    <!-- Pinned under the scrolling inspector. -->
-                                    <Border x:Name="console" Grid.Row="1" Visibility="Collapsed" Padding="22,14,22,18"
-                                            BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
-                                        <controls:ActivityConsole/>
-                                    </Border>
                                 </Grid>
                             </Border>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="HasConsole" Value="True">
-                            <Setter TargetName="console" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="activity" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="activityToggle" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="Leading" Value="{x:Null}">
                             <Setter TargetName="leading" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
                         <Trigger Property="Breadcrumb" Value="{x:Null}">
                             <Setter TargetName="crumb" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="Title" Value="">
+                            <Setter TargetName="title" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
                         <Trigger Property="Subtitle" Value="">
                             <Setter TargetName="sub" Property="Visibility" Value="Collapsed"/>
@@ -1412,65 +1527,44 @@
     <!-- One card per step: a numbered disc, the step's title and what it involves. The current
          step is filled with the accent tint; a finished one shows a tick. -->
     <DataTemplate x:Key="StepperItem" DataType="{x:Type vm:StepViewModel}">
-        <!-- CommandParameter comes first so the first CanExecute sees the step index. -->
-        <Button x:Name="card" FocusVisualStyle="{StaticResource FocusVisual}" Cursor="Hand" Margin="0,0,10,0"
-                HorizontalContentAlignment="Stretch"
-                AutomationProperties.Name="{Binding Title}"
-                AutomationProperties.HelpText="{Binding LockReason}"
-                ToolTip="{Binding LockReason}" ToolTipService.ShowOnDisabled="True"
-                CommandParameter="{Binding Index}"
-                Command="{Binding DataContext.GoToStepCommand, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}">
-            <Button.Template>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="1" CornerRadius="9" Padding="12,9">
-                        <ContentPresenter/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Edge2Brush}"/>
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="bd" Property="Opacity" Value="0.55"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Button.Template>
-            <Button.Style>
-                <Style TargetType="Button">
-                    <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}"/>
-                            <Setter Property="BorderBrush" Value="{DynamicResource AccentMarkBrush}"/>
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Button.Style>
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <Grid Width="26" Height="26" VerticalAlignment="Center">
-                    <Ellipse x:Name="disc" Fill="{DynamicResource ControlBrush}"
-                             Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="1"/>
-                    <TextBlock x:Name="num" Text="{Binding Number}" FontSize="12.5" FontWeight="SemiBold"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="{DynamicResource Muted2Brush}"/>
-                    <Path x:Name="tick" Data="M7.5 13.2l3.6 3.6 7.4-7.6" StrokeThickness="2"
-                          Stroke="{DynamicResource PrimaryFgBrush}" Visibility="Collapsed"
-                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                </Grid>
-                <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="title" Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold"
-                               Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Text="{Binding Description}" FontSize="12" Margin="0,1,0,0"
-                               Foreground="{DynamicResource Muted2Brush}" TextTrimming="CharacterEllipsis"/>
+        <!-- One line: numbered disc, title, and a rule to the next step. -->
+        <StackPanel Orientation="Horizontal">
+            <!-- CommandParameter comes first so the first CanExecute sees the step index. -->
+            <Button x:Name="card" FocusVisualStyle="{StaticResource FocusVisual}" Cursor="Hand" Background="Transparent"
+                    AutomationProperties.Name="{Binding Title}"
+                    AutomationProperties.HelpText="{Binding LockReason}"
+                    ToolTip="{Binding LockReason}" ToolTipService.ShowOnDisabled="True"
+                    CommandParameter="{Binding Index}"
+                    Command="{Binding DataContext.GoToStepCommand, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="Transparent" Padding="0,4">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.55"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+                <StackPanel Orientation="Horizontal">
+                    <Grid Width="26" Height="26" VerticalAlignment="Center">
+                        <Ellipse x:Name="disc" Fill="{DynamicResource ControlBrush}"
+                                 Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="1"/>
+                        <TextBlock x:Name="num" Text="{Binding Number}" FontSize="12.5" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Muted2Brush}"/>
+                        <Path x:Name="tick" Data="M7.5 13.2l3.6 3.6 7.4-7.6" StrokeThickness="2"
+                              Stroke="{DynamicResource PrimaryFgBrush}" Visibility="Collapsed"
+                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    </Grid>
+                    <TextBlock x:Name="title" Text="{Binding Title}" FontSize="14" FontWeight="Medium" Margin="10,0,0,0"
+                               VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
                 </StackPanel>
-            </Grid>
-        </Button>
+            </Button>
+            <Rectangle x:Name="rule" Width="44" Height="1" Margin="14,0" VerticalAlignment="Center" Fill="{DynamicResource EdgeBrush}"/>
+        </StackPanel>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsDone}" Value="True">
                 <Setter TargetName="disc" Property="Fill" Value="{DynamicResource PrimaryBrush}"/>
@@ -1483,10 +1577,10 @@
                 <Setter TargetName="disc" Property="Stroke" Value="{DynamicResource PrimaryBrush}"/>
                 <Setter TargetName="num" Property="Foreground" Value="{DynamicResource PrimaryFgBrush}"/>
                 <Setter TargetName="title" Property="Foreground" Value="{DynamicResource InkBrush}"/>
+                <Setter TargetName="title" Property="FontWeight" Value="SemiBold"/>
             </DataTrigger>
-            <!-- The last card ends flush with the header. -->
             <DataTrigger Binding="{Binding IsLast}" Value="True">
-                <Setter TargetName="card" Property="Margin" Value="0"/>
+                <Setter TargetName="rule" Property="Visibility" Value="Collapsed"/>
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>

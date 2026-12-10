@@ -121,9 +121,18 @@ public sealed class EditorSessionViewModel : ObservableObject
         }
     }
 
-    /// <summary>Tells the page which PSADT the package bundles, so completion hides functions it lacks.</summary>
+    /// <summary>
+    /// Tells the page which PSADT the package bundles, which functions it exports and which
+    /// custom functions its Extensions module adds, so completion offers what this package can run.
+    /// </summary>
     private void PostPsadtVersion() =>
-        _host?.Post(new { type = "psadtVersion", version = PsadtManifest.ReadModuleVersion(ApplicationFolder) });
+        _host?.Post(new
+        {
+            type = "psadtVersion",
+            version = PsadtManifest.ReadModuleVersion(ApplicationFolder),
+            functions = PsadtManifest.ReadExportedFunctions(ApplicationFolder),
+            extensions = PsadtManifest.ReadExtensionFunctions(ApplicationFolder),
+        });
 
     // ── Editor callbacks (from the host) ───────────────────────────────
 

@@ -31,6 +31,23 @@ public partial class StepGenerate : UserControl
             VM?.CreatePackage.LoadFromFile(dialog.FileName);
     }
 
+    // A typed or pasted path is read like a browsed one, once it names an installer that exists.
+    private void SourcesPath_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter) SourcesPath_Commit(sender, e);
+    }
+
+    private void SourcesPath_Commit(object sender, RoutedEventArgs e)
+    {
+        var create = VM?.CreatePackage;
+        var path = create?.SourcesPath.Trim().Trim('"');
+        if (create == null || string.IsNullOrEmpty(path) || !File.Exists(path)) return;
+        if (Path.GetExtension(path).ToLowerInvariant() is not (".msi" or ".exe")) return;
+        // Already read: leaving the field again must not wipe the details the user corrected.
+        if (string.Equals(path, create.LoadedSourcePath, StringComparison.OrdinalIgnoreCase)) return;
+        create.LoadFromFile(path);
+    }
+
     private void SourcesPath_DragOver(object sender, DragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;

@@ -303,8 +303,11 @@ public class CreatePackageViewModel : ObservableObject
         set { if (Set(ref _msiSearch, value)) RaiseInstallerState(); }
     }
 
-    /// <summary>The full Property table, narrowed by the search text.</summary>
-    public IReadOnlyList<MsiInfoService.MsiProperty> MsiProperties => _currentMsiInfo?.Search(_msiSearch) ?? [];
+    /// <summary>The public properties, which a command line can set; a search looks through the whole Property table.</summary>
+    public IReadOnlyList<MsiInfoService.MsiProperty> MsiProperties =>
+        _currentMsiInfo == null ? []
+        : string.IsNullOrWhiteSpace(_msiSearch) ? _currentMsiInfo.Properties.Where(p => p.IsPublic).ToList()
+        : _currentMsiInfo.Search(_msiSearch);
 
     public bool HasMsiMatches => MsiProperties.Count > 0;
     public bool HasNoMsiMatches => HasMsiInsight && !HasMsiMatches;
@@ -365,9 +368,13 @@ public class CreatePackageViewModel : ObservableObject
         nameof(MsiTransformNames), nameof(MsiProperties), nameof(HasMsiMatches), nameof(HasNoMsiMatches),
         nameof(MsiCountText), nameof(MsiNoMatchText));
 
+    /// <summary>The installer last read by <see cref="LoadFromFile"/>; empty after a reset.</summary>
+    public string LoadedSourcePath { get; private set; } = "";
+
     public void LoadFromFile(string filePath)
     {
         SourcesPath = filePath;
+        LoadedSourcePath = filePath;
         ClearAutoFilled();
         var ext = Path.GetExtension(filePath).ToLowerInvariant();
 
@@ -564,6 +571,7 @@ public class CreatePackageViewModel : ObservableObject
     public void Reset()
     {
         SourcesPath = "";
+        LoadedSourcePath = "";
         AppName = "";
         Manufacturer = "";
         Version = "";

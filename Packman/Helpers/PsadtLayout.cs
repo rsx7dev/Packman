@@ -26,6 +26,25 @@ public static class PsadtLayout
 
     private static readonly string[] IconExtensions = [".png", ".jpg", ".jpeg"];
 
+    /// <summary>
+    /// Makes <paramref name="imagePath"/> (PNG or JPEG) the package's icon: any other icon in
+    /// Icon\ is removed, so the one publish uploads is the one chosen. Returns the new file's path.
+    /// </summary>
+    public static string ReplaceIcon(string packagePath, string imagePath)
+    {
+        var extension = Path.GetExtension(imagePath).ToLowerInvariant();
+        if (!IconExtensions.Contains(extension))
+            throw new ArgumentException("An Intune app icon must be a PNG or JPEG image.", nameof(imagePath));
+
+        var folder = IconFolder(packagePath);
+        Directory.CreateDirectory(folder);
+        foreach (var old in Directory.EnumerateFiles(folder).Where(f => IconExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)).ToList())
+            File.Delete(old);
+        var target = Path.Combine(folder, "icon" + extension);
+        File.Copy(imagePath, target, overwrite: true);
+        return target;
+    }
+
     /// <summary>The package's icon in Icon\, or null. Every publish path uploads this one file.</summary>
     public static string? FindIcon(string packagePath)
     {

@@ -7,6 +7,20 @@ All notable changes to Packman are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Motion: pages fade in when you switch to them, the left nav highlight slides to the current
+  page, buttons press in and spring back, the activity strip rises in when a job starts, and
+  confirmation dialogs fade in. All of it is off when Windows' Animation effects setting is off.
+- More motion: the Settings gear turns as Settings opens, tab underlines slide between tabs,
+  dropdowns grow out of their field, the group members panel slides in, publish steps pop their
+  check or cross as they finish, a failed publish shakes its result, and confirmation dialogs
+  fade out. Motion now also plays over Remote Desktop, which turns Windows' animation flag off.
+
+## [1.1.0] - 2026-12-03
+
+The first public release.
+
 ### Accessibility
 
 - Status text marked as a live region is now announced by screen readers: generation and publish
@@ -228,7 +242,3 @@ All notable changes to Packman are recorded here. The format follows
 - Tag-triggered release job: builds with the tag's version, signs `Packman.exe` and `Packman.dll`,
   and publishes a zip and its SHA256 as a GitHub Release.
 - HOWTO instructions for checking the signature and hash of an `IntuneWinAppUtil.exe` of your own.
-
-## [1.1.0]
-
-Baseline for this changelog: the version in `Packman.csproj` before these entries. It was not tagged.

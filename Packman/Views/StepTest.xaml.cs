@@ -1,4 +1,3 @@
-using Packman.Helpers;
 using Packman.ViewModels;
 using System.Collections.Specialized;
 using System.Windows;
@@ -27,12 +26,5 @@ public partial class StepTest : UserControl
     private void OnLinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         if (e.Action == NotifyCollectionChangedAction.Add) ConsoleScroll.ScrollToEnd();
-    }
-
-    /// <summary>Picks a package built earlier, for Remote Test opened from the rail.</summary>
-    private void BrowsePackage_Click(object sender, RoutedEventArgs e)
-    {
-        var folder = PackageFolderDialog.Show("Select the PSADT package folder to test");
-        if (folder != null) (DataContext as RemoteTestViewModel)?.SelectPackage(folder);
     }
 }

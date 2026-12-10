@@ -224,8 +224,29 @@ public sealed class SettingsViewModel : ObservableObject
     public string PSADTTemplatePath
     {
         get => _psadtTemplatePath;
-        set => Set(ref _psadtTemplatePath, value, [nameof(IsConfigured), nameof(PsadtLogFolder)]);
+        set => Set(ref _psadtTemplatePath, value, [nameof(IsConfigured), nameof(PsadtLogFolder), nameof(PsadtTemplateStatus), nameof(IsPsadtTemplateWrong)]);
     }
+
+    /// <summary>
+    /// What the chosen template is, said as soon as it is typed: its PSADT version, or why it
+    /// cannot be used (a v3 template, or no Invoke-AppDeployToolkit.ps1). Empty for the bundled one.
+    /// </summary>
+    public string PsadtTemplateStatus
+    {
+        get
+        {
+            var path = _psadtTemplatePath.Trim();
+            if (path == "") return "";
+            var folder = path.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(path) ?? path : path;
+            if (File.Exists(Path.Combine(folder, PsadtLayout.ScriptName)))
+                return PsadtManifest.ReadModuleVersion(folder) is { } version ? $"PSADT {version} template." : "PSADT v4 template.";
+            if (File.Exists(Path.Combine(folder, "Deploy-Application.exe")) || File.Exists(Path.Combine(folder, "Deploy-Application.ps1")))
+                return $"This is a PSADT v3 template (Deploy-Application). Packman builds PSADT v4 packages: choose a v4 template folder with {PsadtLayout.ScriptName}.";
+            return $"No {PsadtLayout.ScriptName} here. Choose the PSADT v4 template folder that contains it.";
+        }
+    }
+
+    public bool IsPsadtTemplateWrong => PsadtTemplateStatus.Length > 0 && !PsadtTemplateStatus.StartsWith("PSADT ", StringComparison.Ordinal);
 
     /// <summary>Toolkit.LogPath of the template in use; read-only, PSADT decides it.</summary>
     public string PsadtLogFolder =>

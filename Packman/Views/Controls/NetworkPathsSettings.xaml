@@ -13,6 +13,21 @@
             <Grid Margin="0,7,0,0">
                 <TextBox AutomationProperties.Name="PSADT Template Path" Style="{StaticResource TextField}" Text="{Binding PSADTTemplatePath, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="Bundled PSADT v4 template"/>
             </Grid>
+            <TextBlock Text="{Binding PsadtTemplateStatus}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                       AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource SubText}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding PsadtTemplateStatus}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsPsadtTemplateWrong}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
             <!-- IntuneWinAppUtil path -->
             <TextBlock Text="IntuneWinAppUtil Path" Style="{StaticResource FieldLabel}" Margin="0,16,0,0"/>
             <Grid Margin="0,7,0,0">

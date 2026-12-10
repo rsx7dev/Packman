@@ -145,8 +145,20 @@
 
             <!-- Navigation pane: transparent so the backdrop carries it. Hidden (and its column
                  collapsed) when the bottom menu bar is showing instead. -->
-            <DockPanel Grid.Column="0" LastChildFill="False" Width="208" Margin="8,6,4,10"
-                       Visibility="{Binding IsNavHidden, Converter={StaticResource InverseBoolToVis}}">
+            <Grid x:Name="NavHost" Grid.Column="0" Width="208" Margin="8,6,4,10"
+                  Visibility="{Binding IsNavHidden, Converter={StaticResource InverseBoolToVis}}"
+                  IsVisibleChanged="NavHost_IsVisibleChanged" SizeChanged="NavHost_Relayout">
+            <!-- The current-page highlight, moved by MoveNavHighlight in code-behind. -->
+            <Grid x:Name="NavHighlight" VerticalAlignment="Top" IsHitTestVisible="False">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="NavHighlightShift"/>
+                </Grid.RenderTransform>
+                <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}"
+                        BorderThickness="1" CornerRadius="7"/>
+                <Border x:Name="NavAccent" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left"
+                        Margin="-7,0,0,0" VerticalAlignment="Center" Background="{DynamicResource AccentMarkBrush}"/>
+            </Grid>
+            <DockPanel LastChildFill="False" RadioButton.Checked="Nav_Checked">
                 <StackPanel DockPanel.Dock="Top">
                     <RadioButton x:Name="CreatePackageNavBtn" Style="{StaticResource NavItem}" IsChecked="True" GroupName="Nav"
                                  Checked="CreatePackageNavBtn_Checked" AutomationProperties.Name="Create package">
@@ -198,11 +210,17 @@
                 <RadioButton x:Name="SettingsNavBtn" DockPanel.Dock="Bottom" Style="{StaticResource NavItem}" GroupName="Nav"
                              Checked="SettingsNavBtn_Checked" AutomationProperties.Name="Settings">
                     <StackPanel Orientation="Horizontal">
-                        <controls:LineIcon Data="{DynamicResource IconGear}" Width="18" Height="18" StrokeThickness="1.7"/>
+                        <controls:LineIcon Data="{DynamicResource IconGear}" Width="18" Height="18" StrokeThickness="1.7"
+                                           RenderTransformOrigin="0.5,0.5">
+                            <controls:LineIcon.RenderTransform>
+                                <RotateTransform x:Name="SettingsGearTurn"/>
+                            </controls:LineIcon.RenderTransform>
+                        </controls:LineIcon>
                         <TextBlock Text="Settings" Margin="11,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
             </DockPanel>
+            </Grid>
 
             <!-- Pages. Each draws its own panels, so this area stays transparent. -->
             <Grid Grid.Column="1">
@@ -220,20 +238,19 @@
                 <Grid x:Name="CreatePackagePage">
                     <!-- The wizard. Each step scrolls on its own so switching steps
                          doesn't inherit the previous step's scroll position. -->
-                    <controls:PageFrame Title="Create package" HasConsole="True" ContentMaxWidth="860"
-                                        Subtitle="Prepare, test and publish a PSADT application to Microsoft Intune"
+                    <controls:PageFrame HasConsole="True" ContentMaxWidth="860"
                                         IsBodyScrollable="False"
                                         Visibility="{Binding IsWizard, Converter={StaticResource BoolToVis}}">
-                        <controls:PageFrame.HeaderBottom>
-                            <!-- Stepper: one card per step, saying what the step involves. -->
-                            <ItemsControl ItemsSource="{Binding Steps}" ItemTemplate="{StaticResource StepperItem}" Margin="0,14" Focusable="False">
+                        <controls:PageFrame.Leading>
+                            <!-- Stepper: on the header row, with Activity at its right end. -->
+                            <ItemsControl ItemsSource="{Binding Steps}" ItemTemplate="{StaticResource StepperItem}" Focusable="False">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <UniformGrid Rows="1"/>
+                                        <StackPanel Orientation="Horizontal"/>
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
-                        </controls:PageFrame.HeaderBottom>
+                        </controls:PageFrame.Leading>
 
                         <controls:PageFrame.Footer>
                             <StackPanel>
@@ -312,14 +329,6 @@
                          so the body does not scroll; the editor scrolls internally. -->
                     <controls:PageFrame Title="{Binding ToolTitle}" Subtitle="{Binding ToolSubtitle}" IsBodyScrollable="False"
                                         Visibility="{Binding IsEditToolOpen, Converter={StaticResource BoolToVis}}">
-                        <controls:PageFrame.Breadcrumb>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Style="{StaticResource Breadcrumb}" Content="Create package" FontFamily="{StaticResource UIFontFamily}"
-                                        FontSize="13" Command="{Binding CloseToolCommand}"/>
-                                <TextBlock Text="  /  " VerticalAlignment="Center"/>
-                                <TextBlock Text="Edit script" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}"/>
-                            </StackPanel>
-                        </controls:PageFrame.Breadcrumb>
                         <controls:PageFrame.Footer>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -357,41 +366,44 @@
                     </controls:PageFrame>
 
                     <!-- Remote test from inside the wizard: the package is the one just generated. -->
-                    <controls:PageFrame Title="{Binding ToolTitle}" Subtitle="{Binding ToolSubtitle}" HasConsole="True" ContentMaxWidth="860"
+                    <controls:PageFrame Title="{Binding ToolTitle}" Subtitle="{Binding ToolSubtitle}" ContentMaxWidth="860" IsBodyScrollable="False"
                                         Visibility="{Binding IsTestToolOpen, Converter={StaticResource BoolToVis}}">
-                        <controls:PageFrame.Breadcrumb>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Style="{StaticResource Breadcrumb}" Content="Create package" FontFamily="{StaticResource UIFontFamily}"
-                                        FontSize="13" Command="{Binding CloseToolCommand}"/>
-                                <TextBlock Text="  /  " VerticalAlignment="Center"/>
-                                <TextBlock Text="Remote test" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}"/>
-                            </StackPanel>
-                        </controls:PageFrame.Breadcrumb>
                         <controls:PageFrame.Footer>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <Button Style="{StaticResource BackButton}" Command="{Binding CloseToolCommand}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <controls:LineIcon Data="{DynamicResource IconArrowL}" Width="15" Height="15"/>
-                                        <TextBlock Text="Back to package" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <TextBlock Grid.Column="1" Style="{StaticResource FooterHint}" Margin="18,0"
-                                           Text="Tests run on the device only. Nothing is uploaded to Intune."/>
-                                <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Command="{Binding ContinueToUploadCommand}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Continue to configure" VerticalAlignment="Center"/>
-                                        <controls:LineIcon Data="{DynamicResource IconArrowR}" Width="15" Height="15" Margin="10,0,0,0"/>
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
+                            <!-- No console on Remote test: Output carries the PSADT output, this strip the progress. -->
+                            <StackPanel>
+                                <controls:ActivityDock Margin="0,0,0,12"
+                                                       IsActive="{Binding RemoteTest.IsRunning}"
+                                                       JobName="{Binding RemoteTest.RunTitle}"
+                                                       Phase="{Binding RemoteTest.RunPhase}"
+                                                       Progress="{Binding RemoteTest.RunProgress}"
+                                                       IsIndeterminate="{Binding RemoteTest.IsRunIndeterminate}"
+                                                       CancelCommand="{Binding RemoteTest.CancelCommand}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Style="{StaticResource BackButton}" Command="{Binding CloseToolCommand}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <controls:LineIcon Data="{DynamicResource IconArrowL}" Width="15" Height="15"/>
+                                            <TextBlock Text="Back to package" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock Grid.Column="1" Style="{StaticResource FooterHint}" Margin="18,0"
+                                               Text="Tests run on the device only. Nothing is uploaded to Intune."/>
+                                    <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Command="{Binding ContinueToUploadCommand}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Continue to configure" VerticalAlignment="Center"/>
+                                            <controls:LineIcon Data="{DynamicResource IconArrowR}" Width="15" Height="15" Margin="10,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
                         </controls:PageFrame.Footer>
                         <controls:PageFrame.Rail>
-                            <controls:RemoteTestRail DataContext="{Binding RemoteTest}"/>
+                            <!-- DataContext is set in code: a binding here found no DataContext to start from. -->
+                            <controls:RemoteTestRail x:Name="WizardTestRail"/>
                         </controls:PageFrame.Rail>
                         <views:StepTest DataContext="{Binding RemoteTest}"/>
                     </controls:PageFrame>

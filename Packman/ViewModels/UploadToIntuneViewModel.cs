@@ -125,6 +125,8 @@ public sealed class UploadToIntuneViewModel : ObservableObject
     private string _packageIconPath = "";
     /// <summary>First file in the package's Icon folder, if any.</summary>
     public string PackageIconPath { get => _packageIconPath; private set => Set(ref _packageIconPath, value); }
+    /// <summary>Makes <paramref name="imagePath"/> the package's icon and shows it.</summary>
+    public void ChangeIcon(string imagePath) => PackageIconPath = PsadtLayout.ReplaceIcon(_packageRoot, imagePath);
 
     private string _sizeText = "";
     public string SizeText { get => _sizeText; private set => Set(ref _sizeText, value); }

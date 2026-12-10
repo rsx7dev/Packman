@@ -1,5 +1,6 @@
 using Microsoft.Identity.Client;
 using Microsoft.Identity.Client.Broker;
+using Microsoft.Identity.Client.Extensions.Msal;
 using Packman.Models;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
@@ -131,14 +132,16 @@ public class IntuneAuthService
             dispatcher.InvokeAsync(handlers);
     }
 
-    public async Task SignInAsync(AuthMode mode, AppSettings.AuthConfig cfg, nint hwnd)
+    /// <param name="silentOnly">Interactive mode: use the cached sign-in only and throw
+    /// MsalUiRequiredException instead of opening a sign-in window. Used at startup.</param>
+    public async Task SignInAsync(AuthMode mode, AppSettings.AuthConfig cfg, nint hwnd, bool silentOnly = false)
     {
         long attempt;
         lock (_stateLock) attempt = ++_signInAttempt;
 
         var candidate = mode == AuthMode.AppRegistration
             ? await SignInWithCertificateAsync(cfg)
-            : await SignInInteractiveAsync(cfg, hwnd);
+            : await SignInInteractiveAsync(cfg, hwnd, silentOnly);
 
         lock (_stateLock)
         {
@@ -154,7 +157,7 @@ public class IntuneAuthService
         RaiseStateChanged();
     }
 
-    private static async Task<AuthSession> SignInInteractiveAsync(AppSettings.AuthConfig cfg, nint hwnd)
+    private static async Task<AuthSession> SignInInteractiveAsync(AppSettings.AuthConfig cfg, nint hwnd, bool silentOnly)
     {
         var clientId = string.IsNullOrWhiteSpace(cfg.ClientId)
             ? DefaultInteractiveClientId
@@ -170,13 +173,19 @@ public class IntuneAuthService
             .WithBroker(new BrokerOptions(BrokerOptions.OperatingSystems.Windows))
             .Build();
 
+        // MSAL keeps tokens in memory only. The cache file (DPAPI-encrypted, for this
+        // Windows user) lets a restarted Packman sign back in without a browser.
+        var cacheProperties = new StorageCreationPropertiesBuilder("msal.cache",
+            System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packman")).Build();
+        (await MsalCacheHelper.CreateAsync(cacheProperties)).RegisterCache(client.UserTokenCache);
+
         AuthenticationResult result;
         try
         {
             var accounts = await client.GetAccountsAsync();
             result = await client.AcquireTokenSilent(InteractiveScopes, accounts.FirstOrDefault()).ExecuteAsync();
         }
-        catch (MsalUiRequiredException)
+        catch (MsalUiRequiredException) when (!silentOnly)
         {
             result = await client.AcquireTokenInteractive(InteractiveScopes)
                 .WithParentActivityOrWindow(hwnd)

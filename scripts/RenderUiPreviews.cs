@@ -310,9 +310,9 @@ internal static class UiPreviews
         log.Error(@"Signing failed: no certificate with thumbprint 9F3A52C1D07B4E6688A1B2C3D4E5F60718293A4B in CurrentUser\My.");
         log.Info("Sample lines. Nothing ran in this preview.");
         RenderShell(root, $"{theme}-23-console-lines", 1440, 860, RefreshConsoles);
-        console.IsCollapsed = true;
-        RenderShell(root, $"{theme}-23-console-collapsed", 1440, 860, RefreshConsoles);
-        console.IsCollapsed = false;
+        console.IsOpen = false;
+        RenderShell(root, $"{theme}-23-console-closed", 1440, 860, RefreshConsoles);
+        console.IsOpen = true;
         if (full)
         {
             console.IssuesOnly = true;

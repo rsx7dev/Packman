@@ -58,6 +58,16 @@
       "notices": []
     },
     {
+      "id": "Microsoft.Identity.Client.Extensions.Msal",
+      "version": "4.67.2",
+      "archive": "packages/microsoft.identity.client.extensions.msal.4.67.2.nupkg",
+      "sha256": "3613b3ffc0364b9513e790523425ac333dd84a3cb8945deb85d62e4eb5c860b4",
+      "licenseType": "expression",
+      "license": "MIT",
+      "projectUrl": "https://go.microsoft.com/fwlink/?linkid=844761",
+      "notices": []
+    },
+    {
       "id": "Microsoft.Identity.Client.NativeInterop",
       "version": "0.16.2",
       "archive": "packages/microsoft.identity.client.nativeinterop.0.16.2.nupkg",

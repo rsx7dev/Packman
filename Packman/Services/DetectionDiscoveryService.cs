@@ -69,7 +69,7 @@ public class DetectionDiscoveryService
                 if (!Directory.Exists(root)) continue;
                 foreach (var dir in GetDirectoriesWithChildren(root))
                 {
-                    int score = searchTerms.Count(t => dir.Name.Contains(t, StringComparison.OrdinalIgnoreCase));
+                    int score = searchTerms.Count(t => FolderMatches(dir.Name, t));
                     if (score >= 1) scoredDirs.Add((dir, score));
                 }
             }
@@ -228,6 +228,13 @@ public class DetectionDiscoveryService
         // Fall back to the largest non-installer executable.
         return exes.OrderByDescending(f => f.Length).First();
     }
+
+    /// <summary>
+    /// True when a folder name contains a search term. Terms are built with punctuation removed
+    /// ("7-Zip" becomes "7Zip"), so the folder name is compared the same way.
+    /// </summary>
+    internal static bool FolderMatches(string folderName, string term) =>
+        Regex.Replace(folderName, @"[^\w]", "").Contains(term, StringComparison.OrdinalIgnoreCase);
 
     private static List<string> BuildSearchTerms(string appName, FileVersionInfo? sourceMetadata)
     {

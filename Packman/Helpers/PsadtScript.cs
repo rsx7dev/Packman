@@ -346,7 +346,7 @@ public sealed class PsadtScript
         : $"Start-ADTProcess -FilePath \"$($adtSession.DirFiles)\\{PowerShellLiteral.DoubleQuoted(sourceFileName)}\" -ArgumentList '{ExeArguments(arguments, "<silent flags>")}'";
 
     public static string UninstallCommand(bool msi, string sourceFileName, string? productCode, string arguments = "") => msi
-        ? $"Start-ADTMsiProcess -Action 'Uninstall' -FilePath '{PowerShellLiteral.SingleQuoted(string.IsNullOrWhiteSpace(productCode) ? ProductCodePlaceholder : productCode)}'{MsiArguments(arguments)}"
+        ? $"Start-ADTMsiProcess -Action 'Uninstall' -ProductCode '{PowerShellLiteral.SingleQuoted(string.IsNullOrWhiteSpace(productCode) ? ProductCodePlaceholder : productCode)}'{MsiArguments(arguments)}"
         : $"Start-ADTProcess -FilePath \"$($adtSession.DirFiles)\\{PowerShellLiteral.DoubleQuoted(sourceFileName)}\" -ArgumentList '{ExeArguments(arguments, "<uninstall flags>")}'";
 
     private static string ExeArguments(string arguments, string placeholder) =>

@@ -63,7 +63,7 @@
         </Style>
     </UserControl.Resources>
 
-    <controls:PageFrame Title="Applications" Subtitle="Browse and manage Win32 applications in Microsoft Intune"
+    <controls:PageFrame
                         IsBodyScrollable="False">
 
         <controls:PageFrame.Footer>
