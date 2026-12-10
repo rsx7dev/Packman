@@ -367,7 +367,8 @@ public sealed class PackagingEndToEndTests(ITestOutputHelper output) : IDisposab
         Assert.DoesNotContain("hand edit that a rebuild drops", script.Content);
         // One install and one uninstall command, not two of each from a second pass.
         var ast = AssertParses(script);
-        Assert.Equal(2, Commands(ast, "Start-ADTProcess").Count);
+        Assert.Single(Commands(ast, "Start-ADTProcess"));
+        Assert.Single(Commands(ast, "Uninstall-ADTApplication"));
         // No build or backup folder is left beside the package.
         Assert.Equal(["1.0"], Directory.EnumerateDirectories(Path.GetDirectoryName(first.PackagePath)!).Select(p => Path.GetFileName(p)!).ToArray());
         Assert.Empty(PackagePreflight.Check(second.PackagePath));
