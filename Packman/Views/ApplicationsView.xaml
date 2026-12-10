@@ -253,7 +253,7 @@
                                     <TextBlock Grid.Column="1" Text="{Binding Publisher}" Style="{StaticResource CellText}"/>
                                     <TextBlock Grid.Column="2" Text="{Binding Version}" Style="{StaticResource CellText}"
                                                FontFamily="{StaticResource MonoFontFamily}" FontSize="12.5"/>
-                                    <TextBlock Grid.Column="3" Text="{Binding LastModified, StringFormat='MMM d, yyyy'}" Style="{StaticResource CellText}"
+                                    <TextBlock Grid.Column="3" Text="{Binding LastModifiedLocal, StringFormat='MMM d, yyyy'}" Style="{StaticResource CellText}"
                                                ToolTip="{Binding UpdatedText}"/>
                                 </Grid>
                             </DataTemplate>

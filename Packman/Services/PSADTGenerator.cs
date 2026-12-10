@@ -223,7 +223,7 @@ public class PSADTGenerator
             warnings.Add(PhaseNotFound("install"));
 
         if (script.InsertIntoPhase(PsadtScript.UninstallSection,
-                "", msi ? "## Uninstall MSI" : "## Uninstall EXE", PsadtScript.UninstallCommand(msi, installer, appInfo.MsiProductCode, appInfo.UninstallArguments)) == PhaseLayout.None)
+                "", msi ? "## Uninstall MSI" : "## Uninstall EXE", PsadtScript.UninstallCommand(msi, installer, appInfo.MsiProductCode, appInfo.UninstallArguments, appInfo.Name)) == PhaseLayout.None)
             warnings.Add(PhaseNotFound("uninstall"));
 
         script.Save();

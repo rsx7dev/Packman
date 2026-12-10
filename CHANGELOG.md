@@ -24,6 +24,22 @@ All notable changes to Packman are recorded here. The format follows
   (Intune applications path, install commands), and **Wait for Intune processing** moved to its
   own Publishing section, since it is not sent to Intune.
 
+### Fixed
+
+- EXE packages now uninstall through `Uninstall-ADTApplication`, which runs the uninstaller the
+  app registered in Apps & features (matched by a display name starting with the app name).
+  Running the setup file again with uninstall switches never removed NSIS or Inno apps.
+- A certain (High) detection of an Inno Setup, NSIS or WiX Burn installer fills in its silent
+  install and uninstall switches, so the script no longer waits on `<silent flags>`. Switches you
+  typed are kept.
+- Names read from an installer drop the version they repeat ("7-Zip 24.09 (x64 edition)" becomes
+  "7-Zip (x64 edition)"), vendors drop e-mail and web addresses, and an EXE version uses the file
+  name's dotted form of the same number (Notepad++ 8.71 becomes 8.7.1).
+- **Updated** in the Applications list was off by your timezone offset, and so was the
+  **Updated: Last 7 days** filter; the date column now shows local dates.
+- First-run setup offers to create a packages folder that does not exist yet (press **Get
+  started** again), and shows the read-only warning before it continues instead of closing over it.
+
 ## [1.1.0] - 2026-12-03
 
 The first public release.
