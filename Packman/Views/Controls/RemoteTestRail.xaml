@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Packman.Views.Controls"
              FontFamily="{StaticResource UIFontFamily}">
-    <!-- Inspector beside Remote test, in the wizard and on its own page. DataContext: RemoteTestViewModel. -->
+    <!-- Beside Remote test, in the wizard and on its own page: the run actions and recent targets.
+         The settings themselves are only on the page, not repeated here. DataContext: RemoteTestViewModel. -->
     <StackPanel>
         <TextBlock Text="Test session" Style="{StaticResource RailTitle}"/>
 
@@ -23,31 +24,6 @@
                     Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"
                     ToolTip="Stop the copy or the deployment and remove the test task from the target. A sandbox test closes the sandbox."/>
         </StackPanel>
-
-        <controls:AppIdentity Margin="0,18,0,8" Subtitle="{Binding PackageSourceCaption}">
-            <controls:AppIdentity.Style>
-                <Style TargetType="controls:AppIdentity" BasedOn="{StaticResource {x:Type controls:AppIdentity}}">
-                    <Setter Property="Title" Value="{Binding PackageLabel}"/>
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding NeedsPackage}" Value="True">
-                            <Setter Property="Title" Value="No package selected"/>
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </controls:AppIdentity.Style>
-        </controls:AppIdentity>
-
-        <ContentControl Style="{StaticResource KvRow}" Tag="Computer">
-            <TextBlock Text="{Binding TargetLabel}" FontFamily="{StaticResource MonoFontFamily}" FontSize="12" TextWrapping="Wrap" TextAlignment="Right"/>
-        </ContentControl>
-        <ContentControl Style="{StaticResource KvRow}" Tag="Status" Content="{Binding StatusText}"/>
-        <ContentControl Style="{StaticResource KvRow}" Tag="Context"
-                        Content="{Binding RunAsUser, Converter={StaticResource BoolToText}, ConverterParameter='User|System'}"/>
-        <ContentControl Style="{StaticResource KvRow}" Tag="Deploy mode" Content="{Binding SelectedDeployMode}"/>
-        <ContentControl Style="{StaticResource KvRow}" Tag="Cleanup"
-                        Content="{Binding CleanupAfterRun, Converter={StaticResource BoolToText}, ConverterParameter='After test|Keep staged files'}"/>
-        <ContentControl Style="{StaticResource KvRowMono}" Tag="Package folder" Content="{Binding PackagePath}"
-                        Visibility="{Binding HasPackage, Converter={StaticResource BoolToVis}}"/>
 
         <TextBlock Text="Recent computers" Margin="0,24,0,8">
             <TextBlock.Style>
