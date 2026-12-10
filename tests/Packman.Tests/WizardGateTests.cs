@@ -115,6 +115,7 @@ public sealed class WizardGateTests : IDisposable
     [Fact]
     public async Task ReviewBlocksPublishOnAConfigureProblem()
     {
+        _auth.UseTestSession("11111111-1111-1111-1111-111111111111", Fakes.Token(""));
         var vm = new MainViewModel(_settings, _auth);
         vm.CreatePackage.CurrentPackagePath = Fakes.Package(Path.Combine(_folder, "package"));
         vm.Upload.SelectedDetectionMethod = DetectionMethod.FileExists;
@@ -131,7 +132,8 @@ public sealed class WizardGateTests : IDisposable
         Assert.Contains("Fix this on Configure first", vm.StepHint);
 
         vm.Upload.Deadline = "2026-12-13 17:00";
-        Assert.NotEqual("The deadline is before the app becomes available.", vm.PrimaryLockReason);
+        Assert.Null(vm.PrimaryLockReason);
+        Assert.True(vm.CanPublish);
     }
 
     [Fact]
