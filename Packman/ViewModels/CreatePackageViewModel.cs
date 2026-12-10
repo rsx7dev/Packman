@@ -365,9 +365,13 @@ public class CreatePackageViewModel : ObservableObject
         nameof(MsiTransformNames), nameof(MsiProperties), nameof(HasMsiMatches), nameof(HasNoMsiMatches),
         nameof(MsiCountText), nameof(MsiNoMatchText));
 
+    /// <summary>The installer last read by <see cref="LoadFromFile"/>; empty after a reset.</summary>
+    public string LoadedSourcePath { get; private set; } = "";
+
     public void LoadFromFile(string filePath)
     {
         SourcesPath = filePath;
+        LoadedSourcePath = filePath;
         ClearAutoFilled();
         var ext = Path.GetExtension(filePath).ToLowerInvariant();
 
@@ -564,6 +568,7 @@ public class CreatePackageViewModel : ObservableObject
     public void Reset()
     {
         SourcesPath = "";
+        LoadedSourcePath = "";
         AppName = "";
         Manufacturer = "";
         Version = "";

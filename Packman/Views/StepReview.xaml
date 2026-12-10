@@ -81,6 +81,9 @@
                         </MultiBinding>
                     </controls:AppIdentity.Meta>
                 </controls:AppIdentity>
+                <Button Style="{StaticResource LinkButton}" Content="Change icon…" HorizontalAlignment="Left" Margin="-2,8,0,0"
+                        Click="ChangeIcon_Click"
+                        ToolTip="Choose the PNG or JPEG shown for the app in Intune and Company Portal."/>
                 <StackPanel Margin="0,14,0,0">
                     <ContentControl Style="{StaticResource FieldRow}" Tag="Name in Intune" Content="{Binding Upload.IntuneDisplayName}"/>
                     <ContentControl Style="{StaticResource FieldRow}" Tag="Type" Content="{Binding Upload.ReviewPackageType}"/>

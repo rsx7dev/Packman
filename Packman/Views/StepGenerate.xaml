@@ -177,7 +177,8 @@
                             <TextBox Grid.Column="1" AutomationProperties.Name="Source installer" Style="{StaticResource MonoField}"
                                      local:PlaceholderText.Text="Choose or drop an MSI / EXE installer"
                                      Text="{Binding CreatePackage.SourcesPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     PreviewDragOver="SourcesPath_DragOver" Drop="SourcesPath_Drop" AllowDrop="True"/>
+                                     PreviewDragOver="SourcesPath_DragOver" Drop="SourcesPath_Drop" AllowDrop="True"
+                                     LostFocus="SourcesPath_Commit" KeyDown="SourcesPath_KeyDown"/>
                             <Button Grid.Column="2" Style="{StaticResource FieldActionButton}" Content="Browse…"
                                     Click="BrowseButton_Click"/>
                         </Grid>
