@@ -1394,7 +1394,7 @@
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <ContentPresenter x:Name="crumb" Content="{TemplateBinding Breadcrumb}" Margin="0,0,0,6"
                                                           TextElement.FontSize="12.5" TextElement.Foreground="{DynamicResource MutedBrush}"/>
-                                        <TextBlock Text="{TemplateBinding Title}" Style="{StaticResource H1}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="title" Text="{TemplateBinding Title}" Style="{StaticResource H1}" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock x:Name="sub" Text="{TemplateBinding Subtitle}" Style="{StaticResource SubText}"
                                                    Margin="0,2,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
@@ -1466,6 +1466,9 @@
                         </Trigger>
                         <Trigger Property="Breadcrumb" Value="{x:Null}">
                             <Setter TargetName="crumb" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="Title" Value="">
+                            <Setter TargetName="title" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
                         <Trigger Property="Subtitle" Value="">
                             <Setter TargetName="sub" Property="Visibility" Value="Collapsed"/>

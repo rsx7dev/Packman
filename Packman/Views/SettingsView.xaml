@@ -9,8 +9,7 @@
              FontFamily="{StaticResource UIFontFamily}">
 
     <!-- The body keeps its own ScrollViewer (SectionScroll): the preview script scrolls it by name. -->
-    <controls:PageFrame Title="Settings"
-                        Subtitle="Configure authentication, paths, deployment defaults and appearance"
+    <controls:PageFrame
                         IsBodyScrollable="False" ContentMaxWidth="860">
 
         <!-- ══ Section tabs ═════════════════════════════════════════════ -->

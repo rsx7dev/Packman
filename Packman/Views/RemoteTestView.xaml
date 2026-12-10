@@ -10,7 +10,7 @@
              d:DataContext="{d:DesignInstance Type=vm:RemoteTestViewModel}"
              FontFamily="{StaticResource UIFontFamily}">
 
-    <controls:PageFrame Title="Remote test" ContentMaxWidth="860" IsBodyScrollable="False" Subtitle="Test a PSADT package on a Windows device or in Windows Sandbox">
+    <controls:PageFrame ContentMaxWidth="860" IsBodyScrollable="False">
         <!-- No console here: the Output box carries the PSADT output, and the footer strip the progress. -->
         <controls:PageFrame.Footer>
             <StackPanel>

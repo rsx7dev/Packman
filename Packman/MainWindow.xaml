@@ -238,8 +238,7 @@
                 <Grid x:Name="CreatePackagePage">
                     <!-- The wizard. Each step scrolls on its own so switching steps
                          doesn't inherit the previous step's scroll position. -->
-                    <controls:PageFrame Title="Create package" HasConsole="True" ContentMaxWidth="860"
-                                        Subtitle="Prepare, test and publish a PSADT application to Microsoft Intune"
+                    <controls:PageFrame HasConsole="True" ContentMaxWidth="860"
                                         IsBodyScrollable="False"
                                         Visibility="{Binding IsWizard, Converter={StaticResource BoolToVis}}">
                         <controls:PageFrame.HeaderBottom>
@@ -330,14 +329,6 @@
                          so the body does not scroll; the editor scrolls internally. -->
                     <controls:PageFrame Title="{Binding ToolTitle}" Subtitle="{Binding ToolSubtitle}" IsBodyScrollable="False"
                                         Visibility="{Binding IsEditToolOpen, Converter={StaticResource BoolToVis}}">
-                        <controls:PageFrame.Breadcrumb>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Style="{StaticResource Breadcrumb}" Content="Create package" FontFamily="{StaticResource UIFontFamily}"
-                                        FontSize="13" Command="{Binding CloseToolCommand}"/>
-                                <TextBlock Text="  /  " VerticalAlignment="Center"/>
-                                <TextBlock Text="Edit script" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}"/>
-                            </StackPanel>
-                        </controls:PageFrame.Breadcrumb>
                         <controls:PageFrame.Footer>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -377,14 +368,6 @@
                     <!-- Remote test from inside the wizard: the package is the one just generated. -->
                     <controls:PageFrame Title="{Binding ToolTitle}" Subtitle="{Binding ToolSubtitle}" ContentMaxWidth="860" IsBodyScrollable="False"
                                         Visibility="{Binding IsTestToolOpen, Converter={StaticResource BoolToVis}}">
-                        <controls:PageFrame.Breadcrumb>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Style="{StaticResource Breadcrumb}" Content="Create package" FontFamily="{StaticResource UIFontFamily}"
-                                        FontSize="13" Command="{Binding CloseToolCommand}"/>
-                                <TextBlock Text="  /  " VerticalAlignment="Center"/>
-                                <TextBlock Text="Remote test" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}"/>
-                            </StackPanel>
-                        </controls:PageFrame.Breadcrumb>
                         <controls:PageFrame.Footer>
                             <!-- No console on Remote test: Output carries the PSADT output, this strip the progress. -->
                             <StackPanel>

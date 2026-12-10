@@ -43,7 +43,7 @@
         </Style>
     </UserControl.Resources>
 
-    <controls:PageFrame Title="Advanced" Subtitle="Bulk and reverse-lookup actions the Intune portal doesn't offer">
+    <controls:PageFrame>
 
         <!-- ══ Tabs ═════════════════════════════════════════════════════ -->
         <controls:PageFrame.HeaderBottom>
