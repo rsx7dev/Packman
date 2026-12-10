@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using Packman.Helpers;
+using Packman.Models;
 using Packman.Services;
 using Packman.ViewModels;
 using Xunit;
@@ -70,6 +71,10 @@ public sealed class WizardGateTests : IDisposable
         var script = Path.Combine(PsadtLayout.ApplicationFolder(package), PsadtLayout.ScriptName);
         var vm = new MainViewModel(_settings, _auth);
         vm.CreatePackage.CurrentPackagePath = package;
+        // A complete Configure step, so only the package check gates Publish here.
+        vm.Upload.SelectedDetectionMethod = DetectionMethod.FileExists;
+        vm.Upload.DetectionPath = @"C:\Program Files\Contoso";
+        vm.Upload.DetectionName = "app.exe";
 
         // Every change of PackageIssues, with the gate as it stood at that moment.
         var seen = new List<(bool Checking, bool CanPublish, bool CanExecute, string State)>();
@@ -108,6 +113,28 @@ public sealed class WizardGateTests : IDisposable
     }
 
     [Fact]
+    public async Task ReviewBlocksPublishOnAConfigureProblem()
+    {
+        var vm = new MainViewModel(_settings, _auth);
+        vm.CreatePackage.CurrentPackagePath = Fakes.Package(Path.Combine(_folder, "package"));
+        vm.Upload.SelectedDetectionMethod = DetectionMethod.FileExists;
+        vm.Upload.DetectionPath = @"C:\Program Files\Contoso";
+        vm.Upload.DetectionName = "app.exe";
+        vm.Upload.AvailableFrom = "2026-12-12 08:00";
+        vm.Upload.Deadline = "2026-12-11 17:00";
+
+        vm.CurrentStepIndex = ReviewStep;
+        await WaitForAsync(() => vm.PackageIssues != null);
+
+        Assert.False(vm.CanPublish);
+        Assert.Equal("The deadline is before the app becomes available.", vm.PrimaryLockReason);
+        Assert.Contains("Fix this on Configure first", vm.StepHint);
+
+        vm.Upload.Deadline = "2026-12-13 17:00";
+        Assert.NotEqual("The deadline is before the app becomes available.", vm.PrimaryLockReason);
+    }
+
+    [Fact]
     public async Task ConfigureStepAlsoChecksThePackage()
     {
         var vm = new MainViewModel(_settings, _auth);
@@ -143,3 +170,4 @@ public sealed class WizardGateTests : IDisposable
         }
     }
 }
+
