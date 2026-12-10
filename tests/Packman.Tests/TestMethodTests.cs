@@ -179,7 +179,8 @@ public sealed class TestMethodTests : IDisposable
     {
         var settings = new AppSettings();
         Assert.Equal(RemoteTestMethod.WinRM, settings.RemoteTest.Method);
-        Assert.True(settings.RemoteTest.SandboxNetworking);
+        // An untested package gets no network unless the packager turns it on.
+        Assert.False(settings.RemoteTest.SandboxNetworking);
 
         settings.RemoteTest.Method = RemoteTestMethod.Sandbox;
         var json = System.Text.Json.JsonSerializer.Serialize(settings);

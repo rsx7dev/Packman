@@ -42,6 +42,15 @@ All notable changes to Packman are recorded here. The format follows
 
 ### Security
 
+- Publishing copies the package's Application folder to a private build folder under
+  `%LocalAppData%\Packman\Build`, then signs, packs and uploads that copy. A change made on the
+  share during a publish no longer reaches the signature or the uploaded `.intunewin`. The signed
+  scripts and the `.intunewin` are copied back to the package folder afterwards, as before.
+- **Let the sandbox use the network** is off by default for new settings: a package under test
+  could otherwise reach everything the computer can. Saved settings keep their choice.
+- The script editor page carries a Content-Security-Policy: only its own files run, and it loads
+  nothing from elsewhere. Its script moved from the page into `editor.js`.
+
 - Code signing keeps a PowerShell file's existing signature only when Windows verifies it (or it is
   Packman's own intact signature from the configured certificate). A file that was changed after
   signing, or only carries the text of a signature block, stops the publish before anything is

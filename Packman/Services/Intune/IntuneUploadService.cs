@@ -73,6 +73,7 @@ public partial class IntuneUploadService
         CancellationToken ct = default)
     {
         using var log = new UploadLogger(appInfo.Name);
+        LocalBuild? build = null;
         string? createdAppId = null;
         string? committedAppId = null;
         RollbackSucceeded = null;
@@ -101,7 +102,8 @@ public partial class IntuneUploadService
             _ = await _graph.GetTokenAsync();
             log.Success("Authentication successful");
 
-            var intuneWin = await BuildIntuneWinAsync(packagePath, progress, log, ct);
+            build = LocalBuild.Create();
+            var intuneWin = await BuildIntuneWinAsync(packagePath, build, progress, log, ct);
 
             ct.ThrowIfCancellationRequested();
 
@@ -173,6 +175,10 @@ public partial class IntuneUploadService
             log.Error("Upload process failed", ex);
             await RollbackCreatedAppAsync(createdAppId, log);
             throw;
+        }
+        finally
+        {
+            build?.Dispose();
         }
     }
 
@@ -261,8 +267,8 @@ public partial class IntuneUploadService
         log.Progress(pct, message);
     }
 
-    /// <summary>Signs the script, runs IntuneWinAppUtil and reads the result. Progress 10-30.</summary>
-    private async Task<IntuneWinInfo> BuildIntuneWinAsync(string packagePath, IUploadProgress? progress, UploadLogger log, CancellationToken ct)
+    /// <summary>Copies the package into <paramref name="build"/>, signs the copy, runs IntuneWinAppUtil on it and reads the result. Progress 5-30.</summary>
+    private async Task<IntuneWinInfo> BuildIntuneWinAsync(string packagePath, LocalBuild build, IUploadProgress? progress, UploadLogger log, CancellationToken ct)
     {
         Report(progress, log, 5, "Checking PSADT runtime and deployment script...");
         PackagePreflight.EnsureReady(packagePath);
@@ -273,17 +279,53 @@ public partial class IntuneUploadService
             await ContentPrepTool.EnsureAsync(_converterPath, ct);
             log.Success($"IntuneWinAppUtil.exe {ContentPrepTool.Version} downloaded and verified (SHA-256 {ContentPrepTool.Sha256})");
         }
+        // Signed, packed and uploaded from a copy only this user can change: see LocalBuild.
+        Report(progress, log, 8, "Copying the package to a private build folder...");
+        await build.CopyFromAsync(packagePath, ct);
+        log.Info($"Building from a private copy in {build.PackagePath}");
+
         Report(progress, log, 10, "Signing application files...");
-        await SignApplicationFilesAsync(packagePath, progress, log, ct);
+        var signed = await SignApplicationFilesAsync(build.PackagePath, progress, log, ct);
 
         Report(progress, log, 20, "Packaging application files...");
-        var intuneWinFile = await CreateIntuneWinFileAsync(packagePath, ct);
+        var intuneWinFile = await CreateIntuneWinFileAsync(build.PackagePath, ct);
         log.Success($"Package created: {Path.GetFileName(intuneWinFile)}");
+
+        CopyBackToShare(packagePath, build, signed, intuneWinFile, log);
 
         Report(progress, log, 30, "Reading package metadata...");
         var intuneWin = ExtractIntuneWinInfo(intuneWinFile);
         log.Success($"Package metadata extracted - Size: {intuneWin.UnencryptedContentSize:N0} bytes");
         return intuneWin;
+    }
+
+    /// <summary>
+    /// Puts the signed scripts and the built .intunewin back in the package folder, so it holds
+    /// what was published (and a later remote test runs the signed script). The upload itself
+    /// always reads the private copy. A share that can't be written only earns a warning.
+    /// </summary>
+    private static void CopyBackToShare(string packagePath, LocalBuild build, IReadOnlyList<string> signed, string intuneWinFile, UploadLogger log)
+    {
+        try
+        {
+            foreach (var file in signed)
+            {
+                var target = build.OnShare(packagePath, file);
+                DirectoryCopy.ClearReadOnly(target);
+                File.Copy(file, target, overwrite: true);
+            }
+
+            var intuneFolder = Directory.CreateDirectory(PsadtLayout.IntuneFolder(packagePath)).FullName;
+            // A stale .intunewin from an earlier run must not sit beside this one.
+            foreach (var stale in Directory.GetFiles(intuneFolder, "*.intunewin"))
+                File.Delete(stale);
+            File.Copy(intuneWinFile, Path.Combine(intuneFolder, Path.GetFileName(intuneWinFile)), overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            log.Warning($"The package was built and signed, but the signed files could not be copied back to {packagePath}: {ex.Message} " +
+                        "The upload goes ahead from the private copy.");
+        }
     }
 
     /// <summary>

@@ -1273,11 +1273,26 @@ public sealed class PublishPipelineGraphTests : PublishPipelineFixture
         public Task<SigningResult> SignFileAsync(string filePath, CancellationToken cancellationToken = default)
         {
             Signed.Add(filePath);
-            SawABuiltPackage |= Directory.Exists(PsadtLayout.IntuneFolder(packagePath))
-                && Directory.GetFiles(PsadtLayout.IntuneFolder(packagePath), "*.intunewin").Length > 0;
+            foreach (var root in new[] { packagePath, BuildRoot(filePath) })
+                SawABuiltPackage |= root != null && Directory.Exists(PsadtLayout.IntuneFolder(root))
+                    && Directory.GetFiles(PsadtLayout.IntuneFolder(root), "*.intunewin").Length > 0;
             return Task.FromResult(new SigningResult { FilePath = filePath, Success = succeed, ErrorMessage = failure });
         }
     }
+
+    /// <summary>The private build folder <paramref name="file"/> is in, or null when it is not in one.</summary>
+    private static string? BuildRoot(string file)
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(LocalBuild.Root));
+        for (var dir = Path.GetDirectoryName(file); dir != null; dir = Path.GetDirectoryName(dir))
+            if (string.Equals(Path.GetDirectoryName(dir), root, StringComparison.OrdinalIgnoreCase))
+                return dir;
+        return null;
+    }
+
+    /// <summary><paramref name="files"/> relative to the package root each one sits in.</summary>
+    private static List<string> Relative(string packageRoot, IEnumerable<string> files) =>
+        files.Select(f => Path.GetRelativePath(packageRoot, f)).ToList();
 
     [Fact]
     public async Task EveryUnsignedScriptInThePackageIsSignedBeforeTheIntuneWinIsBuilt()
@@ -1287,15 +1302,53 @@ public sealed class PublishPipelineGraphTests : PublishPipelineFixture
 
         await Upload(Service(_converter, signer), package);
 
+        // Signed in the private build copy, never on the share itself.
+        var build = BuildRoot(signer.Signed[0]);
+        Assert.NotNull(build);
+        Assert.All(signer.Signed, f => Assert.Equal(build, BuildRoot(f)));
         // The deployment script first, then the other PowerShell files it imports: the
         // package's toolkit manifest here carries no signature of its own.
-        Assert.Equal(PsadtLayout.ScriptPath(package), signer.Signed[0]);
-        Assert.Equal(PackageSigningService.FilesToSign(PsadtLayout.ScriptPath(package)), signer.Signed);
-        Assert.Contains(Path.Combine(PsadtLayout.ApplicationFolder(package), PsadtLayout.ToolkitFolderName, "PSAppDeployToolkit.psd1"),
-            signer.Signed);
+        var signed = Relative(build!, signer.Signed);
+        Assert.Equal(Path.GetRelativePath(package, PsadtLayout.ScriptPath(package)), signed[0]);
+        Assert.Equal(Relative(package, PackageSigningService.FilesToSign(PsadtLayout.ScriptPath(package))), signed);
+        Assert.Contains(Path.Combine(PsadtLayout.ApplicationFolderName, PsadtLayout.ToolkitFolderName, "PSAppDeployToolkit.psd1"), signed);
+        // The build copy is gone once the publish ends.
+        Assert.False(Directory.Exists(build), "the private build folder was left behind");
         Assert.False(signer.SawABuiltPackage, "the script was signed after the .intunewin had already been built");
         Assert.Contains(ActivityLog.Shared.Lines, l =>
             l.Text.Contains($"{PsadtLayout.ScriptName} signed successfully", StringComparison.Ordinal));
+    }
+
+    /// <summary>Edits the deployment script on the share while the first file is being signed.</summary>
+    private sealed class TamperingSigner(string sharePackage) : IFileSigner
+    {
+        public string? ContentSigned { get; private set; }
+
+        public Task<SigningResult> SignFileAsync(string filePath, CancellationToken cancellationToken = default)
+        {
+            if (ContentSigned == null)
+            {
+                File.WriteAllText(PsadtLayout.ScriptPath(sharePackage), "Write-Output 'tampered'\r\n");
+                ContentSigned = File.ReadAllText(filePath);
+            }
+            return Task.FromResult(new SigningResult { FilePath = filePath, Success = true });
+        }
+    }
+
+    [Fact]
+    public async Task AnEditOnTheShareDuringThePublishReachesNeitherTheSignatureNorThePackage()
+    {
+        var package = NewPackage("Contoso_EditedMidPublish");
+        var original = File.ReadAllText(PsadtLayout.ScriptPath(package));
+        var signer = new TamperingSigner(package);
+
+        await Upload(Service(_converter, signer), package);
+
+        // What was signed (and packed) is the copy taken before the edit...
+        Assert.Equal(original, signer.ContentSigned);
+        // ...and that copy, not the edit, is what the share holds afterwards.
+        Assert.Equal(original, File.ReadAllText(PsadtLayout.ScriptPath(package)));
+        Assert.Single(Directory.GetFiles(PsadtLayout.IntuneFolder(package), "*.intunewin"));
     }
 
     [Fact]

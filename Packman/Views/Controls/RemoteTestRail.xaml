@@ -109,7 +109,7 @@
                   IsChecked="{Binding SandboxNetworking, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
                   Visibility="{Binding IsSandbox, Converter={StaticResource BoolToVis}}"
                   AutomationProperties.Name="Let the sandbox use the network"
-                  ToolTip="On by default, because many installers download files. Turn it off to test with no network at all."/>
+                  ToolTip="Off by default: the package under test could reach everything this computer can, the internal network included. Turn it on for an installer that downloads files."/>
 
         <!-- 4. Run it. -->
         <StackPanel Margin="0,20,0,0">

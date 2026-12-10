@@ -207,6 +207,8 @@ public static class SandboxTestRunner
         await File.WriteAllTextAsync(configuration, BuildConfiguration(hostPackage, hostSession, networking), utf8, ct);
 
         onLine($"Starting Windows Sandbox ({(networking ? "network on" : "network off")})...");
+        if (!networking)
+            onLine("The sandbox has no network. An installer that downloads files will fail; turn on \"Let the sandbox use the network\" for it.");
         onLine("A sandbox window opens. It can take a minute before the first line arrives.");
         using (Process.Start(new ProcessStartInfo { FileName = ExecutablePath, UseShellExecute = false, ArgumentList = { configuration } })) { }
 
