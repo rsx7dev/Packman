@@ -37,7 +37,7 @@
         </Border>
 
         <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-            <Button Style="{StaticResource GhostButton}" Command="{Binding TestConnectionCommand}" Margin="0,0,10,0" MinWidth="150">
+            <Button Style="{StaticResource GhostButton}" Command="{Binding TestConnectionCommand}" Margin="0,0,10,0" MinWidth="150" AutomationProperties.Name="Test connection">
                 <StackPanel Orientation="Horizontal">
                     <controls:LineIcon Data="{DynamicResource IconRefresh}" Width="14" Height="14" Margin="0,0,8,0"/>
                     <TextBlock Text="Test connection" VerticalAlignment="Center"/>

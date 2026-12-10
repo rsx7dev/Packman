@@ -547,6 +547,24 @@ def check_missing_catalog_degrades(browser, base):
         ed.check_no_page_errors()
 
 
+def check_content_security_policy(browser, base):
+    # The page shows untrusted package scripts: only its own files may run, and nothing loads
+    # from elsewhere. Every other check passing under the policy shows Monaco needs no more.
+    with editor(browser, base) as ed:
+        violations = []
+        ed.page.on("console", lambda m: violations.append(m.text) if "Content Security Policy" in m.text else None)
+        ran = ed.page.evaluate("""() => {
+            const s = document.createElement('script');
+            s.textContent = 'window.__inline = 1';
+            document.body.appendChild(s);
+            return window.__inline !== undefined;
+        }""")
+        assert not ran, "an inline script ran despite the Content-Security-Policy"
+        ed.page.wait_for_timeout(200)
+        assert any("script-src" in v for v in violations), f"no CSP report for the inline script: {violations}"
+        ed.check_no_page_errors()
+
+
 CHECKS = [
     ("Typing Show-ADT suggests functions with synopsis and snippet", check_function_completion),
     ("Typing -ADT and a plain prefix suggests functions with a dash filter", check_dash_adt_offers_functions),
@@ -572,6 +590,7 @@ CHECKS = [
     ("Picker background matches the editor widget colour in dark and light", check_picker_theme_colours),
     ("Median completion on line 20,000 of a 20,000-line script is under 50 ms", check_large_script_completion),
     ("A catalog that returns 404 degrades without page errors", check_missing_catalog_degrades),
+    ("A Content-Security-Policy lets only the page's own files run", check_content_security_policy),
 ]
 
 

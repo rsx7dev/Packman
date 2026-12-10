@@ -9,6 +9,9 @@ public sealed class StepViewModel : ObservableObject
     public string Description { get; }
     public string Number => (Index + 1).ToString();
 
+    /// <summary>What a list item reads out to a screen reader: "Step 2, Configure".</summary>
+    public override string ToString() => $"Step {Number}, {Title}";
+
     private bool _isCurrent;
     public bool IsCurrent
     {

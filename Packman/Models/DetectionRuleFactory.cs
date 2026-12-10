@@ -29,6 +29,24 @@ public static class DetectionRuleFactory
         Check32BitOn64System = is32BitApp,
     };
 
+    /// <summary>
+    /// A file's modified or created date compared with <paramref name="utc"/>. Graph takes the
+    /// time as an ISO 8601 UTC string, which is what the Intune admin center sends too.
+    /// </summary>
+    public static DetectionRule FileDate(string path, string fileName, bool created, string op, DateTime utc, bool is32BitApp = false) => new()
+    {
+        Type = DetectionRuleType.File,
+        Path = path.Trim(),
+        FileOrFolderName = fileName.Trim(),
+        DetectionType = created ? "createdDate" : "modifiedDate",
+        Operator = string.IsNullOrWhiteSpace(op) ? DefaultVersionOperator : op,
+        DetectionValue = ToGraphDate(utc),
+        Check32BitOn64System = is32BitApp,
+    };
+
+    public static string ToGraphDate(DateTime utc) =>
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+
     public static DetectionRule RegistryKeyExists(string hive, string keyPath, string valueName, bool is32BitApp = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(hive);
@@ -43,6 +61,45 @@ public static class DetectionRuleFactory
             FileOrFolderName = valueName.Trim(),
             DetectionType = "exists",
             Check32BitOn64System = is32BitApp,
+        };
+    }
+
+    /// <summary>A registry value compared as a version, text or number (<see cref="RegistryComparison.GraphType"/>).</summary>
+    public static DetectionRule RegistryValueCompare(string hive, string keyPath, string valueName,
+        string graphType, string graphOperator, string value, bool is32BitApp = false)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(hive);
+        ArgumentException.ThrowIfNullOrWhiteSpace(keyPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(valueName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(graphType);
+
+        return new()
+        {
+            Type = DetectionRuleType.Registry,
+            Path = RegistryHiveNames.Combine(hive, keyPath),
+            FileOrFolderName = valueName.Trim(),
+            DetectionType = graphType,
+            Operator = string.IsNullOrWhiteSpace(graphOperator) ? "equal" : graphOperator,
+            DetectionValue = value.Trim(),
+            Check32BitOn64System = is32BitApp,
+        };
+    }
+
+    /// <summary>
+    /// A PowerShell detection script. Graph takes the file's bytes base64-encoded; the script
+    /// detects the app when it exits 0 and writes something to standard output.
+    /// </summary>
+    public static DetectionRule Script(byte[] scriptFile, bool runAs32Bit = false, bool enforceSignatureCheck = false)
+    {
+        ArgumentNullException.ThrowIfNull(scriptFile);
+        if (scriptFile.Length == 0) throw new ArgumentException("The detection script is empty.", nameof(scriptFile));
+
+        return new()
+        {
+            Type = DetectionRuleType.Script,
+            ScriptContent = Convert.ToBase64String(scriptFile),
+            RunAs32Bit = runAs32Bit,
+            EnforceSignatureCheck = enforceSignatureCheck,
         };
     }
 

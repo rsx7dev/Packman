@@ -114,7 +114,7 @@
                     <TextBlock Text="Return codes" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"/>
                     <TextBlock Text="How Intune interprets the installer exit codes" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
                 </StackPanel>
-                <Button Grid.Column="2" Style="{StaticResource GhostButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding RestoreDefaultReturnCodesCommand}">
+                <Button Grid.Column="2" Style="{StaticResource GhostButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding RestoreDefaultReturnCodesCommand}" AutomationProperties.Name="Restore standard codes">
                     <StackPanel Orientation="Horizontal">
                         <Viewbox Width="14" Height="14" Margin="0,0,7,0">
                             <Path Data="{StaticResource IconRefresh}" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" Style="{StaticResource Icon}"/>
@@ -139,7 +139,7 @@
                     <TextBox Grid.Column="0" Style="{StaticResource TextField}" FontFamily="{StaticResource MonoFontFamily}" Text="{Binding NewReturnCodeInput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="New exit code" local:PlaceholderText.Text="e.g. 1707"/>
                     <TextBox Grid.Column="2" Style="{StaticResource TextField}" Text="{Binding NewReturnCodeDescription, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="Description (optional)"/>
                 </Grid>
-                <Button Grid.Column="2" Style="{StaticResource GhostButton}" Command="{Binding AddReturnCodeCommand}">
+                <Button Grid.Column="2" Style="{StaticResource GhostButton}" Command="{Binding AddReturnCodeCommand}" AutomationProperties.Name="Add">
                     <StackPanel Orientation="Horizontal">
                         <Viewbox Width="14" Height="14" Margin="0,0,7,0">
                             <Path Data="{StaticResource IconPlus}" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" Style="{StaticResource Icon}"/>

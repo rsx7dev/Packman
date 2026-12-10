@@ -412,10 +412,11 @@ stage the package in its own `C:\ProgramData\Packman` and run the scheduled task
 is read from a log file in a second mapped folder. Nothing is installed on a real device, and
 closing the sandbox window discards the test. **Computer** is not used. Two options appear:
 **Close the sandbox after the run** (off by default, so you can look at what the install did) and
-**Let the sandbox use the network** (on by default, because many installers download files).
+**Let the sandbox use the network** (off by default, because the package under test could
+otherwise reach everything this computer can, including the internal network; turn it on for an
+installer that downloads files).
 Windows runs one sandbox at a time, so close an open one first. **User** context runs as the
-sandbox's own signed-in account, `WDAGUtilityAccount`. Detection discovery does not run for a
-sandbox test: the sandbox cannot be reached by name. A sandbox is a fresh Windows without your
+sandbox's own signed-in account, `WDAGUtilityAccount`. A sandbox is a fresh Windows without your
 organisation's policies, agents or software, so it shows whether the package installs cleanly, not
 whether it behaves on your managed devices.
 
@@ -466,11 +467,7 @@ Management Extension does, so the launcher, PowerShell edition and module isolat
    uninstall command line. The log folder comes from the package's `Config\config.psd1`
    (`Toolkit.LogPath`, falling back to `LogPathNoAdminRights` and the toolkit defaults); with
    `CompressLogs` enabled PSADT writes to a temp folder and zips at the end, so nothing streams.
-7. After a successful install Packman waits for the registry to settle and searches the target for
-   the executable that was installed, proposing a detection rule from its real path and
-   version. **Discover detection** re-runs that search on its own.
-8. **Use this rule for publishing** pushes that rule into the wizard's Configure step. This is only
-   available for the wizard's own package — a package picked from the share has no publish step to feed.
+Set the detection rule yourself on the Configure step; Remote test does not suggest one.
 
 **Cancel** stops the copy (robocopy and its workers are ended) or the deployment; a cancelled
 deployment also stops and removes the scheduled task on the target. Cancelling a sandbox test
@@ -491,19 +488,31 @@ every field here is pre-filled from Settings and then editable for this one pack
    (`%vendor% %appName% %appVersion%` by default). This is the title users and admins see; edit it
    freely, it does not change the folder or the script.
 
-2. **Detection method** — how Intune decides the app is installed. One rule, one of four kinds:
+2. **Detection rule** — how Intune decides the app is installed. Pick **File**, **Registry**,
+   **MSI** or **Script** along the top, then what the rule checks. Every choice is a chip, so the
+   options are visible without opening a dropdown:
 
-   | Method | You supply | Pre-filled when |
-   |---|---|---|
-   | **MSI product code** | product code | the package contains an MSI — Packman reads the code off it and selects this method automatically |
-   | **File exists** | path + file or folder name | — |
-   | **File version** | path + file name + version to compare (`>=`) | non-MSI packages: the version is pre-filled from the package, the path is yours to supply |
-   | **Registry key exists** | hive + key path + optional value name | — |
+   | Tab | Checks | You supply | Pre-filled when |
+   |---|---|---|---|
+   | **File** | Exists, Version, Date modified, Date created | path + file or folder name; for Version a version, for the dates a date and time | non-MSI packages: Version with the package's version |
+   | **Registry** | Key or value exists, Compare a value | hive + key path + value name; to compare, read it as **Version**, **Text** or **Integer**, then a value | — |
+   | **MSI** | Product code | the product code | the package contains an MSI — Packman reads the code and selects this tab |
+   | **Script** | PowerShell script | a `.ps1` (32-bit and signature options) | — |
 
-   If you ran a remote test, **Use this rule for publishing** will have filled a file/version rule in from the
-   real install, and Configure keeps it. A **Registry key exists** rule with no value name checks
-   that the key itself exists. Packman refuses to upload an incomplete rule — Intune would accept it and then
-   never detect the app, so a Required assignment would reinstall forever.
+   Comparisons are chips showing the symbol and its meaning (`≥ at least`, `< less than`, and for
+   dates `≥ on or after`, `< before`). File dates use the date picker described under step 5
+   and are sent to Intune as UTC.
+
+   Under the fields, the rule is read back as a sentence ("Installed when …\app.exe has version at
+   least 8.7.1.") with the exact rule Intune receives. **Check on this computer** runs the rule
+   against the PC Packman is on, without changing anything, and says whether it matches and what it
+   found (the file's version or date, or the registry value). **Use …** copies what it found into
+   the rule. Packman refuses to upload an incomplete rule — Intune would accept it and then never
+   detect the app, so a Required assignment would reinstall forever.
+
+   ![The detection editor in the dark theme: File tab, Date modified check, comparison chips, a date field and the rule read back as a sentence](images/detection-editor-dark.png)
+
+   ![The date picker open over a file date rule: quick picks, a month calendar, hour and minute, and common times](images/detection-editor-date-picker-dark.png)
 
 3. **PSADT deploy mode** — how `Invoke-AppDeployToolkit.exe` runs on the device:
 
@@ -530,6 +539,14 @@ every field here is pre-filled from Settings and then editable for this one pack
    offer itself to a wider group as Available, and remove itself from a third, all in one upload.
    Remove any row you do not want for this package. A default group that no longer exists in Entra
    is shown but skipped, with a note saying so.
+
+   **End-user notifications**, **Available from** and **Deadline** apply to every assignment the
+   publish makes. Type a date as `yyyy-MM-dd HH:mm`, or click the calendar button: it has quick
+   picks (Now, Today at 17:00, Tomorrow morning, Next Monday, In a week), a month calendar, hour
+   and minute, and common times of day. The line under each box reads the value back with its
+   weekday and how far away it is ("Fri 12 Dec 2026, 17:00 UTC · in 2 days"), and turns amber for a
+   time in the past or a value that is not a date. A deadline before the app becomes available
+   blocks **Publish** until it is fixed.
 6. **Supersedence** (optional) — search the connected tenant's Win32 apps in the **Supersedes**
    box and choose the ones this app supersedes, each as **Update** or **Replace**. Nothing is
    superseded unless you add it; the relationships are written in one call after upload.
@@ -795,14 +812,9 @@ Known limits, so you do not go looking:
 
 ### Wizard and testing
 
-- The Remote test **Use this rule for publishing** button only works for the package the wizard
-  generated. A package browsed from the share has no publish step to feed.
 - The remote test runs **Install** and **Uninstall** only — there is no Repair button.
 - Remote testing needs WinRM enabled on the target (except a `localhost`, PsExec or Windows Sandbox run), firewall access, and administrative rights (the
-  copy goes over `C$`). PsExec is not included; you supply it. A Windows Sandbox test cannot discover a detection rule. The **User** context additionally needs somebody logged on.
-- Detection discovery searches for an installed executable. Packages that install no `.exe`, or
-  whose executable name looks like an uninstaller/setup/helper, will not produce a rule — set one by
-  hand.
+  copy goes over `C$`). PsExec is not included; you supply it. The **User** context additionally needs somebody logged on.
 - The wizard's Configure step takes one detection rule. Use the standalone **Upload to Intune** page
   when you need several.
 - The standalone **Upload to Intune** page does not upload the package icon and cannot set
@@ -832,7 +844,7 @@ Known limits, so you do not go looking:
 | Connection test reads *Group creation not permitted* | Per-package groups are on but the token lacks `Group.ReadWrite.All` (or `Group.Create` for an app registration). Test the connection again and accept the prompt, grant it to the app registration, or turn the group options off. |
 | The connection test passes but a change is refused | The test reads the permissions in the token and cannot see Entra roles or group ownership. Check the signed-in user's role for the operation. |
 | *Detection needs a path and a file name.* | The upload is blocked deliberately — Intune would accept an incomplete rule and then never detect the app. |
-| The app installs but Intune keeps reinstalling it | The detection rule does not match reality. Remote-test the package and use **Discover detection**, or fix the rule on the app's Deployment tab. |
+| The app installs but Intune keeps reinstalling it | The detection rule does not match reality. Remote-test the package, check where it installs, and fix the rule on the app's Deployment tab. |
 | An EXE package "succeeds" but installs nothing | The `<silent flags>` placeholder was never replaced. Open the script and put the installer's real silent switches in. |
 | The in-app editor shows a plain note instead of code | The Edge WebView2 Runtime is missing. Install it, or use **Open externally**. |
 | Remote test: *WinRM connection failed* | Run `Enable-PSRemoting -Force` on the target and allow WinRM through its firewall. To test on this computer, enter `localhost`: that needs no WinRM. |
@@ -844,7 +856,6 @@ Known limits, so you do not go looking:
 | Remote test: *The administrator prompt was declined* | A `localhost` test needs administrator rights to stage the package and run it as SYSTEM. Run it again and approve the Windows prompt. |
 | Remote test: the status reads *unreachable* | The target did not answer a ping — check the name and that it is powered on. Some networks block ICMP while WinRM still works; try the run anyway. |
 | Remote test: *No user is logged on…* | A **User** context run needs somebody signed in to the target. Use **System**, or log on first. |
-| Remote test: *No matching application files found* | Detection discovery could not find the installed executable — set the detection rule by hand on the Configure step. |
 | Upload failed partway | Read the per-upload log under `<Upload logs folder>\Upload\` (default `%LocalAppData%\Packman\Logs`); its path is printed at the start of the run. Packman tries to delete a known half-created app. If publication was confirmed or is uncertain it keeps the app and shows its ID, so check Intune before retrying. |
 | Publish warning: *Intune did not report it as published within … minutes* | The app and its content are in Intune, but Intune was still processing them. The warning lists the supersedence and group assignments that were not done; add them on the app's Deployment tab once the app reads *Published*. Raise **Wait for Intune processing** under Settings ▸ Intune defaults to wait longer next time. |
 | Group not assigned after upload | The name did not resolve to an Entra group. The log names it under *GROUP ASSIGNMENT*. |

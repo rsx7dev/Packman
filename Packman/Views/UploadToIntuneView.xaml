@@ -39,7 +39,7 @@
                         </TextBlock.Style>
                     </TextBlock>
                     <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" MinWidth="180"
-                            Command="{Binding UploadCommand}">
+                            Command="{Binding UploadCommand}" AutomationProperties.Name="Publish to Intune">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Publish to Intune" VerticalAlignment="Center"/>
                             <controls:LineIcon Data="{DynamicResource IconArrowR}" Width="15" Height="15" Margin="10,0,0,0"/>
@@ -300,7 +300,7 @@
                             </StackPanel>
 
                             <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,12,0,0"
-                                    Command="{Binding AddRuleCommand}">
+                                    Command="{Binding AddRuleCommand}" AutomationProperties.Name="Add rule">
                                 <StackPanel Orientation="Horizontal">
                                     <controls:LineIcon Data="{DynamicResource IconPlus}" Width="14" Height="14"/>
                                     <TextBlock Text="Add rule" Margin="7,0,0,0" VerticalAlignment="Center"/>
@@ -363,7 +363,7 @@
                     <DockPanel Margin="0,0,0,14">
                         <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" VerticalAlignment="Top"
                                 Command="{Binding RestoreDefaultsCommand}"
-                                ToolTip="Reload requirements and return codes from Settings ▸ Intune Defaults">
+                                ToolTip="Reload requirements and return codes from Settings ▸ Intune Defaults" AutomationProperties.Name="Restore defaults">
                             <StackPanel Orientation="Horizontal">
                                 <controls:LineIcon Data="{DynamicResource IconUndo}" Width="14" Height="14"/>
                                 <TextBlock Text="Restore defaults" Margin="7,0,0,0" VerticalAlignment="Center"/>

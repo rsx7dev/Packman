@@ -23,10 +23,18 @@ public static class IconExtractor
         if (string.IsNullOrEmpty(sourceFilePath) || !File.Exists(sourceFilePath))
             return null;
 
+        // An MSI is not a PE file: its icon is a stream in the Icon table.
+        var iconSource = sourceFilePath;
+        if (Path.GetExtension(sourceFilePath).Equals(".msi", StringComparison.OrdinalIgnoreCase))
+        {
+            iconSource = MsiIconReader.ExtractToTempFile(sourceFilePath, Path.Combine(Path.GetTempPath(), TempFolderName)) ?? "";
+            if (iconSource == "") return null;
+        }
+
         var hIcons = new IntPtr[1];
         try
         {
-            if (ExtractIconEx(sourceFilePath, 0, hIcons, null, 1) == 0 || hIcons[0] == IntPtr.Zero)
+            if (ExtractIconEx(iconSource, 0, hIcons, null, 1) == 0 || hIcons[0] == IntPtr.Zero)
                 return null;
 
             var source = Imaging.CreateBitmapSourceFromHIcon(

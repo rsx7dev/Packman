@@ -235,7 +235,7 @@
                             <ContentControl Style="{StaticResource KvRowMono}" Tag="Uninstaller" Content="{Binding CreatePackage.InstallerLocation}"
                                             Margin="0,8,0,0"
                                             Visibility="{Binding CreatePackage.HasInstallerLocation, Converter={StaticResource BoolToVis}}"/>
-                            <TextBlock Text="The uninstall line runs the setup file. Point it at this uninstaller in Edit script."
+                            <TextBlock Text="Uninstall finds this uninstaller through Windows' installed-apps list (Uninstall-ADTApplication) and passes it the uninstall switches."
                                        Style="{StaticResource SubText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0"
                                        Visibility="{Binding CreatePackage.HasInstallerLocation, Converter={StaticResource BoolToVis}}"/>
                         </StackPanel>
@@ -331,7 +331,7 @@
                                 Kind="{Binding Upload.DetectionReady, Converter={StaticResource BoolToText}, ConverterParameter='ok|warn'}"/>
             <controls:StatusRow Label="Requirements" Value="{Binding Upload.SelectedOperatingSystem}" Kind="ok"/>
             <controls:StatusRow Label="Assignment" Value="{Binding Upload.AssignmentState}" Detail="{Binding Upload.AssignmentDetail}"
-                                Kind="{Binding Upload.HasAssignment, Converter={StaticResource BoolToText}, ConverterParameter='ok|info'}"/>
+                                Kind="{Binding Upload.AssignmentKind}"/>
             <controls:StatusRow Label="Intune connection" Value="{Binding ConnectionLabel}"
                                 Kind="{Binding IsConnected, Converter={StaticResource BoolToText}, ConverterParameter='ok|pending'}"
                                 Detail="{Binding IsConnected, Converter={StaticResource BoolToText}, ConverterParameter='|Needed at step 3'}"/>
@@ -349,7 +349,7 @@
             <controls:StatusRow Label="Detection" Value="{Binding Upload.DetectionState}" Detail="{Binding Upload.DetectionIssue}"
                                 Kind="{Binding Upload.DetectionReady, Converter={StaticResource BoolToText}, ConverterParameter='ok|warn'}"/>
             <controls:StatusRow Label="Assignment" Value="{Binding Upload.AssignmentState}" Detail="{Binding Upload.AssignmentDetail}"
-                                Kind="{Binding Upload.HasAssignment, Converter={StaticResource BoolToText}, ConverterParameter='ok|info'}"/>
+                                Kind="{Binding Upload.AssignmentKind}"/>
             <controls:StatusRow Label="Intune connection" Value="{Binding ConnectionLabel}"
                                 Kind="{Binding IsConnected, Converter={StaticResource BoolToText}, ConverterParameter='ok|pending'}"/>
 

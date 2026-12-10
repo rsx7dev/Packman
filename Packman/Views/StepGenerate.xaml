@@ -52,7 +52,7 @@
                         <Button Style="{StaticResource GhostButton}" Content="Edit script" Command="{Binding OpenEditToolCommand}"
                                 ToolTip="Review the install and uninstall logic in Invoke-AppDeployToolkit.ps1"/>
                         <Button Style="{StaticResource GhostButton}" Content="Remote test" Command="{Binding OpenTestToolCommand}" Margin="8,0,0,0"
-                                ToolTip="Install on a test device and discover a detection rule"/>
+                                ToolTip="Install and uninstall on a test device"/>
                         <Button Style="{StaticResource GhostButton}" Content="Open folder" Command="{Binding OpenPackageFolderCommand}" Margin="8,0,0,0"
                                 ToolTip="Open the package folder"/>
                     </StackPanel>

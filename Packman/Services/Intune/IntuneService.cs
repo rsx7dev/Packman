@@ -92,6 +92,19 @@ public partial class IntuneService
         catch (Exception ex) when (ex is not OperationCanceledException) { return false; }
     }
 
+    /// <summary>The tenant's app categories, by name. Needs only the read access the list already uses.</summary>
+    public async Task<List<AppCategory>> GetAppCategoriesAsync(CancellationToken ct = default)
+    {
+        var categories = new List<AppCategory>();
+        await foreach (var c in _graph.GetAllPagesAsync($"{GraphClient.MobileAppCategories}?$select=id,displayName", "Read app categories", ct))
+        {
+            var id = c.GetSafeString("id");
+            var name = c.GetSafeString("displayName");
+            if (id.Length > 0 && name.Length > 0) categories.Add(new AppCategory { Id = id, Name = name });
+        }
+        return categories.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
     // ── Detail ──────────────────────────────────────────
     public async Task<ApplicationDetail> GetApplicationDetailAsync(string id, CancellationToken ct = default)
     {

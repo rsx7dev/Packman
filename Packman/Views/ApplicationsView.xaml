@@ -120,14 +120,14 @@
 
                     <TextBlock Text="Actions" Style="{StaticResource H3}" Margin="0,24,0,10"/>
                     <Button Style="{StaticResource PrimaryButton}" HorizontalContentAlignment="Left"
-                            Command="{Binding OpenCommand}" CommandParameter="{Binding SelectedApp}">
+                            Command="{Binding OpenCommand}" CommandParameter="{Binding SelectedApp}" AutomationProperties.Name="Open details">
                         <StackPanel Orientation="Horizontal">
                             <controls:LineIcon Data="{DynamicResource IconArrowR}"/>
                             <TextBlock Text="Open details" Margin="10,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Margin="0,8,0,0"
-                            Command="{Binding ViewInIntuneCommand}" ToolTip="Open this app in the Intune admin center">
+                            Command="{Binding ViewInIntuneCommand}" ToolTip="Open this app in the Intune admin center" AutomationProperties.Name="View in Intune">
                         <StackPanel Orientation="Horizontal">
                             <controls:LineIcon Data="{DynamicResource IconExternal}"/>
                             <TextBlock Text="View in Intune" Margin="10,0,0,0" VerticalAlignment="Center"/>
@@ -141,34 +141,38 @@
             <!-- Toolbar: search, filters, refresh -->
             <Border DockPanel.Dock="Top" Style="{StaticResource PanelCard}" Margin="0,0,0,12">
                 <Grid>
+                    <!-- The search column has its minimum on the column itself: a minimum on the box
+                         alone let it spill under the publisher filter when the window was narrow. -->
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" MaxWidth="360"/>
+                        <ColumnDefinition Width="4*" MinWidth="200" MaxWidth="360"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Grid MinWidth="180">
-                        <TextBox Style="{StaticResource TextField}" Padding="38,0,11,0" AutomationProperties.Name="Search applications"
-                                 Background="{DynamicResource Card2Brush}" BorderBrush="Transparent"
+                    <!-- Search and the three filters share one height, fill and outline so they read as one row. -->
+                    <Grid VerticalAlignment="Center">
+                        <TextBox Style="{StaticResource TextField}" Padding="36,0,11,0" AutomationProperties.Name="Search applications"
+                                 Background="{DynamicResource CardBrush}" Height="36"
                                  local:PlaceholderText.Text="Search applications"
                                  Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
-                        <controls:LineIcon Data="{DynamicResource IconSearch}" HorizontalAlignment="Left" Margin="13,0,0,0"
+                        <controls:LineIcon Data="{DynamicResource IconSearch}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                           Width="15" Height="15" Margin="12,0,0,0"
                                            Foreground="{DynamicResource FaintBrush}" IsHitTestVisible="False"/>
                     </Grid>
-                    <ComboBox Grid.Column="1" MinWidth="150" Margin="10,0,0,0" AutomationProperties.Name="Filter by publisher"
+                    <ComboBox Grid.Column="1" MinWidth="150" Margin="10,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Filter by publisher"
                               ItemsSource="{Binding Manufacturers}" SelectedItem="{Binding SelectedManufacturer, Mode=TwoWay}"/>
-                    <ComboBox Grid.Column="2" MinWidth="140" Margin="10,0,0,0" AutomationProperties.Name="Filter by category"
+                    <ComboBox Grid.Column="2" MinWidth="140" Margin="10,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Filter by category"
                               ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"/>
-                    <ComboBox Grid.Column="3" MinWidth="160" Margin="10,0,0,0" AutomationProperties.Name="Filter by last updated"
+                    <ComboBox Grid.Column="3" MinWidth="160" Margin="10,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Filter by last updated"
                               ItemsSource="{Binding UpdatedWindows}" SelectedItem="{Binding SelectedUpdatedWindow, Mode=TwoWay}"/>
-                    <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                Visibility="{Binding LastRefreshedText, Converter={StaticResource NonEmptyToVis}}">
-                        <TextBlock Text="{Binding LastRefreshedText}" Style="{StaticResource SubText}" FontSize="12.5" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <Button Grid.Column="5" Style="{StaticResource GhostButton}" Margin="12,0,0,0"
-                            Command="{Binding RefreshCommand}" ToolTip="Reload from Intune">
+                    <TextBlock Grid.Column="4" Text="{Binding LastRefreshedText}" Style="{StaticResource SubText}" FontSize="12.5"
+                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding LastRefreshedText}"
+                               Visibility="{Binding LastRefreshedText, Converter={StaticResource NonEmptyToVis}}"/>
+                    <Button Grid.Column="5" Style="{StaticResource GhostButton}" Margin="12,0,0,0" Height="36" VerticalAlignment="Center"
+                            Command="{Binding RefreshCommand}" ToolTip="Reload from Intune" AutomationProperties.Name="Refresh">
                         <StackPanel Orientation="Horizontal">
                             <controls:LineIcon Data="{DynamicResource IconRefresh}"/>
                             <TextBlock Text="Refresh" Margin="8,0,0,0" VerticalAlignment="Center"/>

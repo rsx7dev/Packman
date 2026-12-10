@@ -34,6 +34,9 @@ public partial class IntuneUploadService
     public bool? RollbackSucceeded { get; private set; }
     private readonly List<string> _followUpWarnings = [];
 
+    /// <summary>Notifications and timing applied to every assignment of the current upload.</summary>
+    private AssignmentOptions _assignmentOptions = new();
+
     /// <summary>Why packman.id could not be written after a successful upload; null when it was.</summary>
     public string? LinkWarning { get; private set; }
 
@@ -70,9 +73,14 @@ public partial class IntuneUploadService
         IEnumerable<AssignedGroup>? pickedGroups = null,
         string? restartBehavior = null,
         int? maxRunTimeMinutes = null,
+        PublishMetadata? metadata = null,
+        AssignmentOptions? assignmentOptions = null,
         CancellationToken ct = default)
     {
         using var log = new UploadLogger(appInfo.Name);
+        LocalBuild? build = null;
+        _assignmentOptions = assignmentOptions ?? new AssignmentOptions();
+        metadata ??= new PublishMetadata();
         string? createdAppId = null;
         string? committedAppId = null;
         RollbackSucceeded = null;
@@ -93,6 +101,12 @@ public partial class IntuneUploadService
             log.LogMetadata("Restart Behavior", RestartBehavior(restartBehavior));
             log.LogMetadata("Max Run Time", $"{maxRunTimeMinutes ?? AppSettings.IntuneDefaultsConfig.DefaultMaxRunTimeMinutes} min");
             log.LogMetadata("Detection Rules", $"{detectionRules.Count} rule(s)");
+            if (metadata.CategoryIds.Count > 0) log.LogMetadata("Categories", $"{metadata.CategoryIds.Count}");
+            if (!_assignmentOptions.IsDefault)
+                log.LogMetadata("Assignment Options", $"notifications {_assignmentOptions.Notifications}, " +
+                    $"available {_assignmentOptions.AvailableFrom?.ToString("yyyy-MM-dd HH:mm") ?? "now"}, " +
+                    $"deadline {_assignmentOptions.Deadline?.ToString("yyyy-MM-dd HH:mm") ?? "none"}" +
+                    (_assignmentOptions.UseDeviceLocalTime ? " (device time)" : " (UTC)"));
             log.Info($"Upload log file: {log.LogFilePath}");
 
             log.Section("UPLOAD PROCESS");
@@ -101,14 +115,16 @@ public partial class IntuneUploadService
             _ = await _graph.GetTokenAsync();
             log.Success("Authentication successful");
 
-            var intuneWin = await BuildIntuneWinAsync(packagePath, progress, log, ct);
+            build = LocalBuild.Create();
+            var intuneWin = await BuildIntuneWinAsync(packagePath, build, progress, log, ct);
 
             ct.ThrowIfCancellationRequested();
 
             Report(progress, log, 35, "Registering application in Intune...");
-            var appId = await CreateWin32LobAppAsync(appInfo, installCommand, uninstallCommand, description, detectionRules,
+            var appId = await CreateWin32LobAppAsync(appInfo, installCommand, uninstallCommand,
+                string.IsNullOrWhiteSpace(metadata.Description) ? description : metadata.Description, detectionRules,
                 installContext, intuneWin, iconPath, requirements, returnCodes, privacyUrl, informationUrl,
-                restartBehavior, maxRunTimeMinutes, ct);
+                restartBehavior, maxRunTimeMinutes, metadata, ct);
             createdAppId = appId;
             log.Success($"Application registered with ID: {appId}");
 
@@ -129,13 +145,16 @@ public partial class IntuneUploadService
             {
                 // Intune only accepts relationships and assignments on a published app, so the
                 // rest of the run cannot happen. Say exactly what is still to do.
-                var message = NotPublishedInTime(PublishWait, SkippedFollowUp(appInfo, supersedence, groupAssignment, picked));
+                var message = NotPublishedInTime(PublishWait, SkippedFollowUp(appInfo, supersedence, groupAssignment, picked, metadata.CategoryIds.Count));
                 log.Warning(message);
                 throw new IntuneFollowUpException(appId, message);
             }
 
             if (supersedence is { Count: > 0 })
                 await WriteSupersedenceAsync(appId, supersedence, log, ct);
+
+            if (metadata.CategoryIds.Count > 0)
+                await AddCategoriesAsync(appId, metadata.CategoryIds, log, ct);
 
             if (picked.Count > 0 || (groupAssignment?.HasAnyAssignment() ?? false))
             {
@@ -174,15 +193,21 @@ public partial class IntuneUploadService
             await RollbackCreatedAppAsync(createdAppId, log);
             throw;
         }
+        finally
+        {
+            build?.Dispose();
+        }
     }
 
     /// <summary>What a publish still had to do after the wait, one entry per thing the packager would have to do by hand.</summary>
     internal static List<string> SkippedFollowUp(ApplicationInfo appInfo, IReadOnlyList<SupersedenceLink>? supersedence,
-        AppSettings.GroupAssignmentConfig? groupAssignment, IReadOnlyList<AssignedGroup> picked)
+        AppSettings.GroupAssignmentConfig? groupAssignment, IReadOnlyList<AssignedGroup> picked, int categoryCount = 0)
     {
         var skipped = new List<string>();
         if (supersedence is { Count: > 0 })
             skipped.Add(supersedence.Count == 1 ? "supersedence of 1 app" : $"supersedence of {supersedence.Count} apps");
+        if (categoryCount > 0)
+            skipped.Add(categoryCount == 1 ? "1 category" : $"{categoryCount} categories");
 
         var groups = picked.Select(g => string.IsNullOrWhiteSpace(g.GroupName) ? g.GroupId : g.GroupName).ToList();
         if (groupAssignment != null)
@@ -261,8 +286,8 @@ public partial class IntuneUploadService
         log.Progress(pct, message);
     }
 
-    /// <summary>Signs the script, runs IntuneWinAppUtil and reads the result. Progress 10-30.</summary>
-    private async Task<IntuneWinInfo> BuildIntuneWinAsync(string packagePath, IUploadProgress? progress, UploadLogger log, CancellationToken ct)
+    /// <summary>Copies the package into <paramref name="build"/>, signs the copy, runs IntuneWinAppUtil on it and reads the result. Progress 5-30.</summary>
+    private async Task<IntuneWinInfo> BuildIntuneWinAsync(string packagePath, LocalBuild build, IUploadProgress? progress, UploadLogger log, CancellationToken ct)
     {
         Report(progress, log, 5, "Checking PSADT runtime and deployment script...");
         PackagePreflight.EnsureReady(packagePath);
@@ -273,17 +298,53 @@ public partial class IntuneUploadService
             await ContentPrepTool.EnsureAsync(_converterPath, ct);
             log.Success($"IntuneWinAppUtil.exe {ContentPrepTool.Version} downloaded and verified (SHA-256 {ContentPrepTool.Sha256})");
         }
+        // Signed, packed and uploaded from a copy only this user can change: see LocalBuild.
+        Report(progress, log, 8, "Copying the package to a private build folder...");
+        await build.CopyFromAsync(packagePath, ct);
+        log.Info($"Building from a private copy in {build.PackagePath}");
+
         Report(progress, log, 10, "Signing application files...");
-        await SignApplicationFilesAsync(packagePath, progress, log, ct);
+        var signed = await SignApplicationFilesAsync(build.PackagePath, progress, log, ct);
 
         Report(progress, log, 20, "Packaging application files...");
-        var intuneWinFile = await CreateIntuneWinFileAsync(packagePath, ct);
+        var intuneWinFile = await CreateIntuneWinFileAsync(build.PackagePath, ct);
         log.Success($"Package created: {Path.GetFileName(intuneWinFile)}");
+
+        CopyBackToShare(packagePath, build, signed, intuneWinFile, log);
 
         Report(progress, log, 30, "Reading package metadata...");
         var intuneWin = ExtractIntuneWinInfo(intuneWinFile);
         log.Success($"Package metadata extracted - Size: {intuneWin.UnencryptedContentSize:N0} bytes");
         return intuneWin;
+    }
+
+    /// <summary>
+    /// Puts the signed scripts and the built .intunewin back in the package folder, so it holds
+    /// what was published (and a later remote test runs the signed script). The upload itself
+    /// always reads the private copy. A share that can't be written only earns a warning.
+    /// </summary>
+    private static void CopyBackToShare(string packagePath, LocalBuild build, IReadOnlyList<string> signed, string intuneWinFile, UploadLogger log)
+    {
+        try
+        {
+            foreach (var file in signed)
+            {
+                var target = build.OnShare(packagePath, file);
+                DirectoryCopy.ClearReadOnly(target);
+                File.Copy(file, target, overwrite: true);
+            }
+
+            var intuneFolder = Directory.CreateDirectory(PsadtLayout.IntuneFolder(packagePath)).FullName;
+            // A stale .intunewin from an earlier run must not sit beside this one.
+            foreach (var stale in Directory.GetFiles(intuneFolder, "*.intunewin"))
+                File.Delete(stale);
+            File.Copy(intuneWinFile, Path.Combine(intuneFolder, Path.GetFileName(intuneWinFile)), overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            log.Warning($"The package was built and signed, but the signed files could not be copied back to {packagePath}: {ex.Message} " +
+                        "The upload goes ahead from the private copy.");
+        }
     }
 
     /// <summary>
@@ -349,6 +410,31 @@ public partial class IntuneUploadService
         {
             RollbackSucceeded = false;
             log.Warning($"Could not remove the incomplete app {appId}: {ex.Message}");
+        }
+    }
+
+    /// <summary>Files the app under tenant categories. A category Intune refuses is a follow-up warning, never a rollback.</summary>
+    private async Task AddCategoriesAsync(string appId, IReadOnlyList<string> categoryIds, UploadLogger log, CancellationToken ct)
+    {
+        foreach (var id in categoryIds.Where(i => !string.IsNullOrWhiteSpace(i)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var payload = new Dictionary<string, string>
+            {
+                ["@odata.id"] = $"{GraphClient.MobileAppCategories}/{Uri.EscapeDataString(id)}",
+            };
+            try
+            {
+                var response = await _graph.PostAsync($"{GraphClient.MobileApps}/{appId}/categories/$ref", payload, "Add category", ct, throwOnError: false);
+                if (response.IsSuccess)
+                    log.Success($"Added category {id}");
+                else
+                    RecordFollowUpWarning($"Intune did not add category {id} (HTTP {response.StatusCode}): {GraphException.ExtractMessage(response.Body)}", log);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                RecordFollowUpWarning($"Could not add category {id}: {ex.Message}", log);
+            }
         }
     }
 

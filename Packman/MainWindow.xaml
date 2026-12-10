@@ -273,7 +273,7 @@
                                     </Grid.ColumnDefinitions>
                                     <Button Style="{StaticResource BackButton}" Command="{Binding BackCommand}" MinWidth="104"
                                             AutomationProperties.HelpText="{Binding BackLockReason}"
-                                            ToolTip="{Binding BackLockReason}" ToolTipService.ShowOnDisabled="True">
+                                            ToolTip="{Binding BackLockReason}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Back">
                                         <StackPanel Orientation="Horizontal">
                                             <controls:LineIcon Data="{DynamicResource IconArrowL}" Width="15" Height="15"/>
                                             <TextBlock Text="Back" Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -292,7 +292,7 @@
                                     </TextBlock>
                                     <Button Grid.Column="2" Command="{Binding PrimaryCommand}" MinWidth="180" Style="{StaticResource PrimaryButton}"
                                             AutomationProperties.HelpText="{Binding PrimaryLockReason}"
-                                            ToolTip="{Binding PrimaryLockReason}" ToolTipService.ShowOnDisabled="True">
+                                            ToolTip="{Binding PrimaryLockReason}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{Binding PrimaryLabel}">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="{Binding PrimaryLabel}" VerticalAlignment="Center"/>
                                             <controls:LineIcon Data="{DynamicResource IconArrowR}" Width="15" Height="15" Margin="10,0,0,0"/>
@@ -336,7 +336,7 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Button Style="{StaticResource BackButton}" Command="{Binding CloseToolCommand}">
+                                <Button Style="{StaticResource BackButton}" Command="{Binding CloseToolCommand}" AutomationProperties.Name="Back to package">
                                     <StackPanel Orientation="Horizontal">
                                         <controls:LineIcon Data="{DynamicResource IconArrowL}" Width="15" Height="15"/>
                                         <TextBlock Text="Back to package" Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -353,7 +353,7 @@
                                     <TextBlock Text="Ctrl+S saves the active file" Style="{StaticResource SubText}" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                    <Button Style="{StaticResource PrimaryButton}" Command="{Binding ContinueToUploadCommand}">
+                                    <Button Style="{StaticResource PrimaryButton}" Command="{Binding ContinueToUploadCommand}" AutomationProperties.Name="Continue to configure">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="Continue to configure" VerticalAlignment="Center"/>
                                             <controls:LineIcon Data="{DynamicResource IconArrowR}" Width="15" Height="15" Margin="10,0,0,0"/>
@@ -384,7 +384,7 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <Button Style="{StaticResource BackButton}" Command="{Binding CloseToolCommand}">
+                                    <Button Style="{StaticResource BackButton}" Command="{Binding CloseToolCommand}" AutomationProperties.Name="Back to package">
                                         <StackPanel Orientation="Horizontal">
                                             <controls:LineIcon Data="{DynamicResource IconArrowL}" Width="15" Height="15"/>
                                             <TextBlock Text="Back to package" Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -392,7 +392,7 @@
                                     </Button>
                                     <TextBlock Grid.Column="1" Style="{StaticResource FooterHint}" Margin="18,0"
                                                Text="Tests run on the device only. Nothing is uploaded to Intune."/>
-                                    <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Command="{Binding ContinueToUploadCommand}">
+                                    <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Command="{Binding ContinueToUploadCommand}" AutomationProperties.Name="Continue to configure">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="Continue to configure" VerticalAlignment="Center"/>
                                             <controls:LineIcon Data="{DynamicResource IconArrowR}" Width="15" Height="15" Margin="10,0,0,0"/>

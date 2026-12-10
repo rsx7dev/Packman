@@ -25,6 +25,7 @@ public partial class IntuneUploadService
             throw new DirectoryNotFoundException($"Package folder not found: {packagePath}");
 
         using var log = new UploadLogger(string.IsNullOrWhiteSpace(appName) ? appId : appName, "Update");
+        using var build = LocalBuild.Create();
         LinkWarning = null;
 
         try
@@ -43,7 +44,7 @@ public partial class IntuneUploadService
             _ = await _graph.GetTokenAsync();
             log.Success("Authentication successful");
 
-            var intuneWin = await BuildIntuneWinAsync(packagePath, progress, log, ct);
+            var intuneWin = await BuildIntuneWinAsync(packagePath, build, progress, log, ct);
 
             ct.ThrowIfCancellationRequested();
 

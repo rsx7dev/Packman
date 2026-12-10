@@ -12,6 +12,9 @@ public sealed record ActivityLine(DateTime Time, ActivityLevel Level, string Tex
 {
     /// <summary>The line as the Copy button puts it on the clipboard.</summary>
     public string Display => $"{Time:HH:mm:ss}  {Text}";
+
+    /// <summary>What a list item reads out to a screen reader.</summary>
+    public override string ToString() => Display;
 }
 
 /// <summary>

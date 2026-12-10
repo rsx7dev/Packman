@@ -229,6 +229,7 @@ public sealed class MainViewModel : ObservableObject
     {
         GenerateStep => HasPackage ? "Package ready. Edit or test it before you configure." : "Creates files on your share. Nothing is uploaded yet.",
         UploadStep => "Configuration only. Nothing has been uploaded.",
+        ReviewStep when Upload.ConfigurationProblem is { } problem => $"Fix this on Configure first: {problem}",
         _ => "Publishing builds the .intunewin and creates the app and assignment in Microsoft Intune."
     };
 
@@ -270,12 +271,13 @@ public sealed class MainViewModel : ObservableObject
         ReviewStep when !Upload.CanAttemptPublish => "Sign in to Intune on the Settings page first",
         ReviewStep when _packageIssues == null => "Checking the package…",
         ReviewStep when _packageIssues is { Count: > 0 } issues => issues[0],
+        ReviewStep when Upload.ConfigurationProblem is { } problem => problem,
         _ => null,
     };
 
     private void RaisePrimaryState()
     {
-        RaiseAll(nameof(GenerateLockReason), nameof(CanGenerate), nameof(PrimaryLockReason), nameof(CanPublish));
+        RaiseAll(nameof(GenerateLockReason), nameof(CanGenerate), nameof(PrimaryLockReason), nameof(CanPublish), nameof(StepHint));
         PrimaryCommand.RaiseCanExecuteChanged();
     }
 
@@ -306,7 +308,7 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>The first issue, for the rail's status row.</summary>
     public string PackageIssue => _packageIssues?.FirstOrDefault() ?? "";
 
-    public bool CanPublish => Upload.CanAttemptPublish && PackageReady;
+    public bool CanPublish => Upload.CanAttemptPublish && PackageReady && Upload.ConfigurationProblem == null;
 
     /// <summary>Re-runs the package checks. It reads the script on the share, so it never runs on the UI thread.</summary>
     private async Task RefreshPackageIssuesAsync()
@@ -405,7 +407,6 @@ public sealed class MainViewModel : ObservableObject
         Upload = new UploadStepViewModel(CreatePackage, _settingsService, _auth);
         RemoteTest = new RemoteTestViewModel(_settingsService, CreatePackage, hasPublishStep: true);
         Editor = new EditorSessionViewModel(CreatePackage, _dialogs);
-        RemoteTest.ApplyDetectionRequested += Upload.ApplyDiscoveredRule;
         Checklist = new SetupChecklistViewModel(_settingsService, _auth);
         Checklist.PropertyChanged += (_, e) =>
         {
@@ -478,6 +479,10 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(CanEditPackageInputs));
                 RefreshStepLocks();
             }
+        };
+        Upload.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(UploadStepViewModel.ConfigurationProblem)) RaisePrimaryState();
         };
         Upload.Publish.PropertyChanged += (_, e) =>
         {
