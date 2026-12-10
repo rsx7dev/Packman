@@ -332,7 +332,7 @@ public sealed class ApplicationsViewModel : ObservableObject
             return false;
 
         var days = UpdatedWindowChoices.FirstOrDefault(w => w.Label == _selectedUpdatedWindow).Days;
-        if (days > 0 && a.LastModified < DateTime.Now.AddDays(-days))
+        if (days > 0 && IntuneApplication.ToUtc(a.LastModified) < DateTime.UtcNow.AddDays(-days))
             return false;
 
         if (string.IsNullOrWhiteSpace(_search)) return true;

@@ -543,11 +543,12 @@ public class UploadStepViewModel : ObservableObject
         }
 
         var settings = _settingsService.Settings;
-        // Group creation is granted on the Advanced screen, never prompted for here.
+        // Group.ReadWrite.All is asked for only while a create-a-group option is on, so the
+        // Advanced screen's directory access never carries it.
         if ((settings.GroupAssignment.CreateGroupPerPackage || settings.GroupAssignment.CreateUninstallGroupPerPackage)
-            && !_auth.HasScopes(IntuneAuthService.GroupCreateScopes))
+            && !await _auth.EnsureScopesAsync(IntuneAuthService.GroupCreateScopes, IntuneAuthService.MainWindowHandle()))
         {
-            StatusText = IntuneAuthService.DirectoryAccessHint;
+            StatusText = IntuneAuthService.ConsentDeclinedMessage(IntuneAuthService.GroupCreateScopes);
             return;
         }
         if (!await _auth.EnsureScopesAsync(IntuneAuthService.PublishScopes, IntuneAuthService.MainWindowHandle()))

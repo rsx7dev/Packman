@@ -149,7 +149,7 @@
                     <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Grant access" Margin="12,0,0,0"
                             VerticalAlignment="Center" Command="{Binding RequestDirectoryAccessCommand}"/>
                     <TextBlock FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
-                               Text="These tools need permission to read devices and users and to change group membership (Group.ReadWrite.All, GroupMember.ReadWrite.All, Device.Read.All, User.ReadBasic.All). Sign-in leaves these out until you need them."/>
+                               Text="These tools need permission to read devices and users and to change group membership (Group.Read.All, GroupMember.ReadWrite.All, Device.Read.All, User.ReadBasic.All). Sign-in leaves these out until you need them."/>
                 </DockPanel>
             </Border>
 

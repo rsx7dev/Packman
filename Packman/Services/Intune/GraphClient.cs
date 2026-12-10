@@ -98,6 +98,8 @@ public sealed class GraphResponse
 /// </summary>
 public sealed class GraphClient
 {
+    /// <summary>Every request goes here, and nowhere else.</summary>
+    public const string Host = "https://graph.microsoft.com/";
     public const string Beta = "https://graph.microsoft.com/beta";
     public const string MobileApps = Beta + "/deviceAppManagement/mobileApps";
     public const string Groups = Beta + "/groups";
@@ -157,6 +159,11 @@ public sealed class GraphClient
         // These PATCH callers replace properties with fixed values. POST creates resources
         // or invokes actions, so replaying a lost response can duplicate a committed change.
         // A caller that knows its POST only reads says so with replayable.
+        // The bearer token goes only to Graph. Collection pages follow @odata.nextLink from the
+        // response body, so a link to anywhere else is refused rather than sent the token.
+        if (!url.StartsWith(Host, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"{operation}: refused to send the Intune sign-in to a URL outside {Host}.");
+
         var canReplay = replayable ?? (method == HttpMethod.Get || method == HttpMethod.Head || method == HttpMethod.Options ||
                         method == HttpMethod.Put || method == HttpMethod.Patch || method == HttpMethod.Delete);
         var json = body is null ? null : body as string ?? JsonSerializer.Serialize(body, BodyOptions);

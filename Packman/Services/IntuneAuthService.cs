@@ -28,16 +28,23 @@ public class IntuneAuthService
         "DeviceManagementApps.ReadWrite.All",
     ];
 
-    /// <summary>Asked for when the Advanced screen opens: group search and membership, PC and user lookup.</summary>
+    /// <summary>
+    /// Asked for when the Advanced screen opens: group search and membership, PC and user lookup.
+    /// Group.Read.All, not Group.ReadWrite.All: membership changes only need GroupMember, and
+    /// ReadWrite would also let this sign-in rename, delete or re-own almost any group.
+    /// </summary>
     public static readonly string[] DirectoryScopes =
     [
-        "Group.ReadWrite.All",
+        "Group.Read.All",
         "GroupMember.ReadWrite.All",
         "Device.Read.All",
         "User.ReadBasic.All",
     ];
 
-    /// <summary>"Create a group per package": POST /groups needs ReadWrite, granted through Advanced.</summary>
+    /// <summary>
+    /// "Create a group per package": a delegated POST /groups has no narrower scope than
+    /// Group.ReadWrite.All. Asked for at publish, and only while one of those options is on.
+    /// </summary>
     public static readonly string[] GroupCreateScopes =
     [
         "Group.ReadWrite.All",
@@ -46,12 +53,15 @@ public class IntuneAuthService
     /// <summary>
     /// The application permissions an app registration needs, with admin consent. The same
     /// access Packman asks of a signed-in user above, all of it up front since an app has no
-    /// consent prompt; the first-run setup lists and copies them.
+    /// consent prompt; the first-run setup lists and copies them. Group.Create rather than
+    /// Group.ReadWrite.All: for an application it is enough to create groups, and the app can
+    /// then manage only the groups it created.
     /// </summary>
     public static readonly string[] AppPermissions =
     [
         "DeviceManagementApps.ReadWrite.All",
-        "Group.ReadWrite.All",
+        "Group.Create",
+        "Group.Read.All",
         "GroupMember.ReadWrite.All",
         "User.ReadBasic.All",
         "Device.Read.All",

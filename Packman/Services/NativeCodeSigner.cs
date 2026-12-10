@@ -46,6 +46,8 @@ public class NativeCodeSigner : IFileSigner
         return null;
     }
 
+    public string? CertificateThumbprint => _thumbprint.Length > 0 ? _thumbprint : null;
+
     private const string CodeSigningEku = "1.3.6.1.5.5.7.3.3";
     private const string AnyEku = "2.5.29.37.0";   // anyExtendedKeyUsage: Windows accepts it for code signing
 

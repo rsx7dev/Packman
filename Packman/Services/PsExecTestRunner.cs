@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Packman.Helpers;
 
@@ -60,6 +61,35 @@ public static class PsExecTestRunner
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// Why the PsExec at <paramref name="path"/> must not be run, or null when it may: it runs
+    /// with your administrator identity on the target, so it has to carry an intact signature
+    /// from Microsoft (Sysinternals), not just the right file name.
+    /// </summary>
+    public static string? SignatureProblem(string path)
+    {
+        var result = Authenticode.Verify(path);
+        if (result != 0)
+            return $"{path} does not carry a valid signature ({Authenticode.Describe(result)}). " +
+                   "Download PsTools again from Microsoft Sysinternals.";
+
+        string subject;
+        try
+        {
+#pragma warning disable SYSLIB0057
+            using var signer = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
+#pragma warning restore SYSLIB0057
+            subject = signer.Subject;
+        }
+        catch (System.Security.Cryptography.CryptographicException ex)
+        {
+            return $"The signer of {path} could not be read: {ex.Message}";
+        }
+        return subject.Contains("O=Microsoft Corporation", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : $"{path} is signed by \"{subject}\", not by Microsoft. Packman only runs the Sysinternals PsExec.";
     }
 
     /// <summary>Why <paramref name="configuredPath"/> can't be used, or empty when it can (blank means "look on PATH").</summary>

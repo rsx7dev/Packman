@@ -46,10 +46,22 @@ public class IntuneApplication : ApplicationBase
     }
     public string UpdatedText => RelativeTime(LastModified);
 
+    /// <summary>LastModified on the user's clock, for the list's date column. Graph sends UTC.</summary>
+    public DateTime LastModifiedLocal => LastModified == default ? default : ToUtc(LastModified).ToLocalTime();
+
+    /// <summary>Graph times are UTC; a time without a kind is taken as UTC too.</summary>
+    internal static DateTime ToUtc(DateTime when) => when.Kind switch
+    {
+        DateTimeKind.Utc => when,
+        DateTimeKind.Local => when.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(when, DateTimeKind.Utc),
+    };
+
     protected static string RelativeTime(DateTime when)
     {
         if (when == default) return "—";
-        var delta = DateTime.Now - when;
+        // Both sides in UTC: DateTime subtraction ignores Kind, so local minus UTC is off by the offset.
+        var delta = DateTime.UtcNow - ToUtc(when);
         if (delta.TotalSeconds < 60) return "just now";
         if (delta.TotalMinutes < 60) return $"{(int)delta.TotalMinutes} min ago";
         if (delta.TotalHours < 24) return $"{(int)delta.TotalHours} hour{Plural(delta.TotalHours)} ago";

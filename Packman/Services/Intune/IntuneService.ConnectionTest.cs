@@ -70,7 +70,7 @@ public partial class IntuneService
         var canCreateGroups = !checkGroupCreate
             || granted.Contains("Group.ReadWrite.All") || granted.Contains("Group.Create") || granted.Contains("Directory.ReadWrite.All");
         if (checkGroupCreate)
-            checks.Add(PermissionCheck("Entra groups · create permission", canCreateGroups, "Group.ReadWrite.All"));
+            checks.Add(PermissionCheck("Entra groups · create permission", canCreateGroups, "Group.ReadWrite.All or Group.Create"));
 
         var ok = readOk && canPublish && canCreateGroups;
         return new ConnectionTestResult
@@ -78,7 +78,7 @@ public partial class IntuneService
             Success = ok,
             Message = !readOk ? "One or more Microsoft Graph read checks failed. Check the results below."
                 : !canPublish ? "Read only: the sign-in lacks DeviceManagementApps.ReadWrite.All, so publishing will fail."
-                : !canCreateGroups ? "Publishing is permitted, but creating a group per package needs Group.ReadWrite.All. Open Advanced to grant it."
+                : !canCreateGroups ? "Publishing is permitted, but creating a group per package needs Group.ReadWrite.All (Group.Create for an app registration)."
                 : "Read access and write permissions verified. For a signed-in user, the Entra role can still limit changes.",
             PermissionSummary = !readOk ? "Read checks failed"
                 : !canPublish ? "Read only: publishing will fail"

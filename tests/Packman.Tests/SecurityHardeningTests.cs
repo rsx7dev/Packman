@@ -156,6 +156,61 @@ public sealed class SecurityHardeningTests : IDisposable
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(helper, "'task-step'"));
     }
 
+    // ── Second review (December 2026) ─────────────────────────────────────────
+
+    [Fact]
+    public async Task RobocopyNeverFollowsALinkInThePackageEither()
+    {
+        var outside = Directory.CreateDirectory(Path.Combine(_root, "outside-robocopy")).FullName;
+        File.WriteAllText(Path.Combine(outside, "secret.txt"), "secret");
+        var package = Directory.CreateDirectory(Path.Combine(_root, "package-robocopy")).FullName;
+        File.WriteAllText(Path.Combine(package, "real.txt"), "real");
+        var link = Path.Combine(package, "Docs");
+        using (var mklink = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{outside}\"") { CreateNoWindow = true, UseShellExecute = false })!)
+            mklink.WaitForExit();
+        if (!Directory.Exists(link)) return;   // junctions unavailable on this volume
+
+        var staged = Path.Combine(_root, "staged");
+        await RemoteTestService.CopyWithRobocopyAsync(package, staged, null, CancellationToken.None);
+
+        Assert.True(File.Exists(Path.Combine(staged, "real.txt")));
+        Assert.False(File.Exists(Path.Combine(staged, "Docs", "secret.txt")), "robocopy followed a junction into the staging folder");
+    }
+
+    [Fact]
+    public void TheElevatedAndSandboxCopiesSkipLinksToo()
+    {
+        var helper = LocalTestRunner.BuildHelperScript("'secure'", "'task'", @"C:\Share\App\1.0", @"C:\ProgramData\Packman\App_1.0", "Task", false);
+        var logon = SandboxTestRunner.BuildLogonScript("'secure'", "'task'", @"C:\ProgramData\Packman\App_1.0", false);
+
+        Assert.Contains("/MIR /XJ", helper);
+        Assert.Contains("/MIR /XJ", logon);
+    }
+
+    [Fact]
+    public async Task TheSignInIsNeverSentOutsideGraph()
+    {
+        var tokens = 0;
+        var graph = new GraphClient(() => { tokens++; return Task.FromResult("token"); });
+
+        // As a forged @odata.nextLink would name it.
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => graph.GetAsync("https://graph.microsoft.com.evil.example/beta/x", "Read page"));
+
+        Assert.Contains("refused", ex.Message);
+        Assert.Equal(0, tokens);
+    }
+
+    [Fact]
+    public void PsExecMustBeSignedByMicrosoft()
+    {
+        var fake = Path.Combine(_root, "PsExec64.exe");
+        File.WriteAllBytes(fake, [0x4D, 0x5A, 0, 0]);
+
+        Assert.NotNull(PsExecTestRunner.SignatureProblem(fake));
+        // The test host (dotnet.exe or testhost.exe) carries Microsoft's own signature.
+        Assert.Null(PsExecTestRunner.SignatureProblem(Environment.ProcessPath!));
+    }
+
     private static string RunPowerShell(string script)
     {
         using var process = Process.Start(new ProcessStartInfo

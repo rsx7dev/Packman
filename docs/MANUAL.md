@@ -84,18 +84,27 @@ Graph permissions for the available features:
   - Publishing, and changing an app on its detail page (republish, detection rules,
     assignments), asks for `DeviceManagementApps.ReadWrite.All` the first time. **Test connection**
     asks for it too, because it verifies publishing.
-  - **Advanced** asks for `Group.ReadWrite.All`, `GroupMember.ReadWrite.All`, `Device.Read.All`
+  - **Advanced** asks for `Group.Read.All`, `GroupMember.ReadWrite.All`, `Device.Read.All`
     and `User.ReadBasic.All` when opened. Group and device access is asked for nowhere else:
-    group search on the Upload step and app pages, the group members panel and the
-    **Create an install group for each package** option point you to Advanced until it has
-    been granted.
+    group search on the Upload step and app pages and the group members panel point you to
+    Advanced until it has been granted.
+  - **Create an install group for each package** and **Create an uninstall group for each
+    package** need `Group.ReadWrite.All`, because a signed-in user has no narrower permission to
+    create groups. It is asked for when you publish (or test the connection) with one of them on,
+    and never otherwise.
 
   Each request is a normal consent prompt; nothing prompts again once granted. Declining it cancels
   that action only, and nothing is sent. A tenant that already consented to the full set for the
   shared client keeps that consent; to narrow it, remove the grant under *Enterprise applications ▸ Microsoft Graph Command Line Tools ▸
   Permissions*, or move to a dedicated registration.
-- *App registration (application):* `DeviceManagementApps.ReadWrite.All`,
-  `Group.ReadWrite.All`, `User.ReadBasic.All`, and `GroupMember.ReadWrite.All`.
+- *App registration (application):* `DeviceManagementApps.ReadWrite.All`, `Group.Create`,
+  `Group.Read.All`, `User.ReadBasic.All`, and `GroupMember.ReadWrite.All`. `Group.Create` lets the
+  app create the per-package groups and manage only the groups it created; `Group.ReadWrite.All`
+  also works but lets the app change almost any group in the tenant.
+  The certificate's private key can publish an app that runs as SYSTEM on every managed device,
+  so protect it like a tier-0 credential: a non-exportable (ideally TPM-backed) key, a short
+  lifetime, Conditional Access for workload identities limited to your network, and Intune
+  multi admin approval for apps.
   Use `Device.ReadWrite.All` to add devices to groups; `Device.Read.All` suffices for device
   lookup if device membership changes are not used. `User.Read` is a delegated permission.
 
@@ -708,7 +717,7 @@ Excel treats them as text. The report needs `DeviceManagementApps.Read.All`, whi
 ## Advanced — directory tools
 
 Three lookups the Intune portal does not offer directly. All require being signed in. Opening the
-screen asks for the directory scopes sign-in leaves out (`Group.ReadWrite.All`,
+screen asks for the directory scopes sign-in leaves out (`Group.Read.All`,
 `GroupMember.ReadWrite.All`, `Device.Read.All`, `User.ReadBasic.All`); if you decline, the tools stay
 hidden behind a **Grant access** button.
 
@@ -820,7 +829,7 @@ Known limits, so you do not go looking:
 | *Sign in to Intune on the Settings page first.* | Sign in, then press **Test connection**, before uploading. |
 | Connection test shows a failed read check | Review the HTTP status, consent and tenant access for that service. The write checks run separately. |
 | Connection test reads *Read only: publishing will fail* | The sign-in lacks `DeviceManagementApps.ReadWrite.All`. Press **Test connection** again and accept the consent prompt, or grant the permission to the app registration with admin consent. |
-| Connection test reads *Group creation not permitted* | Per-package groups are on but the token lacks `Group.ReadWrite.All` (or `Group.Create`). Open **Advanced** to grant it, or turn the group options off. |
+| Connection test reads *Group creation not permitted* | Per-package groups are on but the token lacks `Group.ReadWrite.All` (or `Group.Create` for an app registration). Test the connection again and accept the prompt, grant it to the app registration, or turn the group options off. |
 | The connection test passes but a change is refused | The test reads the permissions in the token and cannot see Entra roles or group ownership. Check the signed-in user's role for the operation. |
 | *Detection needs a path and a file name.* | The upload is blocked deliberately — Intune would accept an incomplete rule and then never detect the app. |
 | The app installs but Intune keeps reinstalling it | The detection rule does not match reality. Remote-test the package and use **Discover detection**, or fix the rule on the app's Deployment tab. |

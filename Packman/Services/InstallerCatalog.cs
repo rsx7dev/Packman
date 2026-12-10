@@ -13,7 +13,8 @@ public enum MarkerArea { Section, Overlay, Resources, Tail }
 /// </summary>
 public record Marker(MarkerArea Area, string Text, Confidence Confidence);
 
-public record InstallerSwitch(string Text, string Explanation, bool Uninstall = false, bool MustBeLast = false);
+/// <param name="Recommended">Part of the silent set Packman fills in by itself when the detection is certain.</param>
+public record InstallerSwitch(string Text, string Explanation, bool Uninstall = false, bool MustBeLast = false, bool Recommended = false);
 
 /// <summary>One label and value read from the installer file, for the rail's detail rows.</summary>
 public record InstallerFact(string Label, string Value);
@@ -50,13 +51,13 @@ public static class InstallerCatalog
             new(MarkerArea.Resources, "JR.Inno.Setup", Confidence.Medium),
         ],
         [
-            new("/VERYSILENT", "No wizard and no progress window."),
-            new("/SUPPRESSMSGBOXES", "Answers message boxes with their default instead of waiting."),
-            new("/NORESTART", "Never restarts the computer when the install finishes."),
+            new("/VERYSILENT", "No wizard and no progress window.", Recommended: true),
+            new("/SUPPRESSMSGBOXES", "Answers message boxes with their default instead of waiting.", Recommended: true),
+            new("/NORESTART", "Never restarts the computer when the install finishes.", Recommended: true),
             new("/LOG", "Writes a setup log to %TEMP% (add =path for a fixed file)."),
-            new("/VERYSILENT", "Removes without a wizard when run from the uninstaller.", Uninstall: true),
-            new("/SUPPRESSMSGBOXES", "Answers message boxes with their default.", Uninstall: true),
-            new("/NORESTART", "Never restarts the computer after the removal.", Uninstall: true),
+            new("/VERYSILENT", "Removes without a wizard when run from the uninstaller.", Uninstall: true, Recommended: true),
+            new("/SUPPRESSMSGBOXES", "Answers message boxes with their default.", Uninstall: true, Recommended: true),
+            new("/NORESTART", "Never restarts the computer after the removal.", Uninstall: true, Recommended: true),
             new("/LOG", "Writes an uninstall log to %TEMP%.", Uninstall: true),
         ], @"unins000.exe in the install folder (unins001.exe and up for repeat installs)"),
 
@@ -67,9 +68,9 @@ public static class InstallerCatalog
             new(MarkerArea.Resources, "Nullsoft", Confidence.Medium),
         ],
         [
-            new("/S", "Silent install. The switch is case-sensitive."),
+            new("/S", "Silent install. The switch is case-sensitive.", Recommended: true),
             new("/D=", "Install folder. Must be the last argument and is never quoted, even with spaces.", MustBeLast: true),
-            new("/S", "Silent removal when run from the uninstaller.", Uninstall: true),
+            new("/S", "Silent removal when run from the uninstaller.", Uninstall: true, Recommended: true),
         ], "uninstall.exe in the install folder (the name is chosen by the vendor)"),
 
         new("WiX Burn",
@@ -77,12 +78,12 @@ public static class InstallerCatalog
             new(MarkerArea.Section, ".wixburn", Confidence.High),
         ],
         [
-            new("/quiet", "No UI at all."),
-            new("/norestart", "Never restarts the computer."),
+            new("/quiet", "No UI at all.", Recommended: true),
+            new("/norestart", "Never restarts the computer.", Recommended: true),
             new($@"/log {LogFolder}\Install.log", "Writes the bundle log to a fixed file."),
-            new("/uninstall", "Removes the bundle instead of installing it.", Uninstall: true),
-            new("/quiet", "No UI at all.", Uninstall: true),
-            new("/norestart", "Never restarts the computer.", Uninstall: true),
+            new("/uninstall", "Removes the bundle instead of installing it.", Uninstall: true, Recommended: true),
+            new("/quiet", "No UI at all.", Uninstall: true, Recommended: true),
+            new("/norestart", "Never restarts the computer.", Uninstall: true, Recommended: true),
         ], ""),
 
         new("InstallShield (MSI-based)",

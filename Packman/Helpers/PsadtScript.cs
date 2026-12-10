@@ -345,9 +345,29 @@ public sealed class PsadtScript
         ? $"Start-ADTMsiProcess -Action 'Install' -FilePath \"$($adtSession.DirFiles)\\{PowerShellLiteral.DoubleQuoted(sourceFileName)}\"{MsiArguments(arguments)}"
         : $"Start-ADTProcess -FilePath \"$($adtSession.DirFiles)\\{PowerShellLiteral.DoubleQuoted(sourceFileName)}\" -ArgumentList '{ExeArguments(arguments, "<silent flags>")}'";
 
-    public static string UninstallCommand(bool msi, string sourceFileName, string? productCode, string arguments = "") => msi
+    /// <summary>
+    /// The uninstall line. An EXE with a known <paramref name="appName"/> is removed through the
+    /// uninstaller Windows registered for it (Apps &amp; features), found by a display name that
+    /// starts with the app name: running the setup file again does not uninstall NSIS or Inno
+    /// apps. <paramref name="arguments"/> replace the switches of that registered command.
+    /// </summary>
+    public static string UninstallCommand(bool msi, string sourceFileName, string? productCode, string arguments = "", string appName = "") => msi
         ? $"Start-ADTMsiProcess -Action 'Uninstall' -ProductCode '{PowerShellLiteral.SingleQuoted(string.IsNullOrWhiteSpace(productCode) ? ProductCodePlaceholder : productCode)}'{MsiArguments(arguments)}"
-        : $"Start-ADTProcess -FilePath \"$($adtSession.DirFiles)\\{PowerShellLiteral.DoubleQuoted(sourceFileName)}\" -ArgumentList '{ExeArguments(arguments, "<uninstall flags>")}'";
+        : string.IsNullOrWhiteSpace(appName)
+            ? $"Start-ADTProcess -FilePath \"$($adtSession.DirFiles)\\{PowerShellLiteral.DoubleQuoted(sourceFileName)}\" -ArgumentList '{ExeArguments(arguments, "<uninstall flags>")}'"
+            : $"Uninstall-ADTApplication -Name '{PowerShellLiteral.SingleQuoted(EscapeWildcard(appName.Trim()))}*' -NameMatch 'Wildcard' -ApplicationType 'EXE' -ArgumentList '{ExeArguments(arguments, "<uninstall flags>")}'";
+
+    /// <summary>A PowerShell -like pattern that matches <paramref name="text"/> literally.</summary>
+    internal static string EscapeWildcard(string text)
+    {
+        var sb = new System.Text.StringBuilder(text.Length);
+        foreach (var c in text)
+        {
+            if (c is '*' or '?' or '[' or ']' or '`') sb.Append('`');
+            sb.Append(c);
+        }
+        return sb.ToString();
+    }
 
     private static string ExeArguments(string arguments, string placeholder) =>
         string.IsNullOrWhiteSpace(arguments) ? placeholder : PowerShellLiteral.SingleQuoted(arguments.Trim());

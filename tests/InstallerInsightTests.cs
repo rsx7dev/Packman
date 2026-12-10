@@ -570,6 +570,13 @@ internal static class InstallerInsightTests
         Equal(Folder + "'<silent flags>'", PsadtScript.InstallCommand(false, "setup.exe"));
         Equal(Folder + "'/S'", PsadtScript.UninstallCommand(false, "setup.exe", null, "/S"));
         Equal(Folder + "'<uninstall flags>'", PsadtScript.UninstallCommand(false, "setup.exe", null));
+        // With the app's name, the uninstaller Windows registered is used instead of the setup file.
+        Equal("Uninstall-ADTApplication -Name 'Notepad++*' -NameMatch 'Wildcard' -ApplicationType 'EXE' -ArgumentList '/S'",
+            PsadtScript.UninstallCommand(false, "npp.exe", null, "/S", "Notepad++"));
+        Equal("Uninstall-ADTApplication -Name 'Tool `[x64`]*' -NameMatch 'Wildcard' -ApplicationType 'EXE' -ArgumentList '<uninstall flags>'",
+            PsadtScript.UninstallCommand(false, "tool.exe", null, "", "Tool [x64]"));
+        Equal("Uninstall-ADTApplication -Name 'O''Brien App*' -NameMatch 'Wildcard' -ApplicationType 'EXE' -ArgumentList '/S'",
+            PsadtScript.UninstallCommand(false, "ob.exe", null, "/S", "O'Brien App"));
     }
 
     private static void PsadtMsiLines()
