@@ -195,8 +195,10 @@ public partial class MainWindow : FluentWindow
     /// <summary>Shows one page and collapses the rest. Null-safe during load.</summary>
     private void ShowOnly(UIElement? page, string? screenTitle = null)
     {
+        var opening = page is { Visibility: not Visibility.Visible };
         foreach (var p in new UIElement?[] { CreatePackagePage, RemoteTestPage, SettingsPage, UploadIntunePage, ApplicationsPage, AppDetailPage, AdvancedPage })
             if (p != null) p.Visibility = ReferenceEquals(p, page) ? Visibility.Visible : Visibility.Collapsed;
+        if (opening) Packman.Helpers.Motion.Enter(page!);
 
         if (screenTitle != null && DataContext is MainViewModel vm) vm.ScreenTitle = screenTitle;
     }
@@ -287,6 +289,50 @@ public partial class MainWindow : FluentWindow
         var movingRight = left > (double)GetValue(PillLeftProperty);
         BeginAnimation(PillLeftProperty, new DoubleAnimation(left, movingRight ? slow : fast) { EasingFunction = ease });
         BeginAnimation(PillRightProperty, new DoubleAnimation(right, movingRight ? fast : slow) { EasingFunction = ease });
+    }
+
+    // ── Left nav highlight ──
+    // One highlight slides to the current item; its accent bar stretches while it travels.
+
+    private void Nav_Checked(object sender, RoutedEventArgs e)
+    {
+        if (NavHost.IsVisible)
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => MoveNavHighlight(animate: true)));
+    }
+
+    // Shown again, or Settings moved because the window height changed: place it without motion.
+    private void NavHost_Relayout(object sender, EventArgs e)
+    {
+        if (NavHost.IsVisible)
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => MoveNavHighlight(animate: false)));
+    }
+
+    private void NavHost_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => NavHost_Relayout(sender, EventArgs.Empty);
+
+    private void MoveNavHighlight(bool animate)
+    {
+        var item = new[] { CreatePackageNavBtn, UploadIntuneNavBtn, RemoteTestNavBtn, ApplicationsNavBtn, AdvancedNavBtn, SettingsNavBtn }
+            .FirstOrDefault(r => r.IsChecked == true);
+        NavHighlight.Visibility = item == null ? Visibility.Collapsed : Visibility.Visible;
+        if (item == null) return;
+
+        var y = item.TranslatePoint(new Point(0, 0), NavHost).Y;
+        NavHighlight.Height = item.ActualHeight;
+
+        if (!animate || !Packman.Helpers.Motion.Enabled)
+        {
+            NavHighlightShift.BeginAnimation(TranslateTransform.YProperty, null);
+            NavHighlightShift.Y = y;
+            return;
+        }
+
+        var duration = TimeSpan.FromMilliseconds(320);
+        NavHighlightShift.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(y, duration) { EasingFunction = new BackEase { Amplitude = 0.3, EasingMode = EasingMode.EaseOut } });
+        var stretch = new DoubleAnimationUsingKeyFrames { Duration = duration };
+        stretch.KeyFrames.Add(new EasingDoubleKeyFrame(26, KeyTime.FromPercent(0.35)));
+        stretch.KeyFrames.Add(new EasingDoubleKeyFrame(16, KeyTime.FromPercent(1)));
+        NavAccent.BeginAnimation(HeightProperty, stretch);
     }
 
     /// <summary>
