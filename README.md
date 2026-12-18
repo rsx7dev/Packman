@@ -151,13 +151,15 @@ under **Settings ▸ Apps ▸ Installed apps** in Windows, or with
 [Where things live on disk](docs/MANUAL.md#where-things-live-on-disk).
 
 The same release has `Packman-<version>-win-x64.zip` for running without installing: extract the
-entire archive and launch `Packman.exe`. The installer, `Packman.exe` and `Packman.dll` are
-Authenticode-signed, and a `.sha256` file beside each download holds its checksum. On first launch Packman asks only for the folder to write packages to; the PSADT
+entire archive and launch `Packman.exe`. A `.sha256` file beside each download
+holds its checksum. Releases are not Authenticode-signed yet, so Windows SmartScreen may warn when
+you run the installer: compare `Get-FileHash -Algorithm SHA256` of the download with that file
+first. On first launch Packman asks only for the folder to write packages to; the PSADT
 template is included, and `IntuneWinAppUtil.exe` is downloaded from Microsoft on your first publish.
 
 Successful [Windows CI runs](https://github.com/rsx7dev/Packman/actions/workflows/build.yml) also
 provide **Packman-community-windows** and **Packman-installer-windows** artifacts. Those are
-unsigned development builds, not releases.
+development builds, not releases.
 
 ### Build and run from source
 
