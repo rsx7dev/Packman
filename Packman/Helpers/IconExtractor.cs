@@ -63,24 +63,28 @@ public static class IconExtractor
         }
     }
 
-    public static bool CopyIconToPackage(string extractedIconPath, string packageFolderPath, string appName)
+    /// <summary>
+    /// Copies the extracted icon into the package's Icon folder. Returns the warning to show when the
+    /// copy failed; null when it was copied or there was nothing to copy.
+    /// </summary>
+    public static string? CopyIconToPackage(string extractedIconPath, string packageFolderPath, string appName)
     {
-        if (string.IsNullOrEmpty(extractedIconPath) || !File.Exists(extractedIconPath)) return false;
-        if (string.IsNullOrEmpty(packageFolderPath) || !Directory.Exists(packageFolderPath)) return false;
+        if (string.IsNullOrEmpty(extractedIconPath) || !File.Exists(extractedIconPath)) return null;
+        if (string.IsNullOrEmpty(packageFolderPath) || !Directory.Exists(packageFolderPath)) return null;
+
+        // No Icon folder: the layout in Settings leaves the icon out of the package.
+        var iconFolder = PsadtLayout.IconFolder(packageFolderPath);
+        if (!Directory.Exists(iconFolder)) return null;
 
         try
         {
-            var iconFolder = PsadtLayout.IconFolder(packageFolderPath);
-            if (!Directory.Exists(iconFolder)) return false;
-
             var sanitized = SanitizeFileName(appName);
             File.Copy(extractedIconPath, Path.Combine(iconFolder, $"{sanitized}_icon.png"), overwrite: true);
-            return true;
+            return null;
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Icon copy failed: {ex.Message}");
-            return false;
+            return $"The icon could not be saved to {iconFolder}: {ex.Message} This publish still uses it, but the package folder does not have it.";
         }
     }
 

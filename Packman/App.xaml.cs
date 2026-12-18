@@ -21,6 +21,7 @@ public partial class App : Application
         ErrorReporter.Reported += ex => Report(ex, "Something went wrong.");
 
         Helpers.LiveRegions.Enable();
+        _ = Task.Run(Housekeeping.Run);
         ThemeService.Apply(AppServices.Settings.Settings.Theme);
 
         if (AppServices.Settings.Settings.NetworkPaths.IsComplete)

@@ -62,6 +62,31 @@ jobs:
           path: artifacts/Packman-community/
           if-no-files-found: error
 
+      # The installer restores the WiX Toolset from nuget.org (installer/NuGet.config); nothing else does.
+      # The second, higher-versioned build exists only so the test can upgrade to it.
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content Packman/Packman.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $app = (Resolve-Path artifacts/Packman-community).Path
+          dotnet build installer/Packman.wixproj -c Release "-p:AppDir=$app" "-p:Version=$version" -o artifacts/installer
+          if ($LASTEXITCODE -ne 0) { throw "The installer build failed with exit code $LASTEXITCODE" }
+          dotnet build installer/Packman.wixproj -c Release "-p:AppDir=$app" "-p:Version=99.0.0" -o artifacts/installer-upgrade
+          if ($LASTEXITCODE -ne 0) { throw "The upgrade installer build failed with exit code $LASTEXITCODE" }
+          "MSI=$((Get-ChildItem artifacts/installer/*.msi).FullName)" >> $env:GITHUB_ENV
+          "UPGRADE_MSI=$((Get-ChildItem artifacts/installer-upgrade/*.msi).FullName)" >> $env:GITHUB_ENV
+
+      - name: Install, upgrade and uninstall both ways
+        shell: pwsh
+        run: installer/Test-Installer.ps1 -Msi $env:MSI -UpgradeMsi $env:UPGRADE_MSI
+
+      # Unsigned, for trying a pull request's installer; releases publish the signed one.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Packman-installer-windows
+          path: artifacts/installer/*.msi
+          if-no-files-found: error
+
   # A v* tag builds, signs and publishes a GitHub Release; the version comes from the tag.
   # Actions are pinned to commits, and the signing secrets sit behind the "release" environment's reviewers.
   release:
@@ -100,33 +125,33 @@ jobs:
         env:
           SIGNING_CERT_PFX_BASE64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
           SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        run: installer/Sign-Files.ps1 -Files artifacts/Packman/Packman.exe, artifacts/Packman/Packman.dll
+
+      # After signing, so the installer carries the signed files. This step holds no secrets.
+      - name: Build the installer
+        shell: pwsh
         run: |
-          if (-not $env:SIGNING_CERT_PFX_BASE64 -or -not $env:SIGNING_CERT_PASSWORD) {
-            throw 'Set the SIGNING_CERT_PFX_BASE64 and SIGNING_CERT_PASSWORD repository secrets; releases are never published unsigned.'
-          }
-          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
-            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
-          if (-not $signtool) { throw 'signtool.exe not found in the Windows SDK.' }
-          $files = 'artifacts/Packman/Packman.exe', 'artifacts/Packman/Packman.dll'
-          $pfx = Join-Path $env:RUNNER_TEMP 'packman-signing.pfx'
-          try {
-            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_CERT_PFX_BASE64))
-            & $signtool sign /f $pfx /p $env:SIGNING_CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $files
-            if ($LASTEXITCODE -ne 0) { throw "signtool sign failed with exit code $LASTEXITCODE" }
-            & $signtool verify /pa $files
-            if ($LASTEXITCODE -ne 0) { throw "signtool verify failed with exit code $LASTEXITCODE" }
-          }
-          finally {
-            Remove-Item -LiteralPath $pfx -Force -ErrorAction SilentlyContinue
-          }
+          $app = (Resolve-Path artifacts/Packman).Path
+          dotnet build installer/Packman.wixproj -c Release "-p:AppDir=$app" "-p:Version=$env:VERSION" -o artifacts/installer
+          if ($LASTEXITCODE -ne 0) { throw "The installer build failed with exit code $LASTEXITCODE" }
+          "MSI=artifacts/installer/Packman-$env:VERSION-win-x64.msi" >> $env:GITHUB_ENV
+
+      - name: Sign the installer
+        shell: pwsh
+        env:
+          SIGNING_CERT_PFX_BASE64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        run: installer/Sign-Files.ps1 -Files $env:MSI -Description "Packman $env:VERSION"
 
       - name: Zip and checksum
         shell: pwsh
         run: |
           $zip = "artifacts/Packman-$env:VERSION-win-x64.zip"
           Compress-Archive -Path artifacts/Packman/* -DestinationPath $zip
-          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $(Split-Path $zip -Leaf)" | Set-Content -LiteralPath "$zip.sha256"
+          foreach ($file in $zip, $env:MSI) {
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path $file -Leaf)" | Set-Content -LiteralPath "$file.sha256"
+          }
           "ZIP=$zip" >> $env:GITHUB_ENV
 
       # The runner's gh CLI, so no third-party action runs in a job that holds the signing secret.
@@ -138,5 +163,5 @@ jobs:
         run: |
           $flags = @('--verify-tag', '--generate-notes', '--title', "Packman $env:VERSION")
           if ($env:VERSION.Contains('-')) { $flags += '--prerelease' }
-          gh release create $env:REF_NAME $env:ZIP "$env:ZIP.sha256" @flags
+          gh release create $env:REF_NAME $env:MSI "$env:MSI.sha256" $env:ZIP "$env:ZIP.sha256" @flags
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE" }

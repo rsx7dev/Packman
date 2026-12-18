@@ -1,0 +1,85 @@
+<#
+.SYNOPSIS
+    Installs, upgrades and removes the Packman MSI both ways and checks where everything lands.
+.DESCRIPTION
+    Run it elevated, on a computer without Packman installed: the all-users half needs administrator rights.
+    -UpgradeMsi is the same package built with a higher version.
+#>
+param(
+    [Parameter(Mandatory)][string]$Msi,
+    [Parameter(Mandatory)][string]$UpgradeMsi
+)
+$ErrorActionPreference = 'Stop'
+$Msi = (Resolve-Path $Msi).Path
+$UpgradeMsi = (Resolve-Path $UpgradeMsi).Path
+
+$userFolder = Join-Path $env:LOCALAPPDATA 'Programs\Packman'
+$machineFolder = Join-Path $env:ProgramFiles 'Packman'
+$userShortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Packman.lnk'
+$machineShortcut = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Packman.lnk'
+$marker = 'Software\rsx7dev\Packman'
+
+function Invoke-Msi([string[]]$Arguments) {
+    $log = Join-Path $env:TEMP "packman-msi-$([guid]::NewGuid().ToString('N')).log"
+    $all = $Arguments + @('/qn', '/norestart', '/l*v', "`"$log`"")
+    $process = Start-Process msiexec.exe -ArgumentList $all -Wait -PassThru
+    if ($process.ExitCode -ne 0) {
+        Get-Content $log -Tail 80
+        throw "msiexec $($Arguments -join ' ') exited with code $($process.ExitCode)."
+    }
+}
+
+function Assert-Installed([string]$Scope) {
+    $user = $Scope -eq 'user'
+    $expected = @{
+        "$userFolder\Packman.exe"    = $user
+        "$machineFolder\Packman.exe" = -not $user
+        $userShortcut                = $user
+        $machineShortcut             = -not $user
+        "HKCU:\$marker"              = $user
+        "HKLM:\$marker"              = -not $user
+    }
+    foreach ($path in $expected.Keys) {
+        if ((Test-Path -LiteralPath $path) -ne $expected[$path]) {
+            throw "After a '$Scope' install, '$path' should $(if ($expected[$path]) { 'exist' } else { 'not exist' })."
+        }
+    }
+    $folder = if ($user) { $userFolder } else { $machineFolder }
+    foreach ($needed in 'Packman.dll', 'PSADT', 'MonacoEditor', 'LICENSE') {
+        if (-not (Test-Path -LiteralPath (Join-Path $folder $needed))) { throw "'$needed' is missing from $folder." }
+    }
+}
+
+function Assert-Removed {
+    foreach ($path in $userFolder, $machineFolder, $userShortcut, $machineShortcut, "HKCU:\$marker", "HKLM:\$marker") {
+        if (Test-Path -LiteralPath $path) { throw "'$path' is still there after the uninstall." }
+    }
+}
+
+function Get-InstalledCount {
+    $roots = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+    @(Get-ItemProperty ($roots | ForEach-Object { "$_\*" }) -ErrorAction SilentlyContinue |
+        Where-Object { $_.DisplayName -eq 'Packman' -and $_.Publisher -eq 'rsx7dev' }).Count
+}
+
+function Test-Scope([string]$Scope, [string[]]$InstallProperties) {
+    Write-Host "== ${Scope}: install"
+    Invoke-Msi (@('/i', "`"$Msi`"") + $InstallProperties)
+    Assert-Installed $Scope
+
+    # No properties on purpose: the upgrade has to find the earlier install and stay where it is.
+    Write-Host "== ${Scope}: upgrade"
+    Invoke-Msi @('/i', "`"$UpgradeMsi`"")
+    Assert-Installed $Scope
+    if ((Get-InstalledCount) -ne 1) { throw "Expected one Packman in Installed apps after the upgrade, found $(Get-InstalledCount)." }
+
+    Write-Host "== ${Scope}: uninstall"
+    Invoke-Msi @('/x', "`"$UpgradeMsi`"")
+    Assert-Removed
+}
+
+if ((Get-InstalledCount) -ne 0) { throw 'Packman is already installed on this computer; remove it before running this test.' }
+
+Test-Scope 'user' @()
+Test-Scope 'machine' @('ALLUSERS=1')
+Write-Host 'The installer passed both ways.'

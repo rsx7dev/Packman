@@ -148,7 +148,7 @@ public class PackageUpgradeService
         }
     }
 
-    private static void UpdateScript(
+    private void UpdateScript(
         string packagePath, string manufacturer, string appName, string version,
         string? oldSourceFileName, string newSourceFileName, bool newIsMsi, string? oldProductCode, string? newProductCode)
     {
@@ -163,7 +163,8 @@ public class PackageUpgradeService
         script.AppName = appName;
         script.AppVersion = version;
         script.ScriptDate = PsadtScript.TodayStamp;
-        script.ScriptAuthor = Environment.UserName;
+        // The package keeps the author it was created with; only a script without one gets today's.
+        if (string.IsNullOrWhiteSpace(script.ScriptAuthor)) script.ScriptAuthor = _layout.AuthorFor(null);
 
         if (oldSourceFileName != null)
             script.ReplaceSourceFileName(oldSourceFileName, newSourceFileName);

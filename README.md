@@ -130,16 +130,29 @@ Each area links to the part of the [manual](docs/MANUAL.md) that explains it.
 
 ### Download a release
 
-Download `Packman-<version>-win-x64.zip` from the
-[latest release](https://github.com/rsx7dev/Packman/releases/latest), extract the entire archive and
-launch `Packman.exe` after installing the runtimes listed under [Requirements](#requirements).
-`Packman.exe` and `Packman.dll` are Authenticode-signed, and the `.sha256` file beside the zip holds
-its checksum. On first launch Packman asks only for the folder to write packages to; the PSADT
+Install the runtimes listed under [Requirements](#requirements), then download
+`Packman-<version>-win-x64.msi` from the
+[latest release](https://github.com/rsx7dev/Packman/releases/latest) and run it. Setup asks who
+Packman is for:
+
+| Choice | Installs to | Administrator | Silent install |
+|---|---|---|---|
+| **Just for me** (default) | `%LocalAppData%\Programs\Packman` | Not needed | `msiexec /i Packman-<version>-win-x64.msi /qn` |
+| **For all users**, for a shared server or packaging computer | `C:\Program Files\Packman` | Needed | `msiexec /i Packman-<version>-win-x64.msi /qn ALLUSERS=1` |
+
+Either way each person keeps their own settings, sign-in and logs under `%LocalAppData%\Packman`;
+uninstalling leaves that folder alone. A newer installer upgrades in place and stays where the
+earlier one was installed. See
+[Where things live on disk](docs/MANUAL.md#where-things-live-on-disk).
+
+The same release has `Packman-<version>-win-x64.zip` for running without installing: extract the
+entire archive and launch `Packman.exe`. The installer, `Packman.exe` and `Packman.dll` are
+Authenticode-signed, and a `.sha256` file beside each download holds its checksum. On first launch Packman asks only for the folder to write packages to; the PSADT
 template is included, and `IntuneWinAppUtil.exe` is downloaded from Microsoft on your first publish.
 
 Successful [Windows CI runs](https://github.com/rsx7dev/Packman/actions/workflows/build.yml) also
-provide a **Packman-community-windows** artifact. Those are unsigned development builds, not
-releases.
+provide **Packman-community-windows** and **Packman-installer-windows** artifacts. Those are
+unsigned development builds, not releases.
 
 ### Build and run from source
 

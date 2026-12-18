@@ -1,0 +1,27 @@
+<Project Sdk="WixToolset.Sdk/6.0.2">
+
+  <!-- Builds Packman-<version>-win-x64.msi from a published Packman folder:
+       dotnet build installer/Packman.wixproj -c Release -p:AppDir=<publish folder> -p:Version=<version> -->
+  <PropertyGroup>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <Version Condition="'$(Version)' == ''">0.0.0</Version>
+    <OutputName>Packman-$(Version)-win-x64</OutputName>
+    <!-- Windows Installer takes numbers only, so 1.2.0-rc.1 installs as 1.2.0. -->
+    <MsiVersion>$([System.Text.RegularExpressions.Regex]::Match('$(Version)', '^[0-9]+\.[0-9]+\.[0-9]+').Value)</MsiVersion>
+    <DefineConstants>MsiVersion=$(MsiVersion)</DefineConstants>
+    <SuppressPdbOutput>true</SuppressPdbOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="6.0.2" />
+    <PackageReference Include="WixToolset.Netfx.wixext" Version="6.0.2" />
+    <BindPath Include="$(AppDir)" BindName="App" />
+  </ItemGroup>
+
+  <Target Name="CheckAppDir" BeforeTargets="CoreCompile">
+    <Error Condition="'$(AppDir)' == '' Or !Exists('$(AppDir)\Packman.exe')"
+           Text="Pass -p:AppDir=&lt;folder&gt; with a published Packman (it must hold Packman.exe)." />
+    <Error Condition="'$(MsiVersion)' == ''" Text="Version '$(Version)' does not start with major.minor.patch." />
+  </Target>
+
+</Project>
