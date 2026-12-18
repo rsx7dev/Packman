@@ -8,13 +8,11 @@ package on your share, lets you edit the deploy script, test the install on a re
 the `.intunewin`, and publishes it to your tenant over Microsoft Graph — detection rules,
 requirements, return codes, group assignment, code signing and supersedence included.
 
-**Community edition · Apache 2.0 · Windows / .NET 10**
+**Free and open source · Apache 2.0 · Windows / .NET 10**
 
 In a hurry? [HOWTO.md](docs/HOWTO.md) is the five-step quick start, and the [manual](docs/MANUAL.md)
-explains every screen. See [Contributing](.github/CONTRIBUTING.md), [the Community / Pro roadmap](#community-and-pro)
+explains every screen. See [Contributing](.github/CONTRIBUTING.md)
 and [private security reporting](.github/SECURITY.md).
-Existing packaging and Intune workflows stay in the free community edition. Key Vault authentication,
-WDAC catalog generation and GitLab pipelines are planned commercial integrations.
 
 ![Create package page on the Package step in the light theme, with the sample installer Contoso Reader 4.2.0 selected](docs/images/create-package-light.png)
 
@@ -36,7 +34,6 @@ The screenshots show sample data; they do not show a live tenant deployment.
 - [Get started](#get-started)
 - [Documentation](#documentation)
 - [Limits](#limits)
-- [Community and Pro](#community-and-pro)
 - [Code signing policy](#code-signing-policy)
 - [License](#license)
 
@@ -215,27 +212,6 @@ Packman is Windows-only and handles Win32 LOB apps packaged with PSADT v4. It ca
 bare `.intunewin`, edits only detection rules and assignments on a
 published app, and has no CLI or background sync. The full list is in
 [What Packman cannot do](docs/MANUAL.md#what-packman-cannot-do).
-
----
-
-## Community and Pro
-
-Packman Community is the Apache 2.0 desktop application in this repository: PSADT packaging, script
-editing, remote testing, local certificate authentication and signing, and the Intune management
-workflows. None of it needs a subscription, and no existing community feature will move behind a
-payment requirement.
-
-Three commercial integrations are planned, in this order. They are not available today, and
-release dates, pricing and licensing will be announced separately.
-
-| Priority | Pro integration | Intended outcome |
-| --- | --- | --- |
-| 1 | Key Vault authentication | Use centrally managed credentials and certificates for Intune authentication and signing, with clear access and expiry feedback. |
-| 2 | WDAC catalog generation | Capture the installed files, generate and sign a catalog, validate its coverage and export deployment evidence for App Control for Business. |
-| 3 | GitLab pipelines | Connect package source to a build, test and publish pipeline that promotes the exact tested package. |
-
-Commercial implementations live in a separate private codebase and build on the public services
-rather than forking the community app.
 
 ---
 
