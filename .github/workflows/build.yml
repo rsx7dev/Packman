@@ -85,7 +85,7 @@ jobs:
           path: artifacts/installer/*.msi
           if-no-files-found: error
 
-  # A v* tag builds, signs and publishes a GitHub Release; the version comes from the tag.
+  # A v* tag builds, signs when a certificate is set, and publishes a GitHub Release; the version comes from the tag.
   # Actions are pinned to commits, and the signing secrets sit behind the "release" environment's reviewers.
   release:
     needs: build
@@ -117,7 +117,7 @@ jobs:
         shell: pwsh
         run: dotnet publish Packman/Packman.csproj -c Release --self-contained false "-p:Version=$env:VERSION" -o artifacts/Packman
 
-      # Signs with a PFX held in the release environment's secrets.
+      # Signs with a PFX held in the release environment's secrets. Without one the release is unsigned.
       - name: Sign Packman.exe and Packman.dll
         shell: pwsh
         env:
