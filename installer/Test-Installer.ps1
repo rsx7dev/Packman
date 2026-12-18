@@ -21,10 +21,10 @@ $marker = 'Software\rsx7dev\Packman'
 
 function Invoke-Msi([string[]]$Arguments) {
     $script:log = Join-Path $env:TEMP "packman-msi-$([guid]::NewGuid().ToString('N')).log"
-    $all = $Arguments + @('/qn', '/norestart', '/l*v', "`"$log`"")
+    $all = $Arguments + @('/qn', '/norestart', '/l*v', "`"$script:log`"")
     $process = Start-Process msiexec.exe -ArgumentList $all -Wait -PassThru
     if ($process.ExitCode -ne 0) {
-        Get-Content $log -Tail 80
+        Get-Content $script:log -Tail 80
         throw "msiexec $($Arguments -join ' ') exited with code $($process.ExitCode)."
     }
 }
