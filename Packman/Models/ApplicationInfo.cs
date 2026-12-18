@@ -32,7 +32,7 @@ public class ApplicationInfo
     /// <summary>Title shown in Intune. Defaults to "Vendor Name Version" until overridden.</summary>
     public string DisplayName
     {
-        get => string.IsNullOrWhiteSpace(_displayName) ? $"{Manufacturer} {Name} {Version}".Trim() : _displayName.Trim();
+        get => string.IsNullOrWhiteSpace(_displayName) ? $"{Helpers.GroupAssignmentNamer.VendorAndName(Manufacturer, Name)} {Version}".Trim() : _displayName.Trim();
         set => _displayName = value ?? "";
     }
 

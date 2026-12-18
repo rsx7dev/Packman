@@ -56,32 +56,13 @@
   });
 
   // ── Scroll reveal ─────────────────────────────────────────────────────────
-  $$('.reveal, [data-meter]').forEach(function (el) {
+  $$('.reveal').forEach(function (el) {
     if (!('IntersectionObserver' in window)) { el.classList.add('is-in'); return; }
     var io = new IntersectionObserver(function (entries) {
       if (entries[0].isIntersecting) { el.classList.add('is-in'); io.disconnect(); }
     }, { threshold: 0.18, rootMargin: '0px 0px -40px 0px' });
     io.observe(el);
   });
-
-  // ── Window tilt and card spotlight ────────────────────────────────────────
-  if (!reduced && matchMedia('(hover: hover)').matches) {
-    $$('[data-tilt]').forEach(function (el) {
-      el.addEventListener('pointermove', function (e) {
-        var r = el.getBoundingClientRect();
-        el.style.setProperty('--ry', (((e.clientX - r.left) / r.width - 0.5) * 3).toFixed(2) + 'deg');
-        el.style.setProperty('--rx', (((e.clientY - r.top) / r.height - 0.5) * -2.4).toFixed(2) + 'deg');
-      });
-      el.addEventListener('pointerleave', function () { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); });
-    });
-    $$('.card').forEach(function (el) {
-      el.addEventListener('pointermove', function (e) {
-        var r = el.getBoundingClientRect();
-        el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-        el.style.setProperty('--my', (e.clientY - r.top) + 'px');
-      });
-    });
-  }
 
   // ── Recordings ────────────────────────────────────────────────────────────
   // Played only while on screen. With reduced motion the poster stays and the controls are shown.
@@ -90,87 +71,6 @@
     watch(video, function (v) {
       if (v) video.play().catch(function () {}); else video.pause();
     }, 0.4);
-  });
-
-  // ── Remote test illustration ──────────────────────────────────────────────
-  (function () {
-    var box = $('[data-remote]');
-    if (!box) return;
-    var log = $('[data-log]', box), status = $('[data-log-status]', box), buttons = $$('[data-mode]', box);
-    var INTRO = {
-      winrm: [['Connecting to TEST-PC-01 over WinRM', ''], ['Staging package over the C$ admin share', '']],
-      psexec: [['Starting PsExec against TEST-PC-01', ''], ['Staging package over the C$ admin share', '']],
-      sandbox: [['Starting a disposable Windows Sandbox', ''], ['Mapping the package folder read-only', '']]
-    };
-    var BODY = [
-      ['Running as NT AUTHORITY\\SYSTEM', ''],
-      ['> Invoke-AppDeployToolkit.exe Install -DeployMode Silent', 'cmd'],
-      ['[Initialization] Contoso Reader 4.2.0 x64, deployment type Install', 'phase'],
-      ['[Pre-Install] No running processes to close', 'phase'],
-      ['[Install] Executing MSI installation: ContosoReader-4.2.0-x64.msi', 'phase'],
-      ['[Install] msiexec.exe finished with exit code 0', 'phase'],
-      ['[Finalization] Install completed with exit code 0', 'good'],
-      ['Suggested detection rule: file version of ContosoReader.exe is at least 4.2.0', 'cmd']
-    ];
-    var mode = 'winrm', run = 0, active = false;
-    var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-
-    function add(text, cls, n) {
-      var line = document.createElement('span'); line.className = 'line';
-      var t = document.createElement('span'); t.className = 't';
-      var secs = 2 + n * 3 + (n > 6 ? 14 : 0);
-      t.textContent = '09:41:' + String(secs).padStart(2, '0');
-      var m = document.createElement('span'); if (cls) m.className = cls; m.textContent = text;
-      line.appendChild(t); line.appendChild(m); log.appendChild(line);
-    }
-    function setStatus(text, good) { status.textContent = 'Status: ' + text; status.classList.toggle('good', !!good); }
-    function finalState() {
-      log.textContent = '';
-      INTRO[mode].concat(BODY).forEach(function (l, n) { add(l[0], l[1], n); });
-      setStatus('installed, exit code 0', true);
-    }
-    async function play() {
-      var id = ++run;
-      while (id === run) {
-        log.textContent = ''; setStatus('running');
-        var lines = INTRO[mode].concat(BODY);
-        for (var n = 0; n < lines.length; n++) {
-          await sleep(n === 7 ? 1500 : 420 + Math.random() * 420);
-          if (id !== run) return;
-          add(lines[n][0], lines[n][1], n);
-          if (n === 8) setStatus('installed, exit code 0', true);
-        }
-        await sleep(5200);
-      }
-    }
-    buttons.forEach(function (b) {
-      b.addEventListener('click', function () {
-        mode = b.dataset.mode;
-        buttons.forEach(function (x) { x.classList.toggle('is-on', x === b); });
-        if (reduced || !active) finalState(); else play();
-      });
-    });
-    if (reduced) { finalState(); return; }
-    watch(box, function (v) {
-      if (v && !active) { active = true; play(); }
-      else if (!v && active) { active = false; run++; }
-    }, 0.4);
-  })();
-
-  // ── Count-up numbers ──────────────────────────────────────────────────────
-  $$('[data-meter]').forEach(function (meter) {
-    if (reduced) return;
-    var cells = $$('[data-count]', meter), done = false;
-    cells.forEach(function (c) { c.textContent = '0'; });
-    watch(meter, function (v) {
-      if (!v || done) return; done = true;
-      var t0 = performance.now();
-      (function tick(now) {
-        var p = Math.min(1, (now - t0) / 1400), e = 1 - Math.pow(1 - p, 3);
-        cells.forEach(function (c) { c.textContent = Math.round(Number(c.dataset.count) * e); });
-        if (p < 1) requestAnimationFrame(tick);
-      })(t0);
-    }, 0.5);
   });
 
   // ── Copy buttons ──────────────────────────────────────────────────────────
