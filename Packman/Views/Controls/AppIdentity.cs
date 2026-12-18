@@ -32,26 +32,7 @@ public class AppIdentity : Control
     public string IconPath { get => (string)GetValue(IconPathProperty); set => SetValue(IconPathProperty, value); }
 
     private static void OnIconPathChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        var path = e.NewValue as string;
-        ImageSource? image = null;
-        if (!string.IsNullOrWhiteSpace(path) && System.IO.File.Exists(path))
-        {
-            try
-            {
-                // OnLoad so the temp icon file isn't held open.
-                var bitmap = new System.Windows.Media.Imaging.BitmapImage();
-                bitmap.BeginInit();
-                bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-                bitmap.UriSource = new Uri(path, UriKind.Absolute);
-                bitmap.EndInit();
-                bitmap.Freeze();
-                image = bitmap;
-            }
-            catch { image = null; }
-        }
-        d.SetValue(IconProperty, image);
-    }
+        => d.SetValue(IconProperty, Helpers.PathToImageConverter.Load(e.NewValue as string));
 
     public static readonly DependencyProperty IsTileOnlyProperty =
         DependencyProperty.Register(nameof(IsTileOnly), typeof(bool), typeof(AppIdentity), new PropertyMetadata(false));

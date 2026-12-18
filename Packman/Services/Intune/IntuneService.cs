@@ -146,11 +146,28 @@ public partial class IntuneService
         var groups = GetAssignedGroupsAsync(id, ct);
         var stats = GetInstallationStatisticsAsync(id, ct);
         var relationships = GetApplicationRelationshipsAsync(id, ct);
-        await Task.WhenAll(groups, stats, relationships);
+        var categories = TryGetCategoriesOfAppAsync(id, ct);
+        await Task.WhenAll(groups, stats, relationships, categories);
+        detail.CategoryIds = categories.Result?.Select(c => c.Id).ToList();
+        detail.Category = string.Join(", ", categories.Result?.Select(c => c.Name) ?? []);
         detail.AssignedGroups = groups.Result;
         detail.Statistics = stats.Result;
         detail.Relationships = relationships.Result;
         return detail;
+    }
+
+    /// <summary>Null when the categories cannot be read; the page then shows none and does not offer to change them.</summary>
+    private async Task<List<AppCategory>?> TryGetCategoriesOfAppAsync(string appId, CancellationToken ct)
+    {
+        try
+        {
+            return await GetCategoriesOfAppAsync(appId, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Debug.WriteLine($"The app's categories could not be read: {ex.Message}");
+            return null;
+        }
     }
 
     private async Task<ApplicationRelationships> GetApplicationRelationshipsAsync(string appId, CancellationToken ct)
