@@ -13,6 +13,9 @@
 
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/rsx7dev/Packman" />
     <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- The icon shown for Packman in Installed apps. The shortcut takes its icon from Packman.exe. -->
+    <Icon Id="PackmanIcon" SourceFile="..\Packman\Assets\Packman.ico" />
+    <Property Id="ARPPRODUCTICON" Value="PackmanIcon" />
 
     <!-- Packman runs on the shared .NET runtime; without it the app would not start. -->
     <netfx:DotNetCompatibilityCheck Property="DOTNETDESKTOPCHECK" RuntimeType="desktop" Platform="x64" Version="10.0.0" RollForward="latestMinor" />

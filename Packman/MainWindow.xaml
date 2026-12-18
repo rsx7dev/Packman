@@ -88,10 +88,11 @@
                             AutomationProperties.AcceleratorKey="Ctrl+B" Command="{Binding ToggleNavCommand}">
                         <controls:LineIcon Data="{DynamicResource IconPanel}" Width="18" Height="18" StrokeThickness="1.7"/>
                     </Button>
-                    <!-- Mark: an amber square with a dark core. -->
-                    <Border Width="18" Height="18" CornerRadius="5" Margin="12,0,0,0" Background="{DynamicResource PrimaryBrush}">
-                        <Rectangle Width="6" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource PrimaryFgBrush}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <!-- Mark: the P of the app icon on an amber tile. -->
+                    <Border Width="18" Height="18" CornerRadius="4.5" Margin="12,0,0,0" Background="{DynamicResource PrimaryBrush}">
+                        <Path Height="10.5" Stretch="Uniform" Fill="{DynamicResource PrimaryFgBrush}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Data="F0 M19,21 a7,7 0 0 1 7,-7 h13 a9,9 0 0 1 9,9 v10 a9,9 0 0 1 -9,9 H29 v5.5 a5,5 0 0 1 -10,0 z M31,24 h6 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-6 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z"/>
                     </Border>
                     <TextBlock Text="Packman" Margin="9,0,0,0" VerticalAlignment="Center"
                                FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"/>
