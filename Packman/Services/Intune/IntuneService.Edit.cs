@@ -1,5 +1,6 @@
 using Packman.Helpers;
 using Packman.Models;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
@@ -62,8 +63,38 @@ public partial class IntuneService
         await _graph.PatchAsync($"{Base}/{appId}", payload, "Update app icon", ct);
     }
 
+    private readonly ConcurrentDictionary<string, Task<string?>> _icons = new();
+
+    /// <summary>
+    /// The app's icon as a local file, or null when it has none. Kept per app and last change, so a
+    /// list asks Intune once for each app until the app is edited.
+    /// </summary>
+    public async Task<string?> GetAppIconAsync(IntuneApplication app)
+    {
+        var name = $"{app.Id}_{app.LastModified.Ticks}";
+        var task = _icons.GetOrAdd(name, _ => FindOrDownloadIconAsync(app.Id, name));
+        try
+        {
+            return await task;
+        }
+        catch
+        {
+            // Not kept, so the next look tries again.
+            _icons.TryRemove(new KeyValuePair<string, Task<string?>>(name, task));
+            throw;
+        }
+    }
+
+    private async Task<string?> FindOrDownloadIconAsync(string appId, string name)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "Packman", "Icons");
+        if (Directory.Exists(folder) && Directory.EnumerateFiles(folder, name + ".*").FirstOrDefault() is { } saved)
+            return saved;
+        return await DownloadAppIconAsync(appId, name);
+    }
+
     /// <summary>Saves the app's icon from Intune to a temp file and returns its path; null when the app has none.</summary>
-    public async Task<string?> DownloadAppIconAsync(string appId, CancellationToken ct = default)
+    public async Task<string?> DownloadAppIconAsync(string appId, string? fileName = null, CancellationToken ct = default)
     {
         var app = (await _graph.GetAsync($"{Base}/{appId}?$select=id,largeIcon", "Get app icon", ct)).Json;
         if (!app.TryGetProperty("largeIcon", out var icon) || icon.ValueKind != JsonValueKind.Object) return null;
@@ -78,9 +109,31 @@ public partial class IntuneService
         };
         var folder = Path.Combine(Path.GetTempPath(), "Packman", "Icons");
         Directory.CreateDirectory(folder);
-        var path = Path.Combine(folder, $"{Guid.NewGuid():N}{extension}");
+        var path = Path.Combine(folder, $"{fileName ?? Guid.NewGuid().ToString("N")}{extension}");
         await File.WriteAllBytesAsync(path, Convert.FromBase64String(value), ct);
         return path;
+    }
+
+    // ── Categories ──────────────────────────────────────
+    /// <summary>The tenant categories an app is filed under.</summary>
+    public async Task<List<AppCategory>> GetCategoriesOfAppAsync(string appId, CancellationToken ct = default)
+    {
+        var categories = new List<AppCategory>();
+        await foreach (var c in _graph.GetAllPagesAsync($"{Base}/{appId}/categories?$select=id,displayName", "Read the app's categories", ct))
+            categories.Add(new AppCategory { Id = c.GetSafeString("id"), Name = c.GetSafeString("displayName") });
+        return categories.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// <summary>Files the app under <paramref name="wanted"/>: adds the missing categories and removes the rest.</summary>
+    public async Task SetAppCategoriesAsync(string appId, IReadOnlyCollection<string> current, IReadOnlyCollection<string> wanted, CancellationToken ct = default)
+    {
+        foreach (var id in wanted.Except(current, StringComparer.OrdinalIgnoreCase))
+        {
+            var payload = new Dictionary<string, string> { ["@odata.id"] = $"{GraphClient.MobileAppCategories}/{Uri.EscapeDataString(id)}" };
+            await _graph.PostAsync($"{Base}/{appId}/categories/$ref", payload, "Add category", ct);
+        }
+        foreach (var id in current.Except(wanted, StringComparer.OrdinalIgnoreCase))
+            await _graph.DeleteAsync($"{Base}/{appId}/categories/{Uri.EscapeDataString(id)}/$ref", "Remove category", ct);
     }
 
     // ── Assignments ─────────────────────────────────────

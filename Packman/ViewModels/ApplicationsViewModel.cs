@@ -1,7 +1,9 @@
 using Packman.Helpers;
 using Packman.Models;
 using Packman.Services;
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 
 namespace Packman.ViewModels;
 
@@ -436,11 +438,38 @@ public sealed class ApplicationsViewModel : ObservableObject
             if (!_glanceCache.ContainsKey(stillShown.Id)) ShowGlance(stillShown);
         }
         SelectedApp = stillShown;
+        LoadPageIcons(paged);
 
         PageDisplay = $"Page {_currentPage} of {MaxPage}";
         RangeText = _totalCount > 0 ? $"Showing {skip + 1}–{skip + paged.Count} of {_totalCount}" : "No applications";
         CanPrev = _currentPage > 1;
         CanNext = _currentPage < MaxPage;
+    }
+
+    private CancellationTokenSource? _iconsCts;
+
+    /// <summary>Fetches the icons of the rows on screen, a few at a time; a new page drops the rest.</summary>
+    private void LoadPageIcons(List<IntuneApplication> rows)
+    {
+        _iconsCts?.Cancel();
+        var ct = (_iconsCts = new CancellationTokenSource()).Token;
+        var waiting = new ConcurrentQueue<IntuneApplication>(rows.Where(a => a.IconPath.Length == 0));
+        for (var i = 0; i < Math.Min(4, waiting.Count); i++)
+            ErrorReporter.FireAndForget(async () =>
+            {
+                while (!ct.IsCancellationRequested && waiting.TryDequeue(out var app))
+                {
+                    try
+                    {
+                        app.IconPath = await _apps.GetAppIconAsync(app) ?? "";
+                    }
+                    catch (Exception ex)
+                    {
+                        // A row without its icon keeps the letter tile.
+                        Debug.WriteLine($"The icon of {app.DisplayName} could not be loaded: {ex.Message}");
+                    }
+                }
+            });
     }
 
     private void RebuildCategories()

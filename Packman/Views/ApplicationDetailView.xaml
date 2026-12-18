@@ -291,7 +291,7 @@
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Edit" VerticalAlignment="Center"
                             Click="EditInfo_Click" IsEnabled="{Binding CanEditInfo}" ToolTipService.ShowOnDisabled="True"
-                            ToolTip="Change the name, description, publisher, owner, developer and notes in Intune. Needs a sign-in."
+                            ToolTip="Change the name, description, publisher, categories, owner, developer and notes in Intune. Needs a sign-in."
                             AutomationProperties.Name="Edit app information"
                             Visibility="{Binding IsEditingInfo, Converter={StaticResource InverseBoolToVis}}"/>
                     <TextBlock Text="App information" Style="{StaticResource RailTitle}"/>
@@ -307,6 +307,7 @@
                     </DockPanel>
                     <ContentControl Style="{StaticResource KvRow}" Tag="Publisher" Content="{Binding Detail.Publisher}" Margin="0,10,0,0"/>
                     <ContentControl Style="{StaticResource KvRow}" Tag="Owner" Content="{Binding OwnerText}"/>
+                    <ContentControl Style="{StaticResource KvRow}" Tag="Category" Content="{Binding CategoryText}"/>
                 </StackPanel>
                 <StackPanel Margin="0,12,0,0" Visibility="{Binding IsEditingInfo, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="Name" Style="{StaticResource FieldLabel}"/>
@@ -329,6 +330,24 @@
                     <TextBox Style="{StaticResource TextField}" Text="{Binding EditNotes, UpdateSourceTrigger=PropertyChanged}"
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="140" VerticalContentAlignment="Top"
                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Notes"/>
+                    <TextBlock Text="Categories" Style="{StaticResource FieldLabel}" Margin="0,12,0,8"/>
+                    <!-- Every tenant category as a pill: click to add or remove. -->
+                    <ItemsControl ItemsSource="{Binding EditCategories}" Focusable="False"
+                                  Visibility="{Binding HasEditCategories, Converter={StaticResource BoolToVis}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <ToggleButton Style="{StaticResource ToggleChip}" Content="{Binding Name}"
+                                              IsChecked="{Binding IsSelected, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Style="{StaticResource SubText}" FontSize="12" TextWrapping="Wrap" Text="{Binding CategoriesHint}"
+                               Visibility="{Binding CategoriesHint, Converter={StaticResource NonEmptyToVis}}"/>
                     <TextBlock Text="{Binding InfoProblem}" FontSize="12.5" TextWrapping="Wrap" Margin="0,10,0,0"
                                Foreground="{DynamicResource BadBrush}" AutomationProperties.LiveSetting="Assertive"
                                Visibility="{Binding InfoProblem, Converter={StaticResource NonEmptyToVis}}"/>
