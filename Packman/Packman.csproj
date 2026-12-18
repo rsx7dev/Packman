@@ -24,8 +24,7 @@
     <PackageReference Include="Microsoft.Identity.Client.Broker" Version="4.93.0" />
     <PackageReference Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.93.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
-    <!-- PowerShell remoting for the Remote Test tool. Pinned to the version vendored in
-         packages/; bump both together. -->
+    <!-- PowerShell remoting for the Remote Test tool. -->
     <PackageReference Include="System.Management.Automation" Version="7.5.10" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>

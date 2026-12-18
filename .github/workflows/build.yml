@@ -19,8 +19,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # NuGet.config restores from the vendored packages/ folder, and from nuget.org only the
-      # packages mapped to it there, so this proves the vendored feed is still complete.
       - name: Restore
         run: dotnet restore Packman.sln
 

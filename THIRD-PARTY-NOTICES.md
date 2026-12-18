@@ -19,7 +19,7 @@ The font changes made for WPF are described in [Fonts/README.md](Packman/Fonts/R
 Two Microsoft components are used but not redistributed by this repository, because their license terms grant use and not redistribution (section 4(e) of the Content Prep Tool terms says you will not "share, publish, rent, or lend the software"):
 
 - **Microsoft Win32 Content Prep Tool** (`IntuneWinAppUtil.exe` 1.8.7, SHA-256 `c1ba45b5cb939e84af064bb7ff4b38fb3dfe33c8dc1078fd9b157672eae671f6`). Packman downloads it from [Microsoft-Win32-Content-Prep-Tool v1.8.7](https://github.com/microsoft/Microsoft-Win32-Content-Prep-Tool/tree/v1.8.7) on the first publish and runs it only while the hash matches. Microsoft's license terms in that repository apply to whoever downloads it.
-- **Microsoft.Management.Infrastructure.Runtime.Win 3.0.0**, a dependency of the PowerShell SDK. It is restored from nuget.org instead of the vendored feed; [third-party/nuget-external.json](third-party/nuget-external.json) records it and its [license terms](third-party/nuget-notices/Microsoft.Management.Infrastructure.Runtime.Win-3.0.0/LICENSE.txt) are retained. A built Packman still contains its files, as any application that hosts PowerShell does; read those terms before redistributing a build.
+- **Microsoft.Management.Infrastructure.Runtime.Win 3.0.0**, a dependency of the PowerShell SDK. It is restored from nuget.org like every other package, and its [license terms](third-party/nuget-notices/Microsoft.Management.Infrastructure.Runtime.Win-3.0.0/LICENSE.txt) are retained. A built Packman still contains its files, as any application that hosts PowerShell does; read those terms before redistributing a build.
 
 ## NuGet dependencies
 
@@ -27,6 +27,6 @@ The [machine-readable inventory](third-party/nuget-packages.json) records every 
 
 Some NuGet packages declare a license expression or URL without embedding a notice file. The inventory preserves that distinction; it does not classify every dependency as Apache 2.0 or claim every package is used by the desktop runtime.
 
-Update the inventory by hand after changing the vendored feed or `third-party/nuget-external.json`: one entry per `.nupkg`, with its SHA-256, and its license files copied into `third-party/nuget-notices`.
+Update the inventory by hand after changing a package reference: one entry per package, with the SHA-256 of its `.nupkg`, and its license files copied into `third-party/nuget-notices`.
 
 Desktop output includes the root license, this notice, the inventory and retained component notices. In the desktop archive, the asset folders (`Fonts`, `MonacoEditor` and `PSADT`) sit beside `Packman.exe`; omit the `Packman/` source-directory prefix from the links above to find those files.

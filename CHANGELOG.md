@@ -95,6 +95,8 @@ All notable changes to Packman are recorded here. The format follows
 
 ### Removed
 
+- The vendored `packages/` folder (149 MB of `.nupkg` files) and `NuGet.config`. Packages are
+  restored from nuget.org, and the offline build instructions are gone with them.
 - The automated tests, `check.sh` and the helper scripts are no longer in the repository, together
   with the vendored test packages. CI still restores, builds, publishes and smoke-launches the app.
 - The unused Martian Mono font.

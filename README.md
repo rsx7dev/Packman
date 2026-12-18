@@ -150,9 +150,8 @@ dotnet build Packman.sln
 dotnet run --project Packman/Packman.csproj
 ```
 
-Or open `Packman.sln` in a Visual Studio installation with .NET 10 support and run. The repository
-restores from the vendored `packages/` folder and fetches one package from nuget.org; see
-[Offline builds](.github/CONTRIBUTING.md#offline-builds).
+Or open `Packman.sln` in a Visual Studio installation with .NET 10 support and run. The first
+build restores its NuGet packages from nuget.org.
 
 ### Package your first app
 
@@ -178,7 +177,7 @@ and publish.
     [Advanced directory tools](docs/MANUAL.md#advanced--directory-tools)
   - [Where things live on disk](docs/MANUAL.md#where-things-live-on-disk) and
     [Troubleshooting](docs/MANUAL.md#troubleshooting)
-- [CONTRIBUTING.md](.github/CONTRIBUTING.md) — build, test, offline builds, project layout and releases.
+- [CONTRIBUTING.md](.github/CONTRIBUTING.md) — build, project layout and releases.
 - [CHANGELOG.md](CHANGELOG.md) — what changed in each version.
 - [SECURITY.md](.github/SECURITY.md) — how to report a vulnerability privately.
 - [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md) — what is expected of everyone taking part.

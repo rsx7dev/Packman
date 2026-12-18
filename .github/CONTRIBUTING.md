@@ -17,7 +17,7 @@ The repository has no automated test suite. CI restores, builds and publishes th
 cleanly. Everything else is validated by hand, so say in the pull request what you exercised and
 how.
 
-The repository's NuGet feed is the vendored `packages/` directory, plus nuget.org for the packages listed in `third-party/nuget-external.json`. Keep package references and the vendored feed in sync when changing dependencies. Preserve their licenses and notices, and do not vendor a package whose terms do not allow redistribution.
+NuGet packages are restored from nuget.org. When a dependency changes, update `third-party/nuget-packages.json` and keep the package's license and notice files in `third-party/nuget-notices`.
 
 ## Documentation screenshots
 
@@ -25,69 +25,6 @@ The screenshots in `docs/images` and on the website show sample data (Contoso Re
 TEST-PC-01), never a live tenant. When a screen changes, capture it again on Windows at 100%
 display scaling with the same sample data, in the theme named in the file name, and describe the
 image in its alt text.
-
-## Offline builds
-
-`NuGet.config` at the repo root points restore at `packages/`, a folder of `.nupkg`
-files checked into the repo — the project's dependency closure, transitive
-packages included. The config opens with `<clear />`, so restore ignores any feed
-configured on the machine.
-
-One package is not vendored: `Microsoft.Management.Infrastructure.Runtime.Win`, whose
-Microsoft license terms do not allow this repository to redistribute it. `NuGet.config`
-maps that package alone to nuget.org, and `third-party/nuget-external.json` records its
-version and SHA-256. The first restore on a machine therefore needs nuget.org once;
-after that the package is in the machine's NuGet cache and the build works with no
-network access. To prepare a machine that is never online, copy that `.nupkg` into its
-NuGet cache or a local feed of its own.
-
-The .NET 10 SDK and the WebView2 Runtime from [Requirements](../README.md#requirements) still have
-to be installed on the machine; neither ships as a NuGet package.
-
-### Publishing offline
-
-`packages/` also carries the `win-x64` runtime packs, so both publish modes work with
-no network:
-
-```bash
-dotnet publish Packman/Packman.csproj -r win-x64 --self-contained false -c Release
-```
-
-```bash
-dotnet publish Packman/Packman.csproj -r win-x64 --self-contained true -c Release
-```
-
-Self-contained produces a ~170 MB folder that needs no .NET install on the target. It
-pulls in the ASP.NET Core runtime pack as well as the desktop one, because
-`System.Management.Automation` carries a framework reference to `Microsoft.AspNetCore.App`.
-
-Only `win-x64` is vendored. Another RID (`win-arm64`, `win-x86`) means re-vendoring
-with that RID in the restore command below.
-
-### Adding or updating a package
-
-Do it somewhere with internet, then re-vendor:
-
-```powershell
-$feed = "https://api.nuget.org/v3/index.json"
-dotnet restore Packman.sln --source $feed --packages .\obj\pkgstage
-dotnet restore Packman\Packman.csproj -r win-x64 --source $feed --packages .\obj\pkgstage
-Get-ChildItem .\obj\pkgstage -Recurse -Filter *.nupkg | Copy-Item -Destination .\packages
-```
-
-`--source` bypasses the offline config for those commands. The second restore is what
-picks up the runtime packs — skip it and publishing breaks offline while building still
-works, which is an easy thing not to notice.
-
-Leave out any package whose license does not allow redistribution: add it to
-`third-party/nuget-external.json` and map it to nuget.org in `NuGet.config` instead.
-
-Commit the new `.nupkg` files together with the `.csproj` change, then confirm the
-result still works with no network:
-
-```bash
-dotnet restore Packman.sln --force
-```
 
 ## Releases
 
@@ -128,7 +65,6 @@ Packman/
   MonacoEditor/   the editor host page and Monaco assets
   PSADT/          bundled PSADT v4 template (script and runtime)
 docs/             the manual and the documentation screenshots
-packages/         vendored .nupkg files for restore without nuget.org
 site/             the project website (static files)
 .github/workflows/build.yml   restore, build and app startup on windows-latest; signed releases from v* tags
 ```

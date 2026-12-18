@@ -4,7 +4,6 @@
     {
       "id": "Microsoft.ApplicationInsights",
       "version": "2.22.0",
-      "archive": "packages/microsoft.applicationinsights.2.22.0.nupkg",
       "sha256": "99443addab694f4d2be3d71ae74b99bb660288b837c9deabdc7cd3af2a9cb840",
       "licenseType": "expression",
       "license": "MIT",
@@ -14,7 +13,6 @@
     {
       "id": "Microsoft.AspNetCore.App.Runtime.win-x64",
       "version": "10.0.9",
-      "archive": "packages/microsoft.aspnetcore.app.runtime.win-x64.10.0.9.nupkg",
       "sha256": "94d77b81a14fc60a189067127706c9a93d14faf3a92da07f0a29132b32507b05",
       "licenseType": "expression",
       "license": "MIT",
@@ -27,7 +25,6 @@
     {
       "id": "Microsoft.Identity.Client",
       "version": "4.93.0",
-      "archive": "packages/microsoft.identity.client.4.93.0.nupkg",
       "sha256": "5478378cec44fd5cef11bfc1cfc122d52e9472bdc82c076329828a536e157d97",
       "licenseType": "expression",
       "license": "MIT",
@@ -37,7 +34,6 @@
     {
       "id": "Microsoft.Identity.Client.Broker",
       "version": "4.93.0",
-      "archive": "packages/microsoft.identity.client.broker.4.93.0.nupkg",
       "sha256": "f1a9de6ca31ba167b0c13137361e0e85007473675eb5cb4dc5786dce042a6398",
       "licenseType": "expression",
       "license": "MIT",
@@ -47,7 +43,6 @@
     {
       "id": "Microsoft.Identity.Client.Extensions.Msal",
       "version": "4.93.0",
-      "archive": "packages/microsoft.identity.client.extensions.msal.4.93.0.nupkg",
       "sha256": "84288d460d397f90381fbc459d4929a0c5ee26ca24aa3d421e1f622d0ec63a14",
       "licenseType": "expression",
       "license": "MIT",
@@ -57,7 +52,6 @@
     {
       "id": "Microsoft.Identity.Client.NativeInterop",
       "version": "0.20.7",
-      "archive": "packages/microsoft.identity.client.nativeinterop.0.20.7.nupkg",
       "sha256": "f3a24b5fda3da5e17669370863e665bad0eb24e0c4d2e8a46a894c75406d4269",
       "licenseType": "file",
       "license": "LICENSE",
@@ -69,7 +63,6 @@
     {
       "id": "Microsoft.IdentityModel.Abstractions",
       "version": "8.14.0",
-      "archive": "packages/microsoft.identitymodel.abstractions.8.14.0.nupkg",
       "sha256": "6e40aecf55a3e7a37e2c758bbc728b702b4846a04afb7939bc3daa7c1ef15ca9",
       "licenseType": "expression",
       "license": "MIT",
@@ -79,7 +72,6 @@
     {
       "id": "Microsoft.Management.Infrastructure",
       "version": "3.0.0",
-      "archive": "packages/microsoft.management.infrastructure.3.0.0.nupkg",
       "sha256": "bd5a6b8baf5985de61f01ef03fdb240ec817e55ed3b0a237f722d78d65eab272",
       "licenseType": "expression",
       "license": "MIT",
@@ -89,7 +81,6 @@
     {
       "id": "Microsoft.Management.Infrastructure.Runtime.Unix",
       "version": "3.0.0",
-      "archive": "packages/microsoft.management.infrastructure.runtime.unix.3.0.0.nupkg",
       "sha256": "b4f959bad08df9a6e680c33200f5cefe7c1b8222a26eb134d338de0b565425ab",
       "licenseType": "expression",
       "license": "MIT",
@@ -112,7 +103,6 @@
     {
       "id": "Microsoft.NETCore.App.Runtime.win-x64",
       "version": "10.0.9",
-      "archive": "packages/microsoft.netcore.app.runtime.win-x64.10.0.9.nupkg",
       "sha256": "b681046aef7cc0ffa9fec3ad865f033c7165300bd295c4a8902f24150a3fa414",
       "licenseType": "expression",
       "license": "MIT",
@@ -125,7 +115,6 @@
     {
       "id": "Microsoft.PowerShell.CoreCLR.Eventing",
       "version": "7.5.10",
-      "archive": "packages/microsoft.powershell.coreclr.eventing.7.5.10.nupkg",
       "sha256": "6e965f7abf29e1dd9f393bac17b52055777bd09fff2a95b446918c42769178d7",
       "licenseType": "expression",
       "license": "MIT",
@@ -135,7 +124,6 @@
     {
       "id": "Microsoft.PowerShell.Native",
       "version": "700.0.0",
-      "archive": "packages/microsoft.powershell.native.700.0.0.nupkg",
       "sha256": "fd9c5048f67d9d7ec2666a8c7062041ccd7041e5e3f086640b4a41c18d9ff2d3",
       "licenseType": "expression",
       "license": "MIT",
@@ -145,7 +133,6 @@
     {
       "id": "Microsoft.Security.Extensions",
       "version": "1.4.0",
-      "archive": "packages/microsoft.security.extensions.1.4.0.nupkg",
       "sha256": "633343fdc9624fcf2d250f7869c4bb590bf4c52b9b7cc14e613cc59562661ab2",
       "licenseType": "expression",
       "license": "MIT",
@@ -155,7 +142,6 @@
     {
       "id": "Microsoft.Web.WebView2",
       "version": "1.0.2903.40",
-      "archive": "packages/microsoft.web.webview2.1.0.2903.40.nupkg",
       "sha256": "ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74",
       "licenseType": "file",
       "license": "LICENSE.txt",
@@ -168,7 +154,6 @@
     {
       "id": "Microsoft.WindowsDesktop.App.Runtime.win-x64",
       "version": "10.0.9",
-      "archive": "packages/microsoft.windowsdesktop.app.runtime.win-x64.10.0.9.nupkg",
       "sha256": "582c8ae14cd3c0f651d8bdd6fcd0d7716489b0498d96decb6fa3220330593155",
       "licenseType": "expression",
       "license": "MIT",
@@ -180,7 +165,6 @@
     {
       "id": "Newtonsoft.Json",
       "version": "13.0.4",
-      "archive": "packages/newtonsoft.json.13.0.4.nupkg",
       "sha256": "f09081d457405baf35a973fa0c50d6bf272ed683f2568c5a620a49da952f6529",
       "licenseType": "expression",
       "license": "MIT",
@@ -192,7 +176,6 @@
     {
       "id": "System.Management",
       "version": "9.0.19",
-      "archive": "packages/system.management.9.0.19.nupkg",
       "sha256": "4753a793de979de8c4a73c4b4bbf8d4e16962c5e5b24926e61ad7ed7177a48c6",
       "licenseType": "expression",
       "license": "MIT",
@@ -205,7 +188,6 @@
     {
       "id": "System.Management.Automation",
       "version": "7.5.10",
-      "archive": "packages/system.management.automation.7.5.10.nupkg",
       "sha256": "e70ed58fed60903ed4c2b74b89389ff70d7aac3cd3585add894e6d3d22240af6",
       "licenseType": "expression",
       "license": "MIT",
@@ -215,7 +197,6 @@
     {
       "id": "WPF-UI",
       "version": "4.3.0",
-      "archive": "packages/wpf-ui.4.3.0.nupkg",
       "sha256": "522f9a300fb3f3a885e7c0acbdd9b991d638f6011d2a67f3e9ccc6a3c3daad2b",
       "licenseType": "expression",
       "license": "MIT",
@@ -228,7 +209,6 @@
     {
       "id": "WPF-UI.Abstractions",
       "version": "4.3.0",
-      "archive": "packages/wpf-ui.abstractions.4.3.0.nupkg",
       "sha256": "0c4d22ee4089541c10fd65677d4e719a02eb8e25e7271743897d564ccb321ef2",
       "licenseType": "expression",
       "license": "MIT",
