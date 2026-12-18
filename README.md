@@ -1,4 +1,4 @@
-# PACKMAN
+# <img src="site/assets/logo.svg" alt="" width="32" height="32" align="top"> PACKMAN
 
 A Windows desktop app that packages Win32 applications with the **PowerShell App Deployment
 Toolkit (PSADT) v4** and publishes them to **Microsoft Intune**.
