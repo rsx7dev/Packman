@@ -198,7 +198,7 @@
       if (rel && rel.none) {
         setAll(labels, 'Releases on GitHub');
         links.forEach(function (a) { a.href = 'https://github.com/' + REPO + '/releases'; });
-        setAll(notes, 'The first signed release has not been published yet. Until then, build Packman from source.');
+        setAll(notes, 'The first release has not been published yet. Until then, build Packman from source.');
         return;
       }
       if (!rel || !rel.zip) return;
@@ -206,7 +206,7 @@
       setAll(labels, 'Download ' + rel.tag + ' for Windows');
       var parts = [rel.name];
       if (rel.size) parts.push((rel.size / 1048576).toFixed(0) + ' MB');
-      parts.push('signed, with a SHA-256 checksum');
+      parts.push('with a SHA-256 checksum');
       if (rel.date) parts.push('released ' + new Date(rel.date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }));
       setAll(notes, parts.join(' · ') + '. Needs the .NET 10 Desktop Runtime.');
       $$('[data-zip-name]').forEach(function (el) { el.textContent = rel.name; });

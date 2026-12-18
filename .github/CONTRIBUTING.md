@@ -32,7 +32,8 @@ image in its alt text.
 2. Tag the commit `v<major>.<minor>.<patch>` (a `-suffix` such as `-beta.1` makes a pre-release)
    and push the tag. The version comes from the tag; `Packman.csproj` is not edited.
 3. The `release` job in `.github/workflows/build.yml` builds with that version, signs
-   `Packman.exe` and `Packman.dll`, builds and signs the installer from `installer/`, and creates
+   `Packman.exe` and `Packman.dll` when a certificate is set, builds the installer from
+   `installer/` and signs it the same way, and creates
    a GitHub Release with `Packman-<version>-win-x64.msi`, `Packman-<version>-win-x64.zip`, their
    `.sha256` files and generated notes.
 
@@ -50,8 +51,7 @@ installer/Test-Installer.ps1 -Msi artifacts/installer/Packman-1.2.0-win-x64.msi 
 ```
 
 Signing needs two repository secrets: `SIGNING_CERT_PFX_BASE64` (the code-signing PFX, base64) and
-`SIGNING_CERT_PASSWORD`. Without them the job fails rather than publish unsigned files. The workflow
-comment shows the Azure Trusted Signing alternative.
+`SIGNING_CERT_PASSWORD`. Without them the job warns and publishes the release unsigned.
 
 ## Project layout
 
