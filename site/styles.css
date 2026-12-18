@@ -228,5 +228,12 @@ svg.fill, svg .fill { fill: currentColor; stroke: none; }
 
 /* ── How to ── */
 .section-intro { color: var(--muted); max-width: 660px; margin: 14px 0 0; }
-.howto-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 9px; font-size: .97rem; }
-.row-copy h3 { font-size: 1.45rem; }
+.howto { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4vw, 56px); align-items: start; padding: 48px 0; border-top: 1px solid var(--line); margin-top: 48px; }
+.howto + .howto { margin-top: 0; }
+.howto.text-only { grid-template-columns: minmax(0, 720px); }
+.howto .window { position: sticky; top: 84px; }
+.howto h3 { font-size: 1.45rem; }
+.howto-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; font-size: .97rem; }
+.howto-steps code, .howto-note code { white-space: normal; overflow-wrap: anywhere; }
+.howto-note { font-size: .9rem; color: var(--muted); padding-left: 14px; border-left: 2px solid var(--line); }
+@media (max-width: 900px) { .howto { grid-template-columns: 1fr; } .howto .window { position: static; } }
