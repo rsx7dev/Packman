@@ -142,7 +142,8 @@ Packman is for:
 
 Either way each person keeps their own settings, sign-in and logs under `%LocalAppData%\Packman`;
 uninstalling leaves that folder alone. A newer installer upgrades in place and stays where the
-earlier one was installed. See
+earlier one was installed; a silent upgrade of an all-users install needs `ALLUSERS=1` again, and
+setup stops with a message instead of installing a second copy the other way. See
 [Where things live on disk](docs/MANUAL.md#where-things-live-on-disk).
 
 The same release has `Packman-<version>-win-x64.zip` for running without installing: extract the

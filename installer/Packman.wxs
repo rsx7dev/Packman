@@ -19,19 +19,24 @@
     <Launch Condition="Installed OR DOTNETDESKTOPCHECK = &quot;0&quot;"
             Message="Packman needs the .NET 10 Desktop Runtime (x64). Install it from https://dotnet.microsoft.com/download/dotnet/10.0 and run this setup again." />
 
-    <!-- An upgrade stays where the earlier version is. Setup only sees an all-users install when it
-         looks for one, so the marker written below is read before related products are searched. -->
+    <!-- An upgrade stays where the earlier version is. Windows Installer settles "just for me" or "all users"
+         when setup starts, so the dialogs switch to all users before they hand over, and a silent
+         run that would put a second copy beside the first is refused with the switch to use. -->
     <Property Id="MACHINEINSTALL">
       <RegistrySearch Id="MachineInstallMarker" Root="HKLM" Key="Software\rsx7dev\Packman" Name="Installed" Type="raw" Bitness="always64" />
     </Property>
-    <SetProperty Id="ALLUSERS" Value="1" After="AppSearch" Sequence="both" Condition="MACHINEINSTALL AND NOT Installed" />
-    <SetProperty Action="ClearPerUser" Id="MSIINSTALLPERUSER" Value="{}" After="SetALLUSERS" Sequence="both" Condition="MACHINEINSTALL AND NOT Installed" />
+    <Property Id="USERINSTALL">
+      <RegistrySearch Id="UserInstallMarker" Root="HKCU" Key="Software\rsx7dev\Packman" Name="Installed" Type="raw" />
+    </Property>
+    <SetProperty Id="ALLUSERS" Value="1" After="AppSearch" Sequence="ui" Condition="MACHINEINSTALL AND NOT Installed" />
+    <SetProperty Action="ClearPerUser" Id="MSIINSTALLPERUSER" Value="{}" After="SetALLUSERS" Sequence="ui" Condition="MACHINEINSTALL AND NOT Installed" />
     <InstallUISequence>
       <FindRelatedProducts After="ClearPerUser" />
     </InstallUISequence>
-    <InstallExecuteSequence>
-      <FindRelatedProducts After="ClearPerUser" />
-    </InstallExecuteSequence>
+    <Launch Condition="Installed OR NOT MACHINEINSTALL OR ALLUSERS = 1"
+            Message="Packman is installed for all users on this computer. To upgrade it, run this setup with ALLUSERS=1, or without /qn so it can switch by itself." />
+    <Launch Condition="Installed OR NOT USERINSTALL OR NOT (ALLUSERS = 1)"
+            Message="Packman is installed just for you on this computer. To upgrade it, run this setup without ALLUSERS=1. To install it for all users instead, uninstall it first." />
 
     <!-- The folder id is not a public property on purpose: setup works out the path again after the
          choice between "just for me" and "all users", instead of keeping the one resolved before it. -->

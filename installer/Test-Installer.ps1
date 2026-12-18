@@ -19,13 +19,13 @@ $userShortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Pa
 $machineShortcut = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Packman.lnk'
 $marker = 'Software\rsx7dev\Packman'
 
-function Invoke-Msi([string[]]$Arguments) {
+function Invoke-Msi([string[]]$Arguments, [int]$ExpectedExitCode = 0) {
     $script:log = Join-Path $env:TEMP "packman-msi-$([guid]::NewGuid().ToString('N')).log"
     $all = $Arguments + @('/qn', '/norestart', '/l*v', "`"$script:log`"")
     $process = Start-Process msiexec.exe -ArgumentList $all -Wait -PassThru
-    if ($process.ExitCode -ne 0) {
+    if ($process.ExitCode -ne $ExpectedExitCode) {
         Get-Content $script:log -Tail 80
-        throw "msiexec $($Arguments -join ' ') exited with code $($process.ExitCode)."
+        throw "msiexec $($Arguments -join ' ') exited with code $($process.ExitCode), expected $ExpectedExitCode."
     }
 }
 
@@ -69,14 +69,18 @@ function Get-InstalledCount {
         Where-Object { $_.DisplayName -eq 'Packman' -and $_.Publisher -eq 'rsx7dev' }).Count
 }
 
-function Test-Scope([string]$Scope, [string[]]$InstallProperties) {
+function Test-Scope([string]$Scope, [string[]]$Properties, [string[]]$OtherScopeProperties) {
     Write-Host "== ${Scope}: install"
-    Invoke-Msi (@('/i', "`"$Msi`"") + $InstallProperties)
+    Invoke-Msi (@('/i', "`"$Msi`"") + $Properties)
     Assert-Installed $Scope
 
-    # No properties on purpose: the upgrade has to find the earlier install and stay where it is.
+    # A silent upgrade the other way would leave two copies, so setup has to refuse it (1603) and change nothing.
+    Write-Host "== ${Scope}: upgrade the other way is refused"
+    Invoke-Msi (@('/i', "`"$UpgradeMsi`"") + $OtherScopeProperties) -ExpectedExitCode 1603
+    Assert-Installed $Scope
+
     Write-Host "== ${Scope}: upgrade"
-    Invoke-Msi @('/i', "`"$UpgradeMsi`"")
+    Invoke-Msi (@('/i', "`"$UpgradeMsi`"") + $Properties)
     Assert-Installed $Scope
     if ((Get-InstalledCount) -ne 1) { throw "Expected one Packman in Installed apps after the upgrade, found $(Get-InstalledCount)." }
 
@@ -88,13 +92,13 @@ function Test-Scope([string]$Scope, [string[]]$InstallProperties) {
 if ((Get-InstalledCount) -ne 0) { throw 'Packman is already installed on this computer; remove it before running this test.' }
 
 try {
-    Test-Scope 'user' @()
-    Test-Scope 'machine' @('ALLUSERS=1')
+    Test-Scope 'user' @() @('ALLUSERS=1')
+    Test-Scope 'machine' @('ALLUSERS=1') @()
 }
 catch {
     # What the last msiexec run decided, for a failure that is not an msiexec error.
-    Select-String -LiteralPath $script:log -Pattern 'Doing action: (Set|Clear|AppSearch|FindRelated)', 'PROPERTY CHANGE', 'Property\(.\): (ALLUSERS|MSIINSTALLPERUSER|MACHINEINSTALL|InstallFolder|WIX_UPGRADE_DETECTED)' |
-        Where-Object { $_.Line -match 'ALLUSERS|MSIINSTALLPERUSER|MACHINEINSTALL|InstallFolder|WIX_UPGRADE|Doing action' } |
+    Select-String -LiteralPath $script:log -Pattern 'Doing action: (Set|Clear|AppSearch|FindRelated)', 'PROPERTY CHANGE', 'Property\(.\): (ALLUSERS|MSIINSTALLPERUSER|MACHINEINSTALL|USERINSTALL|InstallFolder|WIX_UPGRADE_DETECTED)' |
+        Where-Object { $_.Line -match 'ALLUSERS|MSIINSTALLPERUSER|INSTALL|InstallFolder|WIX_UPGRADE|Doing action' } |
         ForEach-Object { Write-Host $_.Line }
     throw
 }

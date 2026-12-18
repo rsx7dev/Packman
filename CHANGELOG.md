@@ -12,7 +12,7 @@ All notable changes to Packman are recorded here. The format follows
 - An installer: releases now include `Packman-<version>-win-x64.msi` beside the zip. Setup asks
   whether Packman is **Just for me** (`%LocalAppData%\Programs\Packman`, no administrator) or
   **For all users** (`C:\Program Files\Packman`), checks for the .NET 10 Desktop Runtime, adds a
-  Start menu shortcut and upgrades in place. `ALLUSERS=1` installs for all users silently.
+  Start menu shortcut and upgrades in place. `ALLUSERS=1` installs or upgrades for all users silently.
 - Settings ▸ Packaging ▸ **Script author** sets what is written to `AppScriptAuthor` (empty keeps
   the Windows user name), and the Package step has a **Script author** field for one package.
 - Packman tidies up after itself at startup: logs older than 90 days in its local logs folder, and
