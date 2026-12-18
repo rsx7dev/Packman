@@ -9,6 +9,17 @@ All notable changes to Packman are recorded here. The format follows
 
 ### Added
 
+- An installer: releases now include `Packman-<version>-win-x64.msi` beside the zip. Setup asks
+  whether Packman is **Just for me** (`%LocalAppData%\Programs\Packman`, no administrator) or
+  **For all users** (`C:\Program Files\Packman`), checks for the .NET 10 Desktop Runtime, adds a
+  Start menu shortcut and upgrades in place. `ALLUSERS=1` installs or upgrades for all users silently.
+- Settings ▸ Packaging ▸ **Script author** sets what is written to `AppScriptAuthor` (empty keeps
+  the Windows user name), and the Package step has a **Script author** field for one package.
+- Packman tidies up after itself at startup: logs older than 90 days in its local logs folder, and
+  WinGet downloads and extracted icons older than 7 days. A logs folder set in Settings is left alone.
+- Create checks that you can write to the packages folder before it starts, and says which folder
+  needs Modify rights instead of "Access to the path is denied".
+
 - Settings ▸ Code signing: **What to sign** chooses between all PowerShell files (as before), the
   deploy script only, or the deploy script plus files, folders and wildcards you list, which can
   reach scripts under `Files`.
@@ -104,6 +115,13 @@ All notable changes to Packman are recorded here. The format follows
 
 ### Fixed
 
+- Upgrading a package no longer replaces its script author with whoever ran the upgrade.
+- A publish that could not copy the signed scripts and the `.intunewin` back to the package folder
+  now says so in the result, not only in the log.
+- An icon that could not be saved into the package is reported on the Package step instead of
+  being dropped silently.
+- The packages folder check also tries to create a folder, so a share that allows files but not
+  folders is caught at setup.
 - Script editor: Ctrl+C, Ctrl+X and Ctrl+V, the context menu's Cut, Copy and Paste, and the same
   keys in the Functions search box now use the Windows clipboard directly.
 - Application detail: the page scrollbar sits in the right margin instead of against the cards.

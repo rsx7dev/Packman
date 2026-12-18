@@ -812,7 +812,7 @@ public class UploadStepViewModel : PublishFormViewModel
         ReviewName = appInfo.Name;
         ReviewVendor = appInfo.Manufacturer;
         ReviewVersion = appInfo.Version;
-        ReviewAuthor = string.IsNullOrWhiteSpace(appInfo.Author) ? Environment.UserName : appInfo.Author;
+        ReviewAuthor = Settings.PackageLayout.AuthorFor(appInfo.Author);
         ReviewArchitecture = appInfo.Architecture;
         ReviewContext = appInfo.InstallContext;
         ReviewPackageType = appInfo.PackageType;

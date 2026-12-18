@@ -111,6 +111,15 @@ public class AppSettings
         /// <summary>How a new package's folder is named: %vendor%, %appName%, and one '\' for a vendor folder.</summary>
         // Same text as PackagePaths.DefaultFolderTemplate; a literal so this model compiles on its own.
         public string FolderNameTemplate { get; set; } = "%vendor%_%appName%";
+
+        /// <summary>Written to AppScriptAuthor in new packages. Empty uses the Windows user name.</summary>
+        public string ScriptAuthor { get; set; } = "";
+
+        /// <summary>The author for one package: its own, else the one set here, else the Windows user name.</summary>
+        public string AuthorFor(string? packageAuthor) =>
+            !string.IsNullOrWhiteSpace(packageAuthor) ? packageAuthor.Trim()
+            : !string.IsNullOrWhiteSpace(ScriptAuthor) ? ScriptAuthor.Trim()
+            : Environment.UserName;
     }
 
     public class GroupAssignmentConfig

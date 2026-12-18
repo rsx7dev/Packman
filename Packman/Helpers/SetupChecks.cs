@@ -15,20 +15,32 @@ public static class SetupChecks
         if (!Directory.Exists(path))
             return new("bad", "This folder does not exist or cannot be reached. Create it, or check the name and your access.");
 
-        var probe = Path.Combine(path, $".packman-write-test-{Guid.NewGuid():N}.tmp");
+        return WriteProblem(path) == null
+            ? new("ok", "Folder found and writable.")
+            : new("warn", "Folder found, but you cannot create folders and files in it. Packman cannot build packages or " +
+                "write packman.id there. You can continue and fix access later.");
+    }
+
+    /// <summary>
+    /// Why this user cannot make a folder and a file in <paramref name="folder"/>, or null when both work.
+    /// A package needs both rights, and a share can grant one without the other.
+    /// </summary>
+    public static string? WriteProblem(string folder)
+    {
+        var probe = Path.Combine(folder, $".packman-write-test-{Guid.NewGuid():N}");
         try
         {
-            File.WriteAllText(probe, "");
-            return new("ok", "Folder found and writable.");
+            Directory.CreateDirectory(probe);
+            File.WriteAllText(Path.Combine(probe, "test.tmp"), "");
+            return null;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            return new("warn", "Folder found, but it is read-only for you. Packman cannot write packman.id there, " +
-                "so it will not link packages to their Intune app. You can continue and fix access later.");
+            return ex.Message;
         }
         finally
         {
-            try { File.Delete(probe); } catch (Exception) { }
+            try { Directory.Delete(probe, recursive: true); } catch (Exception) { }
         }
     }
 

@@ -40,7 +40,8 @@ with the Graph permissions described under [Authentication](#authentication). Th
 On first launch, until the packages folder is set, Packman opens a short setup instead of
 the main window: **Packages folder**, the folder every package is written to (a network share or a
 local folder). **Get started** checks it: the folder must exist (a write test creates and deletes a
-temp file; a read-only folder only warns that `packman.id` cannot be written). It is saved, the main
+temp folder with a file in it; a folder you cannot write to only warns that packages cannot be
+built there). It is saved, the main
 window opens, and setup is not shown again. Closing it unfinished ends the app.
 
 **PSADT template** is optional. **Built-in** uses the template that comes with Packman. **My own**
@@ -214,6 +215,9 @@ into the `.intunewin`) and `Intune` (the built `.intunewin` and `packman.id`). T
   in the names become underscores. The version is always its own subfolder below, so
   `%appVersion%` is refused, as is a format without `%appName%`. Upgrade puts a new version
   beside the existing one whatever the format is now.
+- **Script author** — written to `AppScriptAuthor` in each new package's script. Empty uses your
+  Windows user name. The Package step can set another author for one package, and Upgrade keeps
+  the author the package already has.
 - **Icon** (on by default) — keep the app icon in `Icon`. Off: the icon is extracted for the
   upload and not kept.
 - **Extra folders** — plain folder names (not `Application`, `Intune` or `Icon`; no `\` or `/`;
@@ -701,7 +705,7 @@ The old package is copied forward — keeping your script edits and everything u
 new one: the file under the generated `## MSI Installation` / `## EXE Installation` heading, or
 else the first `.msi` or `.exe` the script runs from `Files\`. Prerequisites and helper scripts it
 also references are left alone, and the status line names them. The script metadata and MSI product
-code are refreshed, and the icon is carried over. If the script names no installer, the old one is
+code are refreshed (the script author stays as it was), and the icon is carried over. If the script names no installer, the old one is
 left next to the new one and the status line says so. Switching between MSI and EXE leaves the
 install and uninstall commands for you to rewrite; the status line says so, and an unknown product
 code is left as `{PRODUCT-CODE-PLACEHOLDER}`, which the preflight check flags. The wizard then continues exactly as for a new package. Nothing is superseded
@@ -858,10 +862,24 @@ hidden behind a **Grant access** button.
 | Upload logs | `<Upload logs folder>\Upload\<App>-<date>.log`; default `%LocalAppData%\Packman\Logs` |
 | Update logs | `<Upload logs folder>\Update\<App>-<date>.log` |
 | Crash / error logs | `%LocalAppData%\Packman\Logs\Errors\error-<date>.log` |
+| Sign-in token cache | `%LocalAppData%\Packman\msal.cache`, encrypted for your Windows account |
+| Build copy for a publish | `%LocalAppData%\Packman\Build\`, removed when the publish ends |
+| Downloaded `IntuneWinAppUtil.exe` | `%LocalAppData%\Packman\Tools\` |
+| WinGet downloads | `%LocalAppData%\Packman\WinGet\<package id>\` |
+| Unpacked template zips | `%LocalAppData%\Packman\Templates\` |
+| Sandbox test sessions | `%LocalAppData%\Packman\Sandbox\` |
+| Extracted icons | `%TEMP%\Packman\` |
 | Editor cache | `%LocalAppData%\Packman\WebView2\` |
+| Packman itself, installed | `%LocalAppData%\Programs\Packman` (just for me) or `C:\Program Files\Packman` (all users) |
 | Packages | `<Intune applications path>\<Vendor>_<AppName>\<Version>\` (the folder name follows Settings ▸ Packaging ▸ Package layout) |
 | `packman.id` link file | `<package>\Intune\`, next to the `.intunewin`; written on a successful upload or republish |
 | Staged test copy | `<Staging Folder>\Packman\...` on the target, default `C:\ProgramData\Packman` (SYSTEM and Administrators only) |
+
+Everything under `%LocalAppData%\Packman` belongs to the signed-in Windows user, also when Packman
+is installed for all users of a server. Each time it starts, Packman deletes logs older than 90
+days from `%LocalAppData%\Packman\Logs`, and WinGet downloads and extracted icons older than 7
+days. A logs folder you set yourself is never cleaned. Uninstalling Packman leaves
+`%LocalAppData%\Packman` in place.
 
 ---
 
@@ -958,6 +976,8 @@ Known limits, so you do not go looking:
 | Upload failed partway | Read the per-upload log under `<Upload logs folder>\Upload\` (default `%LocalAppData%\Packman\Logs`); its path is printed at the start of the run. Packman tries to delete a known half-created app. If publication was confirmed or is uncertain it keeps the app and shows its ID, so check Intune before retrying. |
 | Publish warning: *Intune did not report it as published within … minutes* | The app and its content are in Intune, but Intune was still processing them. The warning lists the supersedence and group assignments that were not done; add them on the app's Deployment tab once the app reads *Published*. Raise **Wait for Intune processing** under Settings ▸ Intune defaults to wait longer next time. |
 | Group not assigned after upload | The name did not resolve to an Entra group. The log names it under *GROUP ASSIGNMENT*. |
+| Create: *Packman cannot create folders and files in …* | Your account can read the packages folder but not write to it. Ask for Modify rights on that folder, or set another one under Settings ▸ Packaging. The setup checklist on the Create page shows the same check. |
+| Publish result: *could not be copied back to …* or *packman.id could not be written* | The app is in Intune, signed, but the package folder was not writable: it keeps unsigned scripts and no `.intunewin`, and without `packman.id` Packman will not offer Republish content or Edit script for the app. Fix the access and republish. |
 | Settings will not save | Packman writes to `%LocalAppData%\Packman\`; the page reports the actual error under the **Save settings** button. |
 
 ---

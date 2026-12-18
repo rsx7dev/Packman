@@ -36,8 +36,14 @@ public partial class IntuneUploadService
     /// <summary>Notifications and timing applied to every assignment of the current upload.</summary>
     private AssignmentOptions _assignmentOptions = new();
 
-    /// <summary>Why packman.id could not be written after a successful upload; null when it was.</summary>
-    public string? LinkWarning { get; private set; }
+    private string? _copyBackWarning;
+    private string? _linkWarning;
+
+    /// <summary>What a successful upload could not write back to the package folder; null when it wrote everything.</summary>
+    public string? ShareWarning =>
+        _copyBackWarning == null ? _linkWarning
+        : _linkWarning == null ? _copyBackWarning
+        : $"{_copyBackWarning}{Environment.NewLine}{_linkWarning}";
 
     /// <summary>
     /// How long a new upload waits for Intune to report the app as published before it gives up
@@ -66,7 +72,7 @@ public partial class IntuneUploadService
         string? createdAppId = null;
         string? committedAppId = null;
         RollbackSucceeded = null;
-        LinkWarning = null;
+        _copyBackWarning = _linkWarning = null;
         _followUpWarnings.Clear();
 
         try
@@ -237,7 +243,7 @@ public partial class IntuneUploadService
     /// <summary>Links the package folder to the app through Intune\packman.id. A failed write never fails the upload.</summary>
     private void WriteLink(string packagePath, string appId, string displayName, string displayVersion, IntuneWinInfo intuneWin, UploadLogger log)
     {
-        LinkWarning = PackageMarker.Save(packagePath, new PackageMarker.Link
+        _linkWarning = PackageMarker.Save(packagePath, new PackageMarker.Link
         {
             AppId = appId,
             TenantId = _tenantId,
@@ -247,10 +253,10 @@ public partial class IntuneUploadService
             IntunewinFileName = Path.GetFileName(intuneWin.IntuneWinPath),
             UnencryptedSize = intuneWin.UnencryptedContentSize,
         });
-        if (LinkWarning == null)
+        if (_linkWarning == null)
             log.Success($"Linked the package folder to app {appId} ({PackageMarker.PathFor(packagePath)})");
         else
-            log.Warning(LinkWarning);
+            log.Warning(_linkWarning);
     }
 
     private void RecordFollowUpWarning(string message, UploadLogger log)
@@ -299,9 +305,9 @@ public partial class IntuneUploadService
 
     /// <summary>
     /// Puts the signed scripts and the built .intunewin back in the package folder, so it holds what was published.
-    /// A share that can't be written only earns a warning.
+    /// A share that can't be written only earns a warning, shown with the result.
     /// </summary>
-    private static void CopyBackToShare(string packagePath, LocalBuild build, IReadOnlyList<string> signed, string intuneWinFile, UploadLogger log)
+    private void CopyBackToShare(string packagePath, LocalBuild build, IReadOnlyList<string> signed, string intuneWinFile, UploadLogger log)
     {
         try
         {
@@ -320,8 +326,8 @@ public partial class IntuneUploadService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            log.Warning($"The package was built and signed, but the signed files could not be copied back to {packagePath}: {ex.Message} " +
-                        "The upload goes ahead from the private copy.");
+            _copyBackWarning = $"Intune has the signed package, but the signed scripts and the .intunewin could not be copied back to {packagePath}: {ex.Message}";
+            log.Warning(_copyBackWarning + " The upload goes ahead from the private copy.");
         }
     }
 

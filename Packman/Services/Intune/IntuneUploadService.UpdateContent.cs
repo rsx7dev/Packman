@@ -23,7 +23,7 @@ public partial class IntuneUploadService
 
         using var log = new UploadLogger(string.IsNullOrWhiteSpace(appName) ? appId : appName, "Update");
         using var build = LocalBuild.Create();
-        LinkWarning = null;
+        _copyBackWarning = _linkWarning = null;
 
         try
         {

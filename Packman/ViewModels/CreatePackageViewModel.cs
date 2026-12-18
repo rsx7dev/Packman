@@ -176,6 +176,10 @@ public class CreatePackageViewModel : ObservableObject
         set => Set(ref _architecture, value, [nameof(PreviewMeta), nameof(MsiWarnings), nameof(HasMsiWarnings)]);
     }
 
+    private string _scriptAuthor = "";
+    /// <summary>This package's AppScriptAuthor; empty uses the author from Settings.</summary>
+    public string ScriptAuthor { get => _scriptAuthor; set => Set(ref _scriptAuthor, value); }
+
     public MsiInfoService.MsiInfo? CurrentMsiInfo
     {
         get => _currentMsiInfo;
@@ -623,6 +627,7 @@ public class CreatePackageViewModel : ObservableObject
             ExtraSources = ExtraSources.ToList(),
             InstallContext = installContext,
             Architecture = string.IsNullOrWhiteSpace(Architecture) ? "x64" : Architecture.Trim(),
+            Author = ScriptAuthor.Trim(),
             InstallArguments = InstallArguments.Trim(),
             UninstallArguments = UninstallArguments.Trim()
         };
@@ -664,16 +669,16 @@ public class CreatePackageViewModel : ObservableObject
         return check.PackageExists ? check.ExistingPath : null;
     }
 
-    private IReadOnlyList<string> _scriptWarnings = [];
+    private IReadOnlyList<string> _packageWarnings = [];
 
-    /// <summary>What the generator could not write into the script; shown on the Package step until the next build.</summary>
-    public IReadOnlyList<string> ScriptWarnings
+    /// <summary>What the build could not write into the script or the package; shown on the Package step until the next build.</summary>
+    public IReadOnlyList<string> PackageWarnings
     {
-        get => _scriptWarnings;
-        private set => Set(ref _scriptWarnings, value, [nameof(HasScriptWarnings)]);
+        get => _packageWarnings;
+        private set => Set(ref _packageWarnings, value, [nameof(HasPackageWarnings)]);
     }
 
-    public bool HasScriptWarnings => _scriptWarnings.Count > 0;
+    public bool HasPackageWarnings => _packageWarnings.Count > 0;
 
     public async Task<string?> GenerateAsync(AppSettings settings, bool overwriteExisting = false)
     {
@@ -681,7 +686,7 @@ public class CreatePackageViewModel : ObservableObject
         if (!Validate()) return null;
 
         IsGenerating = true;
-        ScriptWarnings = [];
+        PackageWarnings = [];
         StatusText = "Copying the PSADT template and source files…";
         ActivityLog.Shared.Section($"Creating package {AppName} {Version}");
         _cts = new CancellationTokenSource();
@@ -698,20 +703,33 @@ public class CreatePackageViewModel : ObservableObject
                 return null;
             }
 
+            // Asked up front: a denied copy halfway through only says "Access to the path is denied".
+            if (Directory.Exists(outputPath) && await Task.Run(() => SetupChecks.WriteProblem(outputPath)) is { } denied)
+            {
+                StatusText = $"Packman cannot create folders and files in {outputPath}: {denied} " +
+                             "Ask for Modify rights on that folder, or set another packages folder in Settings.";
+                ActivityLog.Shared.Error(StatusText);
+                return null;
+            }
+
             var appInfo = BuildApplicationInfo();
 
             var generator = new PSADTGenerator(outputPath, templatePath, settings.PackageLayout);
             var result = await generator.CreatePackageAsync(appInfo, overwriteExisting, _cts.Token);
             var packagePath = result.PackagePath;
 
-            if (!string.IsNullOrEmpty(ExtractedIconPath))
-                IconExtractor.CopyIconToPackage(ExtractedIconPath, packagePath, appInfo.Name);
+            var warnings = result.Warnings.ToList();
+            if (IconExtractor.CopyIconToPackage(ExtractedIconPath, packagePath, appInfo.Name) is { } iconProblem)
+            {
+                warnings.Add(iconProblem);
+                ActivityLog.Shared.Warning(iconProblem);
+            }
 
             CurrentPackagePath = packagePath;
-            ScriptWarnings = result.Warnings;
-            StatusText = result.Warnings.Count == 0
+            PackageWarnings = warnings;
+            StatusText = warnings.Count == 0
                 ? $"Package created · {DateTime.Now:HH:mm:ss}"
-                : $"Package created · {DateTime.Now:HH:mm:ss} · the script needs attention";
+                : $"Package created · {DateTime.Now:HH:mm:ss} · needs attention";
             ActivityLog.Shared.Success($"Package created: {packagePath}");
             Debug.WriteLine($"Package created: {packagePath}");
             return packagePath;
@@ -725,7 +743,9 @@ public class CreatePackageViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusText = $"Error: {ex.Message}";
+            StatusText = ex is UnauthorizedAccessException
+                ? $"Error: {ex.Message} Check that you have Modify rights on the packages folder and on this application's folder in it."
+                : $"Error: {ex.Message}";
             ActivityLog.Shared.Error(StatusText);
             Debug.WriteLine($"Package generation failed: {ex}");
             return null;
@@ -751,9 +771,10 @@ public class CreatePackageViewModel : ObservableObject
         ExtractedIconPath = "";
         UserInstall = false;
         Architecture = "x64";
+        ScriptAuthor = "";
         CurrentMsiInfo = null;
         CurrentPackagePath = "";
-        ScriptWarnings = [];
+        PackageWarnings = [];
         StatusText = "";
         InstallArguments = "";
         UninstallArguments = "";

@@ -220,7 +220,9 @@
         if (res.status === 404) return { none: true };
         if (!res.ok) throw new Error('GitHub answered ' + res.status);
         return res.json().then(function (j) {
-          var zip = (j.assets || []).filter(function (a) { return /-win-x64\.zip$/.test(a.name); })[0];
+          // The installer when the release has one, else the zip.
+          var named = function (ext) { return (j.assets || []).filter(function (a) { return a.name.slice(-ext.length) === ext; })[0]; };
+          var zip = named('-win-x64.msi') || named('-win-x64.zip');
           return zip ? { tag: j.tag_name, name: zip.name, zip: zip.browser_download_url, size: zip.size, date: j.published_at } : null;
         });
       })
