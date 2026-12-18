@@ -1,0 +1,46 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Packman" xmlns:controls="clr-namespace:Packman.Views.Controls" x:Class="Packman.Views.Controls.NetworkPathsSettings">
+    <Border Background="Transparent" BorderThickness="0" Padding="0">
+        <StackPanel>
+            <!-- ═══ Packages and tools ═══ -->
+            <controls:SectionHeader Title="Paths" Caption="Where packages are written. The PSADT template comes with Packman and IntuneWinAppUtil is downloaded from Microsoft on your first publish; set a path only to use your own." Margin="0,0,0,20"/>
+            <!-- Intune Applications output path -->
+            <TextBlock Text="Intune applications path" Style="{StaticResource FieldLabel}"/>
+            <Grid Margin="0,7,0,0">
+                <TextBox AutomationProperties.Name="Intune applications path" Style="{StaticResource TextField}" Text="{Binding IntuneApplicationsPath, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="\\server\share\IntuneApps"/>
+            </Grid>
+            <!-- PSADT Template path -->
+            <TextBlock Text="PSADT template path" Style="{StaticResource FieldLabel}" Margin="0,16,0,0"/>
+            <Grid Margin="0,7,0,0">
+                <TextBox AutomationProperties.Name="PSADT template path" Style="{StaticResource TextField}" Text="{Binding PSADTTemplatePath, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="Bundled PSADT v4 template"/>
+            </Grid>
+            <TextBlock Style="{StaticResource SubText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                       Text="Your own PSADT v4 template: its folder, or a zip that Packman unpacks when you save. Empty uses the bundled one."/>
+            <TextBlock Text="{Binding PsadtTemplateStatus}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                       AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource SubText}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding PsadtTemplateStatus}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsPsadtTemplateWrong}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <!-- IntuneWinAppUtil path -->
+            <TextBlock Text="IntuneWinAppUtil path" Style="{StaticResource FieldLabel}" Margin="0,16,0,0"/>
+            <Grid Margin="0,7,0,0">
+                <TextBox AutomationProperties.Name="IntuneWinAppUtil path" Style="{StaticResource TextField}" Text="{Binding IntuneWinAppUtilPath, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="IntuneWinAppUtil.exe 1.8.7, downloaded from Microsoft"/>
+            </Grid>
+            <!-- PSADT log folder: PSADT decides it, so it is shown, not set. -->
+            <TextBlock Text="PSADT log folder" Style="{StaticResource FieldLabel}" Margin="0,16,0,0"/>
+            <TextBox AutomationProperties.Name="PSADT log folder" Style="{StaticResource MonoField}" Margin="0,7,0,0" IsReadOnly="True"
+                     Text="{Binding PsadtLogFolder, Mode=OneWay}"/>
+            <TextBlock Style="{StaticResource SubText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                       Text="Read from LogPath in the template's Config\config.psd1. Change it there; suggested /log switches follow it."/>
+        </StackPanel>
+    </Border>
+</UserControl>

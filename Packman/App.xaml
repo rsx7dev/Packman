@@ -1,0 +1,26 @@
+<Application x:Class="Packman.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:helpers="clr-namespace:Packman.Helpers">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- WPF UI first: it supplies the Fluent control templates. Packman's own dictionaries merge
+                     after it, so the app palette and the keyed styles win. -->
+                <ui:ThemesDictionary Theme="Dark"/>
+                <ui:ControlsDictionary/>
+                <ResourceDictionary Source="Themes/DarkTheme.xaml"/>
+                <ResourceDictionary Source="Themes/Icons.xaml"/>
+                <ResourceDictionary Source="Themes/Styles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+            <helpers:StringMatchConverter x:Key="StringMatch"/>
+            <helpers:CountToStarConverter x:Key="CountToStar"/>
+            <helpers:InverseBoolConverter x:Key="InverseBool"/>
+            <helpers:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis"/>
+            <helpers:BoolToStringConverter x:Key="BoolToText"/>
+            <helpers:NonEmptyToVisibilityConverter x:Key="NonEmptyToVis"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

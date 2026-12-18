@@ -1,0 +1,17 @@
+<UserControl x:Class="Packman.Views.Controls.ActivityToggleContent"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Packman.Views.Controls"
+             xmlns:services="clr-namespace:Packman.Services"
+             Focusable="False" IsTabStop="False">
+    <!-- What the header's Activity toggle shows: the label, plus warning and error counts
+         when there are any, so a closed panel still says something went wrong. -->
+    <StackPanel Orientation="Horizontal" DataContext="{x:Static services:ActivityLog.Shared}">
+        <controls:LineIcon Data="{DynamicResource IconList}" Width="15" Height="15"/>
+        <TextBlock Text="Activity" Margin="7,0,0,0" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Warnings" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource WarnBrush}"
+                   Text="{Binding WarningCount}"/>
+        <TextBlock x:Name="Errors" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource BadBrush}"
+                   Text="{Binding ErrorCount}"/>
+    </StackPanel>
+</UserControl>

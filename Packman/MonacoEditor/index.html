@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Only this folder's own files run, and nothing is fetched from anywhere else: the page shows
+     package scripts, which are untrusted text. Monaco needs inline styles, blob workers and data: images. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<style>
+  html, body, #editor { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: #0C1322; }
+</style>
+</head>
+<body>
+<div id="editor"></div>
+<script src="psadt-intellisense.js"></script>
+<script src="vs/loader.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<UserControl x:Class="Packman.Views.Controls.InstallStatusSummary"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:models="clr-namespace:Packman.Models"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=models:InstallationStatistics}"
+             FontFamily="{StaticResource UIFontFamily}" Focusable="False">
+    <!-- One app's install rollup: a stacked bar, a two-column legend and one summary line.
+         DataContext is an InstallationStatistics; the Applications rail and the detail rail share it. -->
+    <UserControl.Resources>
+        <Style x:Key="LegendLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="8,0,8,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="LegendCount" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="LegendSwatch" TargetType="Border">
+            <Setter Property="Width" Value="9"/>
+            <Setter Property="Height" Value="9"/>
+            <Setter Property="CornerRadius" Value="2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Height="8" CornerRadius="4" Background="{DynamicResource EdgeBrush}" ClipToBounds="True">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{Binding SuccessfulInstalls, Converter={StaticResource CountToStar}}"/>
+                    <ColumnDefinition Width="{Binding PendingInstalls, Converter={StaticResource CountToStar}}"/>
+                    <ColumnDefinition Width="{Binding FailedInstalls, Converter={StaticResource CountToStar}}"/>
+                    <ColumnDefinition Width="{Binding Remaining, Converter={StaticResource CountToStar}}"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="{DynamicResource OkBrush}"/>
+                <Border Grid.Column="1" Background="{DynamicResource WarnBrush}"/>
+                <Border Grid.Column="2" Background="{DynamicResource BadBrush}"/>
+            </Grid>
+        </Border>
+
+        <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,6" AutomationProperties.Name="{Binding SuccessfulInstalls, StringFormat='Installed: {0}'}">
+                <Border DockPanel.Dock="Left" Style="{StaticResource LegendSwatch}" Background="{DynamicResource OkBrush}"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding SuccessfulInstalls, StringFormat=N0}" Style="{StaticResource LegendCount}"/>
+                <TextBlock Text="Installed" Style="{StaticResource LegendLabel}"/>
+            </DockPanel>
+            <DockPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,6" AutomationProperties.Name="{Binding PendingInstalls, StringFormat='Pending: {0}'}">
+                <Border DockPanel.Dock="Left" Style="{StaticResource LegendSwatch}" Background="{DynamicResource WarnBrush}"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding PendingInstalls, StringFormat=N0}" Style="{StaticResource LegendCount}"/>
+                <TextBlock Text="Pending" Style="{StaticResource LegendLabel}"/>
+            </DockPanel>
+            <DockPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,6" AutomationProperties.Name="{Binding FailedInstalls, StringFormat='Failed: {0}'}">
+                <Border DockPanel.Dock="Left" Style="{StaticResource LegendSwatch}" Background="{DynamicResource BadBrush}"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding FailedInstalls, StringFormat=N0}" Style="{StaticResource LegendCount}"/>
+                <TextBlock Text="Failed" Style="{StaticResource LegendLabel}"/>
+            </DockPanel>
+            <DockPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,6" AutomationProperties.Name="{Binding NotInstalled, StringFormat='Not installed: {0}'}">
+                <Border DockPanel.Dock="Left" Style="{StaticResource LegendSwatch}" Background="{DynamicResource EdgeBrush}"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding NotInstalled, StringFormat=N0}" Style="{StaticResource LegendCount}"/>
+                <TextBlock Text="Not installed" Style="{StaticResource LegendLabel}"/>
+            </DockPanel>
+            <DockPanel Grid.Row="2" Grid.Column="0" AutomationProperties.Name="{Binding NotApplicable, StringFormat='Not applicable: {0}'}">
+                <Border DockPanel.Dock="Left" Style="{StaticResource LegendSwatch}" Background="{DynamicResource EdgeBrush}"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding NotApplicable, StringFormat=N0}" Style="{StaticResource LegendCount}"/>
+                <TextBlock Text="Not applicable" Style="{StaticResource LegendLabel}"/>
+            </DockPanel>
+        </Grid>
+
+        <TextBlock Text="{Binding SummaryText}" Style="{StaticResource SubText}" FontSize="12.5" Margin="0,8,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+</UserControl>

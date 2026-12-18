@@ -1,0 +1,145 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- Quiet Ledger, dark. Same roles as the light theme on opaque graphite surfaces.
+         Amber stays the one brand colour; green/amber/red are status only. -->
+    <Color x:Key="BgColor">#1E1F21</Color>
+    <Color x:Key="ShellColor">#141516</Color>
+    <Color x:Key="SurfaceColor">#1E1F21</Color>
+    <Color x:Key="FlyoutColor">#252628</Color>
+    <Color x:Key="PanelColor">#1E1F21</Color>
+    <Color x:Key="CardColor">#1E1F21</Color>
+    <Color x:Key="Card2Color">#252628</Color>
+    <Color x:Key="RailColor">#1A1B1D</Color>
+    <Color x:Key="LineColor">#2E3033</Color>
+    <Color x:Key="Line2Color">#26282A</Color>
+    <Color x:Key="Line3Color">#2A2C2F</Color>
+    <Color x:Key="EdgeColor">#43464B</Color>
+    <Color x:Key="Edge2Color">#6F737B</Color>
+    <!-- Boundary of anything you can type in or click: clears 3:1 against the page and the sunk surface. -->
+    <Color x:Key="ControlStrokeColor">#6F737B</Color>
+    <Color x:Key="FieldColor">#1E1F21</Color>
+    <!-- Resting / hover surface for outlined controls. -->
+    <Color x:Key="ControlColor">#1E1F21</Color>
+    <Color x:Key="ControlHoverColor">#2A2B2E</Color>
+
+    <Color x:Key="InkColor">#F3F3F4</Color>
+    <Color x:Key="TextColor">#DCDDE0</Color>
+    <Color x:Key="Text2Color">#DCDDE0</Color>
+    <!-- De-emphasis ramp. Every step carries text and clears WCAG AA (4.5:1) on the surface;
+         MarkColor is for non-text marks only and clears 3:1. -->
+    <Color x:Key="MutedColor">#A3A7B0</Color>
+    <Color x:Key="Muted2Color">#A3A7B0</Color>
+    <Color x:Key="Muted3Color">#A3A7B0</Color>
+    <Color x:Key="DimColor">#8F939C</Color>
+    <Color x:Key="Dim2Color">#8F939C</Color>
+    <Color x:Key="FaintColor">#8F939C</Color>
+    <Color x:Key="MarkColor">#6F737B</Color>
+
+    <!-- Success / caution / critical. Caution and critical are held clear of the amber accent,
+         so a state is never read as the brand. -->
+    <Color x:Key="OkColor">#5CC48C</Color>
+    <Color x:Key="WarnColor">#E6C25A</Color>
+    <Color x:Key="BadColor">#FF8A80</Color>
+    <Color x:Key="DangerColor">#FF8A80</Color>
+    <Color x:Key="OkSoftColor">#18291F</Color>
+    <Color x:Key="OkLineColor">#4D5CC48C</Color>
+    <Color x:Key="WarnSoftColor">#2C2512</Color>
+    <Color x:Key="WarnLineColor">#4DE6C25A</Color>
+    <Color x:Key="BadSoftColor">#341B19</Color>
+    <Color x:Key="BadLineColor">#4DFF8A80</Color>
+
+    <!-- Accent. PrimaryFgColor is what sits on top of a filled accent block. -->
+    <Color x:Key="PrimaryColor">#E0A050</Color>
+    <Color x:Key="Primary2Color">#EBB064</Color>
+    <Color x:Key="PrimaryFgColor">#1B1407</Color>
+    <Color x:Key="PrimaryFaintColor">#2E2618</Color>
+    <Color x:Key="PrimarySoftColor">#2E2618</Color>
+    <Color x:Key="PrimaryDimColor">#3F3019</Color>
+    <Color x:Key="PrimaryLineColor">#5A4524</Color>
+    <!-- Amber as text, an icon or a hairline rather than a fill. Same value as
+         the fill here; the light theme has to darken it to stay legible. -->
+    <Color x:Key="AccentTextColor">#EDB468</Color>
+    <!-- Amber as a state mark. On dark surfaces the brand fill already clears 3:1. -->
+    <Color x:Key="AccentMarkColor">#E0A050</Color>
+
+    <Color x:Key="CodeBgColor">#151618</Color>
+    <Color x:Key="CodeTxtColor">#DCDDE0</Color>
+    <Color x:Key="CodeBarTxtColor">#A3A7B0</Color>
+    <Color x:Key="CodeCommentColor">#8F939C</Color>
+
+    <!-- Brushes -->
+    <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}"/>
+    <SolidColorBrush x:Key="ShellBrush" Color="{StaticResource ShellColor}"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}"/>
+    <SolidColorBrush x:Key="FlyoutBrush" Color="{StaticResource FlyoutColor}"/>
+    <SolidColorBrush x:Key="PanelBrush" Color="{StaticResource PanelColor}"/>
+    <SolidColorBrush x:Key="CardBrush" Color="{StaticResource CardColor}"/>
+    <SolidColorBrush x:Key="Card2Brush" Color="{StaticResource Card2Color}"/>
+    <SolidColorBrush x:Key="RailBrush" Color="{StaticResource RailColor}"/>
+    <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}"/>
+    <SolidColorBrush x:Key="Line2Brush" Color="{StaticResource Line2Color}"/>
+    <SolidColorBrush x:Key="Line3Brush" Color="{StaticResource Line3Color}"/>
+    <SolidColorBrush x:Key="EdgeBrush" Color="{StaticResource EdgeColor}"/>
+    <SolidColorBrush x:Key="Edge2Brush" Color="{StaticResource Edge2Color}"/>
+    <SolidColorBrush x:Key="ControlStrokeBrush" Color="{StaticResource ControlStrokeColor}"/>
+    <SolidColorBrush x:Key="FieldBrush" Color="{StaticResource FieldColor}"/>
+    <SolidColorBrush x:Key="ControlBrush" Color="{StaticResource ControlColor}"/>
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="{StaticResource ControlHoverColor}"/>
+
+    <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}"/>
+    <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}"/>
+    <SolidColorBrush x:Key="Text2Brush" Color="{StaticResource Text2Color}"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}"/>
+    <SolidColorBrush x:Key="Muted2Brush" Color="{StaticResource Muted2Color}"/>
+    <SolidColorBrush x:Key="Muted3Brush" Color="{StaticResource Muted3Color}"/>
+    <SolidColorBrush x:Key="DimBrush" Color="{StaticResource DimColor}"/>
+    <SolidColorBrush x:Key="Dim2Brush" Color="{StaticResource Dim2Color}"/>
+    <SolidColorBrush x:Key="FaintBrush" Color="{StaticResource FaintColor}"/>
+    <!-- Dots, chevrons and state marks. Not text, but they carry meaning,
+         so they hold 3:1. -->
+    <SolidColorBrush x:Key="MarkBrush" Color="{StaticResource MarkColor}"/>
+
+    <SolidColorBrush x:Key="OkBrush" Color="{StaticResource OkColor}"/>
+    <SolidColorBrush x:Key="OkSoftBrush" Color="{StaticResource OkSoftColor}"/>
+    <SolidColorBrush x:Key="OkLineBrush" Color="{StaticResource OkLineColor}"/>
+    <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}"/>
+    <SolidColorBrush x:Key="WarnSoftBrush" Color="{StaticResource WarnSoftColor}"/>
+    <SolidColorBrush x:Key="WarnLineBrush" Color="{StaticResource WarnLineColor}"/>
+    <SolidColorBrush x:Key="BadBrush" Color="{StaticResource BadColor}"/>
+    <SolidColorBrush x:Key="BadSoftBrush" Color="{StaticResource BadSoftColor}"/>
+    <SolidColorBrush x:Key="BadLineBrush" Color="{StaticResource BadLineColor}"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}"/>
+
+    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}"/>
+    <SolidColorBrush x:Key="Primary2Brush" Color="{StaticResource Primary2Color}"/>
+    <SolidColorBrush x:Key="PrimaryFgBrush" Color="{StaticResource PrimaryFgColor}"/>
+    <SolidColorBrush x:Key="PrimaryFaintBrush" Color="{StaticResource PrimaryFaintColor}"/>
+    <SolidColorBrush x:Key="PrimarySoftBrush" Color="{StaticResource PrimarySoftColor}"/>
+    <SolidColorBrush x:Key="PrimaryDimBrush" Color="{StaticResource PrimaryDimColor}"/>
+    <SolidColorBrush x:Key="PrimaryLineBrush" Color="{StaticResource PrimaryLineColor}"/>
+    <SolidColorBrush x:Key="AccentTextBrush" Color="{StaticResource AccentTextColor}"/>
+    <SolidColorBrush x:Key="AccentMarkBrush" Color="{StaticResource AccentMarkColor}"/>
+
+    <SolidColorBrush x:Key="CodeBgBrush" Color="{StaticResource CodeBgColor}"/>
+    <SolidColorBrush x:Key="CodeTxtBrush" Color="{StaticResource CodeTxtColor}"/>
+    <SolidColorBrush x:Key="CodeBarTxtBrush" Color="{StaticResource CodeBarTxtColor}"/>
+    <SolidColorBrush x:Key="CodeCommentBrush" Color="{StaticResource CodeCommentColor}"/>
+
+    <!-- Menubar (shown instead of the left nav when it is hidden). -->
+    <Color x:Key="DockColor">#2C2F33</Color>
+    <Color x:Key="DockHoverColor">#3B3F45</Color>
+    <Color x:Key="DockTextColor">#C5CAD0</Color>
+    <Color x:Key="DockActiveColor">#F4F5F6</Color>
+    <Color x:Key="DockActiveTextColor">#15181C</Color>
+    <SolidColorBrush x:Key="DockBrush" Color="{StaticResource DockColor}"/>
+    <SolidColorBrush x:Key="DockHoverBrush" Color="{StaticResource DockHoverColor}"/>
+    <SolidColorBrush x:Key="DockTextBrush" Color="{StaticResource DockTextColor}"/>
+    <SolidColorBrush x:Key="DockActiveBrush" Color="{StaticResource DockActiveColor}"/>
+    <SolidColorBrush x:Key="DockActiveTextBrush" Color="{StaticResource DockActiveTextColor}"/>
+
+    <!-- The logo mark is a flat block. -->
+
+    <sys:Boolean x:Key="IsDarkTheme">True</sys:Boolean>
+</ResourceDictionary>

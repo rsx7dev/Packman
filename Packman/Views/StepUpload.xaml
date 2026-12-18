@@ -1,0 +1,571 @@
+<UserControl x:Class="Packman.Views.StepUpload"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Packman.Views.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:Packman"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             mc:Ignorable="d"
+             FontFamily="{StaticResource UIFontFamily}">
+
+    <!-- Step 2 of the wizard: everything the Intune app needs. Per-app decisions come first; what Settings
+         defines is a locked summary, and optional sections are folded. -->
+    <Border Style="{StaticResource SectionPanel}" MaxWidth="860" HorizontalAlignment="Stretch">
+        <StackPanel>
+            <!-- ═══ Install behavior ═══ -->
+            <controls:SectionHeader Title="Install behavior" Caption="How Intune installs and uninstalls the application with PSADT."/>
+
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Name in Intune" Style="{StaticResource FieldLabel}"/>
+                    <TextBox AutomationProperties.Name="Name in Intune" Style="{StaticResource TextField}"
+                             Text="{Binding Upload.IntuneDisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="PSADT deploy mode" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox AutomationProperties.Name="PSADT deploy mode"
+                              ItemsSource="{Binding Upload.DeployModes}"
+                              SelectedItem="{Binding Upload.SelectedDeployMode, Mode=TwoWay}"
+                              ToolTip="{Binding Upload.DeployModeHint}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Command lines, context, restart and run time all come from Settings ▸ Intune defaults
+                 (context from the Package step): one locked summary instead of read-only fields. -->
+            <Border Style="{StaticResource InheritedCard}" Margin="0,14,0,0">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Edit in Settings" FontSize="12.5"
+                            VerticalAlignment="Top" Margin="12,0,0,0" Click="OpenIntuneDefaults_Click"/>
+                    <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconLock}" Width="14" Height="14"
+                                       VerticalAlignment="Top" Margin="0,2,10,0" Foreground="{DynamicResource MutedBrush}"/>
+                    <StackPanel>
+                        <TextBlock Text="From Settings ▸ Intune defaults" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Text2Brush}"/>
+                        <TextBlock Text="{Binding Upload.InstallSummaryText}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock AutomationProperties.Name="Install command" Text="{Binding Upload.InstallCommandPreview}"
+                                   ToolTip="{Binding Upload.InstallCommandPreview}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"
+                                   FontFamily="{StaticResource MonoFontFamily}" FontSize="12" Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock AutomationProperties.Name="Uninstall command" Text="{Binding Upload.UninstallCommandPreview}"
+                                   ToolTip="{Binding Upload.UninstallCommandPreview}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                   FontFamily="{StaticResource MonoFontFamily}" FontSize="12" Foreground="{DynamicResource TextBrush}"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Border Style="{StaticResource SectionRule}"/>
+
+            <!-- ═══ Detection rule ═══ -->
+            <controls:SectionHeader Title="Detection rule" Caption="How Intune detects that the application is installed."/>
+
+            <!-- What kind of rule, then what it checks. Every choice is visible at once. -->
+            <ListBox Style="{StaticResource SegmentList}" Margin="0,16,0,0" AutomationProperties.Name="Detect by"
+                     SelectedItem="{Binding Upload.DetectionKind, Mode=TwoWay}">
+                <sys:String>File</sys:String>
+                <sys:String>Registry</sys:String>
+                <sys:String>MSI</sys:String>
+                <sys:String>Script</sys:String>
+            </ListBox>
+
+            <!-- ── File ── -->
+            <StackPanel Visibility="{Binding Upload.IsFileDetection, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Check" Style="{StaticResource FieldLabel}" Margin="0,14,0,6"/>
+                <ListBox Style="{StaticResource SegmentList}" AutomationProperties.Name="File check"
+                         ItemsSource="{Binding Upload.FileChecks}" DisplayMemberPath="Label"
+                         SelectedItem="{Binding Upload.SelectedFileCheck, Mode=TwoWay}"/>
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Folder path" Style="{StaticResource FieldLabel}"/>
+                        <TextBox AutomationProperties.Name="Folder path" Style="{StaticResource MonoField}"
+                                 local:PlaceholderText.Text="%ProgramFiles%\Contoso"
+                                 Text="{Binding Upload.DetectionPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="File or folder name" Style="{StaticResource FieldLabel}"/>
+                        <TextBox AutomationProperties.Name="File or folder name" Style="{StaticResource MonoField}"
+                                 local:PlaceholderText.Text="app.exe"
+                                 Text="{Binding Upload.DetectionName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Version or date: how it compares, then with what -->
+                <StackPanel Visibility="{Binding Upload.IsFileCompareDetection, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="Installed when it is" Style="{StaticResource FieldLabel}" Margin="0,14,0,6"/>
+                    <ListBox Style="{StaticResource SegmentList}" AutomationProperties.Name="File comparison"
+                             ItemsSource="{Binding Upload.FileOperators}"
+                             SelectedItem="{Binding Upload.SelectedFileOperator, Mode=TwoWay}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Symbol}" FontFamily="{StaticResource MonoFontFamily}" FontSize="13" Margin="0,0,6,0"/>
+                                    <TextBlock x:Name="phrase" Text="{Binding Phrase}"/>
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding DataContext.Upload.IsFileDateDetection, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True">
+                                        <Setter TargetName="phrase" Property="Text" Value="{Binding DatePhrase}"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Visibility="{Binding Upload.IsFileVersionDetection, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Version" Style="{StaticResource FieldLabel}"/>
+                            <TextBox AutomationProperties.Name="Version" Style="{StaticResource MonoField}"
+                                     local:PlaceholderText.Text="1.2.3"
+                                     Text="{Binding Upload.DetectionValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding Upload.IsFileDateDetection, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Date and time" Style="{StaticResource FieldLabel}"/>
+                            <controls:DateTimeField AutomationName="Detection date" Placeholder="2026-12-31 18:00"
+                                                    TimeZone="{Binding Upload.SelectedDetectionTimeZone}"
+                                                    Value="{Binding Upload.DetectionDate, Mode=TwoWay}"/>
+                        </StackPanel>
+                        <!-- Intune stores the date as UTC; this is only the zone it is typed in. -->
+                        <StackPanel Grid.Column="2" Visibility="{Binding Upload.IsFileDateDetection, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Time zone" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox AutomationProperties.Name="Detection time zone" DisplayMemberPath="Label"
+                                      ToolTip="The zone the date is typed in. Packman sends it to Intune as UTC."
+                                      ItemsSource="{Binding Upload.DetectionTimeZones}"
+                                      SelectedItem="{Binding Upload.SelectedDetectionTimeZone, Mode=TwoWay}"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- ── Registry ── -->
+            <StackPanel Visibility="{Binding Upload.IsRegistryDetection, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Check" Style="{StaticResource FieldLabel}" Margin="0,14,0,6"/>
+                <ListBox Style="{StaticResource SegmentList}" AutomationProperties.Name="Registry check"
+                         ItemsSource="{Binding Upload.RegistryChecks}" DisplayMemberPath="Label"
+                         SelectedItem="{Binding Upload.SelectedRegistryCheck, Mode=TwoWay}"/>
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Hive" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox AutomationProperties.Name="Hive"
+                                  ItemsSource="{Binding Upload.RegistryHives}"
+                                  SelectedItem="{Binding Upload.SelectedRegistryHive, Mode=TwoWay}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Key path" Style="{StaticResource FieldLabel}"/>
+                        <TextBox AutomationProperties.Name="Key path" Style="{StaticResource MonoField}"
+                                 local:PlaceholderText.Text="SOFTWARE\Contoso\App"
+                                 Text="{Binding Upload.RegistryKeyPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="{Binding Upload.RegistryValueLabel}" Style="{StaticResource FieldLabel}"/>
+                        <TextBox AutomationProperties.Name="{Binding Upload.RegistryValueLabel}" Style="{StaticResource MonoField}"
+                                 local:PlaceholderText.Text="DisplayVersion"
+                                 Text="{Binding Upload.RegistryValueName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Value comparison: read it as, how it compares, with what -->
+                <StackPanel Visibility="{Binding Upload.IsRegistryValueDetection, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="Read the value as" Style="{StaticResource FieldLabel}" Margin="0,14,0,6"/>
+                    <ListBox Style="{StaticResource SegmentList}" AutomationProperties.Name="Compare as"
+                             ItemsSource="{Binding Upload.RegistryComparisons}"
+                             SelectedItem="{Binding Upload.SelectedRegistryComparison, Mode=TwoWay}"/>
+                    <TextBlock Text="Installed when it is" Style="{StaticResource FieldLabel}" Margin="0,12,0,6"/>
+                    <ListBox Style="{StaticResource SegmentList}" AutomationProperties.Name="Operator"
+                             ItemsSource="{Binding Upload.RegistryOperators}"
+                             SelectedItem="{Binding Upload.SelectedRegistryOperator, Mode=TwoWay}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Symbol}" FontFamily="{StaticResource MonoFontFamily}" FontSize="13" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding Phrase}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel Margin="0,12,0,0" HorizontalAlignment="Left" MinWidth="300">
+                        <TextBlock Text="Value" Style="{StaticResource FieldLabel}"/>
+                        <TextBox AutomationProperties.Name="Value to compare" Style="{StaticResource MonoField}"
+                                 local:PlaceholderText.Text="1.2.3"
+                                 Text="{Binding Upload.RegistryCompareValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- PowerShell script -->
+            <StackPanel Margin="0,14,0,0" Visibility="{Binding Upload.IsScriptDetection, Converter={StaticResource BoolToVis}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Detection script" Style="{StaticResource FieldLabel}"/>
+                    <ContentControl Style="{StaticResource InfoTip}" VerticalAlignment="Top" Margin="6,1,0,0"
+                                    Tag="Intune counts the app as installed when the script exits 0 and writes anything to standard output."/>
+                </StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox AutomationProperties.Name="Detection script" Style="{StaticResource MonoField}"
+                             local:PlaceholderText.Text="C:\Scripts\Detect-App.ps1"
+                             Text="{Binding Upload.ScriptPath, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
+                    <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Browse" Margin="10,0,0,0"
+                            AutomationProperties.Name="Browse for the detection script" Click="BrowseScript_Click"/>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <CheckBox Content="Run as 32-bit on 64-bit devices" IsChecked="{Binding Upload.ScriptRunAs32Bit, Mode=TwoWay}" FontSize="12.5"/>
+                    <CheckBox Content="Enforce signature check" IsChecked="{Binding Upload.ScriptEnforceSignature, Mode=TwoWay}" FontSize="12.5" Margin="22,0,0,0"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- MSI product code -->
+            <StackPanel Margin="0,14,0,0" Visibility="{Binding Upload.IsMsiDetection, Converter={StaticResource BoolToVis}}">
+                <TextBlock Style="{StaticResource FieldLabel}">
+                    <Run Text="MSI product code"/><Run Text=" *" Foreground="{DynamicResource AccentTextBrush}"/>
+                </TextBlock>
+                <TextBox AutomationProperties.Name="MSI product code" Style="{StaticResource MonoField}"
+                         local:PlaceholderText.Text="{}{00000000-0000-0000-0000-000000000000}"
+                         Text="{Binding Upload.DetectionProductCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Margin="0,7,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource WarnBrush}"
+                           Visibility="{Binding Upload.HasNoMsiProductCode, Converter={StaticResource BoolToVis}}"
+                           Text="No MSI found in the package. Enter the product code manually."/>
+            </StackPanel>
+
+            <!-- The rule read back as a sentence, then a dry run against this computer. -->
+            <Border Style="{StaticResource CalloutNeutral}" Margin="0,16,0,0" Padding="14,10">
+                <StackPanel>
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}" AutomationProperties.LiveSetting="Polite"
+                               Text="{Binding Upload.DetectionSentence}"
+                               Visibility="{Binding Upload.DetectionSentence, Converter={StaticResource NonEmptyToVis}}"/>
+                    <TextBlock Text="{Binding Upload.DetectionSummary}" FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" LineHeight="17"
+                               Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <DockPanel Margin="0,8,0,0" LastChildFill="True"
+                               Visibility="{Binding Upload.CanCheckLocally, Converter={StaticResource BoolToVis}}">
+                        <Button DockPanel.Dock="Left" Style="{StaticResource GhostButton}" Content="Check on this computer" Padding="12,4" FontSize="12.5"
+                                AutomationProperties.Name="Check on this computer" Command="{Binding Upload.CheckLocallyCommand}"
+                                ToolTip="Runs the rule against this PC, without changing anything, and shows what it finds."/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" FontSize="12.5" Margin="10,0,0,0"
+                                Content="{Binding Upload.UseLocalFoundLabel}" AutomationProperties.Name="{Binding Upload.UseLocalFoundLabel}"
+                                Command="{Binding Upload.UseLocalFoundCommand}"
+                                Visibility="{Binding Upload.CanUseLocalFound, Converter={StaticResource BoolToVis}}"/>
+                        <TextBlock x:Name="LocalCheck" Text="{Binding Upload.LocalCheckText}" FontSize="12.5" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.LiveSetting="Polite">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Upload.LocalCheckKind}" Value="ok">
+                                            <Setter Property="Foreground" Value="{DynamicResource OkBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Upload.LocalCheckKind}" Value="warn">
+                                            <Setter Property="Foreground" Value="{DynamicResource WarnBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource SectionRule}"/>
+
+            <!-- ═══ Assignments ═══ -->
+            <controls:SectionHeader Title="Assignments" Caption="The Microsoft Entra groups and intent for this application. Pre-filled from Settings ▸ Intune ▸ Group assignment."/>
+            <controls:GroupPickerControl DataContext="{Binding Upload.GroupPicker}" Margin="0,16,0,0"/>
+            <TextBlock Text="{Binding Upload.PerPackageGroupsSummary}" Style="{StaticResource SubText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,12,0,0"/>
+            <Border Style="{StaticResource CalloutWarn}" Margin="0,14,0,0"
+                    Visibility="{Binding Upload.IsNotSignedIn, Converter={StaticResource BoolToVis}}">
+                <TextBlock TextWrapping="Wrap" FontSize="12.5" Text="Not signed in to Intune. Sign in to search groups."/>
+            </Border>
+
+            <!-- Notifications and timing: rarely changed, so folded with a summary line. -->
+            <ToggleButton Style="{StaticResource FoldHeader}" Margin="0,20,0,0" AutomationProperties.Name="Notifications and schedule"
+                          Content="Notifications and schedule" Tag="{Binding Upload.ScheduleSummary}"
+                          IsChecked="{Binding Upload.ShowSchedule, Mode=TwoWay}"/>
+            <StackPanel Margin="24,0,0,0" Visibility="{Binding Upload.ShowSchedule, Converter={StaticResource BoolToVis}}">
+                <!-- Applied to every assignment this publish makes, as in the admin center's assignment settings. -->
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="End-user notifications" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox AutomationProperties.Name="End-user notifications"
+                                  ItemsSource="{Binding Upload.NotificationChoices}"
+                                  SelectedItem="{Binding Upload.SelectedNotification, Mode=TwoWay}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Available from" Style="{StaticResource FieldLabel}"/>
+                        <controls:DateTimeField AutomationName="Available from" Placeholder="as soon as possible"
+                                                EmptyHint="As soon as possible."
+                                                IsUtc="{Binding Upload.UseDeviceLocalTime, Converter={StaticResource InverseBool}}"
+                                                Value="{Binding Upload.AvailableFrom, Mode=TwoWay}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Deadline (Required only)" Style="{StaticResource FieldLabel}"/>
+                        <controls:DateTimeField AutomationName="Deadline (Required only)" Placeholder="as soon as possible"
+                                                EmptyHint="As soon as possible."
+                                                IsUtc="{Binding Upload.UseDeviceLocalTime, Converter={StaticResource InverseBool}}"
+                                                Value="{Binding Upload.Deadline, Mode=TwoWay}"/>
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <CheckBox Content="Use the device's local time" FontSize="12.5"
+                              IsChecked="{Binding Upload.UseDeviceLocalTime, Mode=TwoWay}"/>
+                    <ContentControl Style="{StaticResource InfoTip}"
+                                    Tag="Type yyyy-MM-dd HH:mm or use the calendar. Times are UTC unless the device's local time is used. Uninstall assignments take the notifications only."/>
+                </StackPanel>
+            </StackPanel>
+            <!-- Outside the fold, so a bad time shows even while it is folded. -->
+            <TextBlock Margin="24,7,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource WarnBrush}"
+                       Text="{Binding Upload.AssignmentOptionsProblem}"
+                       Visibility="{Binding Upload.AssignmentOptionsProblem, Converter={StaticResource NonEmptyToVis}}"/>
+
+            <Border Style="{StaticResource SectionRule}"/>
+
+            <!-- ═══ Requirements and return codes ═══
+                 Locked to Settings ▸ Intune defaults unless overridden for this package. -->
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Border Style="{StaticResource Chip}" Margin="0,0,12,0" VerticalAlignment="Center"
+                            Visibility="{Binding Upload.OverrideRequirements, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Overridden" FontSize="11.5"/>
+                    </Border>
+                    <Button Style="{StaticResource LinkButton}" Content="Override for this app" VerticalAlignment="Center"
+                            Command="{Binding Upload.OverrideRequirementsCommand}"
+                            ToolTip="Change requirements and return codes for this package only"
+                            Visibility="{Binding Upload.RequirementsLocked, Converter={StaticResource BoolToVis}}"/>
+                    <Button Style="{StaticResource LinkButton}" Content="Reset to Settings" VerticalAlignment="Center"
+                            Command="{Binding Upload.RestoreDefaultsCommand}"
+                            ToolTip="Use the requirements and return codes from Settings ▸ Intune defaults again"
+                            Visibility="{Binding Upload.OverrideRequirements, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+                <controls:SectionHeader Title="Requirements and return codes" Caption="Devices that don't meet the requirements are not offered the app."/>
+            </DockPanel>
+
+            <Border Style="{StaticResource InheritedCard}" Margin="0,14,0,0"
+                    Visibility="{Binding Upload.RequirementsLocked, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Edit in Settings" FontSize="12.5"
+                            VerticalAlignment="Top" Margin="12,0,0,0" Click="OpenIntuneDefaults_Click"/>
+                    <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconLock}" Width="14" Height="14"
+                                       VerticalAlignment="Top" Margin="0,2,10,0" Foreground="{DynamicResource MutedBrush}"/>
+                    <StackPanel>
+                        <TextBlock Text="From Settings ▸ Intune defaults" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Text2Brush}"/>
+                        <TextBlock Text="{Binding Upload.InheritedRequirementsText}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="{Binding Upload.InheritedReturnCodesText}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource MutedBrush}"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <StackPanel Visibility="{Binding Upload.OverrideRequirements, Converter={StaticResource BoolToVis}}">
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="110"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="14"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <!-- Architecture follows the package (AppArch); change it on the Package step. -->
+                    <StackPanel>
+                        <TextBlock Text="Architecture" Style="{StaticResource FieldLabel}"/>
+                        <TextBox AutomationProperties.Name="Architecture" Style="{StaticResource MonoField}" IsReadOnly="True"
+                                 Text="{Binding Upload.ArchitectureText, Mode=OneWay}" ToolTip="Set on the Package step"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Minimum Windows release" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox AutomationProperties.Name="Minimum Windows release"
+                                  ItemsSource="{Binding Upload.OperatingSystems}"
+                                  SelectedItem="{Binding Upload.SelectedOperatingSystem, Mode=TwoWay}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Disk space (MB)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox AutomationProperties.Name="Disk space (MB)" Style="{StaticResource MonoField}"
+                                 local:PlaceholderText.Text="no minimum"
+                                 Text="{Binding Upload.MinFreeDiskSpaceMB, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="0">
+                        <TextBlock Text="Processors" Style="{StaticResource FieldLabel}"/>
+                        <TextBox AutomationProperties.Name="Processors" Style="{StaticResource MonoField}"
+                                 local:PlaceholderText.Text="any"
+                                 Text="{Binding Upload.MinProcessors, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="2">
+                        <TextBlock Text="Memory (MB)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox AutomationProperties.Name="Memory (MB)" Style="{StaticResource MonoField}"
+                                 local:PlaceholderText.Text="no minimum"
+                                 Text="{Binding Upload.MinMemoryMB, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="4">
+                        <TextBlock Text="CPU speed (MHz)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox AutomationProperties.Name="CPU speed (MHz)" Style="{StaticResource MonoField}"
+                                 local:PlaceholderText.Text="no minimum"
+                                 Text="{Binding Upload.MinCpuSpeedMHz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Return codes: rarely changed, so folded by default. Style="{x:Null}" is
+                     load-bearing: WPF UI's implicit ToggleButton style would eat the click. -->
+                <ToggleButton x:Name="ReturnCodesToggle" Style="{x:Null}" FocusVisualStyle="{StaticResource FocusVisual}"
+                              AutomationProperties.Name="Return codes" Cursor="Hand" HorizontalAlignment="Left"
+                              Background="Transparent" BorderThickness="0" Margin="0,20,0,0">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <StackPanel Orientation="Horizontal" Background="Transparent" TextElement.Foreground="{DynamicResource Text2Brush}">
+                                <controls:LineIcon x:Name="chev" Data="{DynamicResource IconChevR}" Width="14" Height="14"/>
+                                <TextBlock Text="Return codes" Margin="8,0,0,0" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Margin="10,0,0,0" FontSize="12.5" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}">
+                                    <Run Text="{Binding Upload.ReturnCodes.Count, Mode=OneWay}"/><Run Text=" mapped"/>
+                                </TextBlock>
+                            </StackPanel>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="chev" Property="RenderTransformOrigin" Value="0.5,0.5"/>
+                                    <Setter TargetName="chev" Property="RenderTransform">
+                                        <Setter.Value>
+                                            <RotateTransform Angle="90"/>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
+                <StackPanel Margin="0,12,0,0"
+                            Visibility="{Binding IsChecked, ElementName=ReturnCodesToggle, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Style="{StaticResource MonoField}" AutomationProperties.Name="New return code"
+                                 local:PlaceholderText.Text="Exit code, e.g. 1707"
+                                 Text="{Binding Upload.NewReturnCodeInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="Add"
+                                Command="{Binding Upload.AddReturnCodeCommand}"/>
+                    </Grid>
+                    <controls:ReturnCodeEditor DataContext="{Binding Upload}" Margin="0,12,0,0"/>
+                </StackPanel>
+
+            </StackPanel>
+
+            <Border Style="{StaticResource SectionRule}"/>
+
+            <!-- ═══ App information ═══ All optional: folded, with a summary line. -->
+            <ToggleButton Style="{StaticResource FoldHeader}" AutomationProperties.Name="App information"
+                          Content="App information" Tag="{Binding Upload.AppInformationSummary}"
+                          ToolTip="What users and admins see about the app in Intune and Company Portal. Owner and developer start from Settings ▸ Intune defaults."
+                          IsChecked="{Binding Upload.ShowAppInformation, Mode=TwoWay}"/>
+            <StackPanel Margin="24,0,0,0" Visibility="{Binding Upload.ShowAppInformation, Converter={StaticResource BoolToVis}}">
+
+                <TextBlock Text="Description" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
+                <TextBox AutomationProperties.Name="Description" Style="{StaticResource TextField}"
+                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="140" VerticalContentAlignment="Top"
+                         VerticalScrollBarVisibility="Auto"
+                         local:PlaceholderText.Text="Blank uses the name in Intune"
+                         Text="{Binding Upload.Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Owner" Style="{StaticResource FieldLabel}"/>
+                        <TextBox AutomationProperties.Name="Owner" Style="{StaticResource TextField}"
+                                 Text="{Binding Upload.Owner, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Developer" Style="{StaticResource FieldLabel}"/>
+                        <TextBox AutomationProperties.Name="Developer" Style="{StaticResource TextField}"
+                                 Text="{Binding Upload.Developer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="Notes" Style="{StaticResource FieldLabel}" Margin="0,14,0,6"/>
+                <TextBox AutomationProperties.Name="Notes" Style="{StaticResource TextField}"
+                         local:PlaceholderText.Text="Only admins see these"
+                         Text="{Binding Upload.Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <DockPanel Margin="0,14,0,8" LastChildFill="False">
+                    <TextBlock DockPanel.Dock="Left" Text="Categories" Style="{StaticResource FieldLabel}" Margin="0"/>
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Upload.CategoriesSummary}" FontSize="12" Margin="10,0,0,0"
+                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                               Visibility="{Binding Upload.HasCategories, Converter={StaticResource BoolToVis}}"/>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Clear" FontSize="12" Padding="2,0"
+                            AutomationProperties.Name="Clear the selected categories" Command="{Binding Upload.ClearCategoriesCommand}"
+                            Visibility="{Binding Upload.HasSelectedCategories, Converter={StaticResource BoolToVis}}"/>
+                </DockPanel>
+                <!-- Every category as a pill: click to add or remove. Ticked pills carry a tick and the accent outline. -->
+                <ItemsControl ItemsSource="{Binding Upload.Categories}" Focusable="False"
+                              Visibility="{Binding Upload.HasCategories, Converter={StaticResource BoolToVis}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ToggleButton Style="{StaticResource ToggleChip}" Content="{Binding Name}"
+                                          IsChecked="{Binding IsSelected, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Style="{StaticResource SubText}" FontSize="12" TextWrapping="Wrap"
+                           Text="{Binding Upload.CategoriesHint}"
+                           Visibility="{Binding Upload.CategoriesHint, Converter={StaticResource NonEmptyToVis}}"/>
+                <TextBlock Style="{StaticResource SubText}" FontSize="12" TextWrapping="Wrap"
+                           Text="Sign in to choose from the tenant's categories."
+                           Visibility="{Binding Upload.IsNotSignedIn, Converter={StaticResource BoolToVis}}"/>
+
+            </StackPanel>
+
+            <Border Style="{StaticResource SectionRule}"/>
+
+            <!-- ═══ Supersedence ═══ Optional: folded unless something is superseded. -->
+            <ToggleButton Style="{StaticResource FoldHeader}" AutomationProperties.Name="Supersedence"
+                          Content="Supersedence" Tag="{Binding Upload.SupersedenceSummary}"
+                          ToolTip="Existing apps in the connected tenant that this one supersedes. Nothing is superseded unless you add it."
+                          IsChecked="{Binding Upload.ShowSupersedence, Mode=TwoWay}"/>
+            <StackPanel Margin="24,0,0,0" Visibility="{Binding Upload.ShowSupersedence, Converter={StaticResource BoolToVis}}">
+                <controls:SupersedencePickerControl DataContext="{Binding Upload.Supersedence}" Margin="0,14,0,0"/>
+            </StackPanel>
+
+            <TextBlock Text="{Binding Upload.StatusText}" Margin="0,18,0,0" TextWrapping="Wrap"
+                       FontFamily="{StaticResource MonoFontFamily}" FontSize="12" LineHeight="18"
+                       Foreground="{DynamicResource MutedBrush}"
+                       Visibility="{Binding Upload.StatusText, Converter={StaticResource NonEmptyToVis}}"/>
+        </StackPanel>
+    </Border>
+</UserControl>

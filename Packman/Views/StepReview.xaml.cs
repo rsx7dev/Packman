@@ -1,0 +1,23 @@
+using Packman.Helpers;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Packman.Views;
+
+public partial class StepReview : UserControl
+{
+    public StepReview() => InitializeComponent();
+
+    /// <summary>Copies the command line held in the button's Tag.</summary>
+    private void Copy_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string text } button) ClipboardCopy.Copy(button, text);
+    }
+
+    /// <summary>Makes a chosen image the package's icon, the one publishing uploads.</summary>
+    private void ChangeIcon_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ViewModels.MainViewModel { HasPackage: true } vm) return;
+        IconPicker.Pick(file => vm.CreatePackage.ExtractedIconPath = PsadtLayout.ReplaceIcon(vm.CreatePackage.CurrentPackagePath, file));
+    }
+}

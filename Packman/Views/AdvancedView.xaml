@@ -1,0 +1,441 @@
+<UserControl x:Class="Packman.Views.AdvancedView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:Packman.Helpers"
+             xmlns:controls="clr-namespace:Packman.Views.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:Packman"
+             xmlns:services="clr-namespace:Packman.Services"
+             xmlns:vm="clr-namespace:Packman.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:AdvancedViewModel}"
+             FontFamily="{StaticResource UIFontFamily}">
+
+    <UserControl.Resources>
+        <!-- Search box with a magnifier drawn over its left padding. -->
+        <Style x:Key="SearchField" TargetType="{x:Type TextBox}" BasedOn="{StaticResource TextField}">
+            <Setter Property="Padding" Value="36,0,11,0"/>
+        </Style>
+        <Style x:Key="SearchGlyph" TargetType="{x:Type controls:LineIcon}" BasedOn="{StaticResource {x:Type controls:LineIcon}}">
+            <Setter Property="Data" Value="{DynamicResource IconSearch}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted2Brush}"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="12,0,0,0"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+        </Style>
+        <!-- Results dropdown under a search box. -->
+        <Style x:Key="ResultsBox" TargetType="{x:Type Border}">
+            <Setter Property="Background" Value="{DynamicResource FlyoutBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource EdgeBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Setter Property="Padding" Value="0,4"/>
+            <Setter Property="MaxHeight" Value="200"/>
+        </Style>
+        <!-- Bordered list or table inside a section. -->
+        <Style x:Key="TableBox" TargetType="{x:Type Border}">
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Margin" Value="0,12,0,0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <controls:PageFrame>
+
+        <!-- ══ Tabs ═════════════════════════════════════════════════════ -->
+        <controls:PageFrame.HeaderBottom>
+            <Grid helpers:TabUnderline.IsEnabled="True">
+                <WrapPanel>
+                    <RadioButton x:Name="TabBulkAdd" Style="{StaticResource PageTab}" IsChecked="True">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:LineIcon Data="{DynamicResource IconGroup}" Width="15" Height="15" Margin="0,0,8,0"/>
+                            <TextBlock Text="Bulk add PCs to group" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="TabPcGroups" Style="{StaticResource PageTab}">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:LineIcon Data="{DynamicResource IconLaptop}" Width="15" Height="15" Margin="0,0,8,0"/>
+                            <TextBlock Text="PC group membership" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="TabGroupApps" Style="{StaticResource PageTab}">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:LineIcon Data="{DynamicResource IconApp}" Width="15" Height="15" Margin="0,0,8,0"/>
+                            <TextBlock Text="Apps assigned to group" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                </WrapPanel>
+                <!-- Underline for the checked tab, moved by helpers:TabUnderline. -->
+                <Border Width="0" Height="2" CornerRadius="1" HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Background="{DynamicResource AccentMarkBrush}" IsHitTestVisible="False"/>
+            </Grid>
+        </controls:PageFrame.HeaderBottom>
+
+        <!-- ══ Rail: directory action ═══════════════════════════════════
+             The rail is not in the page's logical tree, so it reaches the tabs with x:Reference. -->
+        <controls:PageFrame.Rail>
+            <StackPanel>
+                <TextBlock Text="Directory action" Style="{StaticResource RailTitle}" Margin="0,0,0,16"/>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="48" Height="48" CornerRadius="11" Background="{DynamicResource Card2Brush}"
+                            BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <controls:LineIcon Data="{DynamicResource IconGroup}" Width="24" Height="24" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource AccentTextBrush}"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TenantLabel}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="Microsoft Entra ID" FontSize="13" Foreground="{DynamicResource Muted2Brush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <ContentControl Style="{StaticResource KvRow}" Tag="Tenant" Content="{Binding TenantLabel}"/>
+                <controls:StatusRow Label="Connection"
+                                    Value="{Binding IsSignedIn, Converter={StaticResource BoolToText}, ConverterParameter='Connected|Not connected'}"
+                                    Kind="{Binding IsSignedIn, Converter={StaticResource BoolToText}, ConverterParameter='ok|pending'}"/>
+
+                <StackPanel Visibility="{Binding IsChecked, Source={x:Reference TabBulkAdd}, Converter={StaticResource BoolToVis}}">
+                    <ContentControl Style="{StaticResource KvRow}" Tag="Target group" Content="{Binding BulkTargetGroupText}"/>
+                    <ContentControl Style="{StaticResource KvRow}" Tag="Input" Content="{Binding BulkInputText}"/>
+                    <Border Style="{StaticResource CalloutNeutral}" Margin="0,18,0,0">
+                        <DockPanel>
+                            <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconInfo}" Foreground="{DynamicResource Muted2Brush}"
+                                               VerticalAlignment="Top" Margin="0,1,10,0"/>
+                            <TextBlock Text="Only direct group membership is changed." FontSize="13" TextWrapping="Wrap"/>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+                <StackPanel Visibility="{Binding IsChecked, Source={x:Reference TabPcGroups}, Converter={StaticResource BoolToVis}}">
+                    <ContentControl Style="{StaticResource KvRow}" Tag="Device" Content="{Binding SelectedDeviceText}"/>
+                </StackPanel>
+                <StackPanel Visibility="{Binding IsChecked, Source={x:Reference TabGroupApps}, Converter={StaticResource BoolToVis}}">
+                    <ContentControl Style="{StaticResource KvRow}" Tag="Group" Content="{Binding SelectedAppGroupText}"/>
+                </StackPanel>
+            </StackPanel>
+        </controls:PageFrame.Rail>
+
+        <!-- ══ Body ═════════════════════════════════════════════════════ -->
+        <StackPanel>
+
+            <!-- Not connected -->
+            <Border Style="{StaticResource SectionPanel}" Padding="0,56" Visibility="{Binding ShowConnectPrompt, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource Card2Brush}" HorizontalAlignment="Center">
+                        <controls:LineIcon Data="{DynamicResource IconShield}" Width="24" Height="24" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource MutedBrush}"/>
+                    </Border>
+                    <TextBlock Text="Not connected to Microsoft Intune" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+                    <TextBlock Text="Sign in on the Settings page to use the directory actions."
+                               Style="{StaticResource SubText}" Margin="0,6,0,0"
+                               HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center"/>
+                    <Button Style="{StaticResource PrimaryButton}" Content="Sign in" MinWidth="120"
+                            Command="{x:Static services:AppNavigation.OpenSettings}"
+                            HorizontalAlignment="Center" Margin="0,16,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Directory consent declined -->
+            <Border Style="{StaticResource CalloutWarn}" Visibility="{Binding ShowDirectoryAccessPrompt, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconAlert}" VerticalAlignment="Top"
+                                       Margin="0,2,10,0" Foreground="{DynamicResource WarnBrush}"/>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Grant access" Margin="12,0,0,0"
+                            VerticalAlignment="Center" Command="{Binding RequestDirectoryAccessCommand}"/>
+                    <TextBlock FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Text="These tools need permission to read devices and users and to change group membership (Group.Read.All, GroupMember.ReadWrite.All, Device.Read.All, User.ReadBasic.All). Sign-in leaves these out until you need them."/>
+                </DockPanel>
+            </Border>
+
+            <StackPanel Visibility="{Binding ShowTools, Converter={StaticResource BoolToVis}}">
+
+                <!-- ══ 1. Bulk add PCs to a group ══════════════════════ -->
+                <Border Style="{StaticResource SectionPanel}"
+                        Visibility="{Binding IsChecked, ElementName=TabBulkAdd, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <controls:SectionHeader Title="Bulk add devices to a group"
+                                                Caption="Paste a list of PC names, one per line or separated by commas, and add them all at once."
+                                                Margin="0,0,0,18"/>
+
+                        <TextBlock Text="Target group" Style="{StaticResource FieldLabel}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid>
+                                <TextBox AutomationProperties.Name="Target group" Style="{StaticResource SearchField}"
+                                         local:PlaceholderText.Text="Search Entra groups…"
+                                         Text="{Binding BulkGroupSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <controls:LineIcon Style="{StaticResource SearchGlyph}"/>
+                            </Grid>
+                            <!-- Confirms the typed name resolved to a real group before anything is added -->
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center"
+                                        Visibility="{Binding IsBulkGroupConfirmed, Converter={StaticResource BoolToVis}}">
+                                <controls:LineIcon Data="{DynamicResource IconCheck}" Foreground="{DynamicResource OkBrush}" StrokeThickness="2.2"/>
+                                <TextBlock Text="Group found" Margin="7,0,0,0" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource OkBrush}"/>
+                            </StackPanel>
+                        </Grid>
+                        <Border Style="{StaticResource ResultsBox}" MaxHeight="180"
+                                Visibility="{Binding HasBulkGroupResults, Converter={StaticResource BoolToVis}}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding BulkGroupResults}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource PickerRow}" Click="BulkGroupResult_Click" AutomationProperties.Name="{Binding DisplayName}">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="13" Foreground="{DynamicResource InkBrush}" Margin="12,8" TextTrimming="CharacterEllipsis"/>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
+                        <TextBlock Text="{Binding BulkGroupCheck}" Style="{StaticResource SubText}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding HasBulkGroupCheck, Converter={StaticResource BoolToVis}}"/>
+
+                        <TextBlock Text="PC names" Style="{StaticResource FieldLabel}" Margin="0,18,0,7"/>
+                        <!-- Plain TextBox in a bordered box: the TextField style is single-line (hidden scrollbars, centred content) -->
+                        <Border BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1" CornerRadius="7">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource FieldBrush}"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBox AutomationProperties.Name="PC names" Height="150" AcceptsReturn="True" TextWrapping="Wrap" Padding="12,10"
+                                     Background="Transparent" BorderThickness="0"
+                                     Foreground="{DynamicResource InkBrush}" CaretBrush="{DynamicResource InkBrush}"
+                                     SelectionBrush="{DynamicResource PrimaryDimBrush}"
+                                     VerticalScrollBarVisibility="Auto"
+                                     FontFamily="{StaticResource MonoFontFamily}" FontSize="13"
+                                     Text="{Binding PcNames, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        </Border>
+                        <Grid Margin="0,7,0,0">
+                            <TextBlock Text="{Binding PcNameCountText}" Style="{StaticResource SubText}" HorizontalAlignment="Left"/>
+                            <TextBlock Text="One name per line, or separated by commas, semicolons or spaces."
+                                       Style="{StaticResource SubText}" FontSize="12" HorizontalAlignment="Right"/>
+                        </Grid>
+
+                        <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" MinWidth="160" Margin="0,16,0,0"
+                                Content="Add to group" Command="{Binding BulkAddCommand}"/>
+
+                        <!-- Per-PC results -->
+                        <StackPanel Visibility="{Binding HasBulkRows, Converter={StaticResource BoolToVis}}">
+                            <Border Style="{StaticResource SectionRule}"/>
+                            <TextBlock Text="Results" Style="{StaticResource H2}"/>
+                            <Border Style="{StaticResource TableBox}">
+                                <StackPanel>
+                                    <Border Background="{DynamicResource Card2Brush}" CornerRadius="7,7,0,0" Padding="14,10"
+                                            BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="180"/>
+                                                <ColumnDefinition Width="170"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="PC name" Style="{StaticResource ColHead}"/>
+                                            <TextBlock Grid.Column="1" Text="Status" Style="{StaticResource ColHead}"/>
+                                            <TextBlock Grid.Column="2" Text="Detail" Style="{StaticResource ColHead}"/>
+                                        </Grid>
+                                    </Border>
+                                    <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding BulkRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="180"/>
+                                                                <ColumnDefinition Width="170"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding PcName}" VerticalAlignment="Center" Margin="0,0,14,0"
+                                                                       FontFamily="{StaticResource MonoFontFamily}" FontSize="13"
+                                                                       Foreground="{DynamicResource InkBrush}" TextTrimming="CharacterEllipsis"/>
+                                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                                <controls:LineIcon Margin="0,0,8,0">
+                                                                    <controls:LineIcon.Style>
+                                                                        <Style TargetType="controls:LineIcon" BasedOn="{StaticResource {x:Type controls:LineIcon}}">
+                                                                            <Setter Property="Data" Value="{DynamicResource IconInfo}"/>
+                                                                            <Setter Property="Foreground" Value="{DynamicResource Muted2Brush}"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding Status}" Value="Added">
+                                                                                    <Setter Property="Data" Value="{DynamicResource IconCheck}"/>
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource OkBrush}"/>
+                                                                                </DataTrigger>
+                                                                                <DataTrigger Binding="{Binding Status}" Value="Not found">
+                                                                                    <Setter Property="Data" Value="{DynamicResource IconAlert}"/>
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource WarnBrush}"/>
+                                                                                </DataTrigger>
+                                                                                <DataTrigger Binding="{Binding Status}" Value="Failed">
+                                                                                    <Setter Property="Data" Value="{DynamicResource IconX}"/>
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource BadBrush}"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </controls:LineIcon.Style>
+                                                                </controls:LineIcon>
+                                                                <TextBlock Text="{Binding Status}" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="2" Text="{Binding Detail}" VerticalAlignment="Center"
+                                                                       FontSize="13" Foreground="{DynamicResource Muted2Brush}" TextTrimming="CharacterEllipsis"
+                                                                       ToolTip="{Binding Detail}"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Progress, then the summary line -->
+                        <TextBlock Text="{Binding BulkStatus}" Style="{StaticResource SubText}" Margin="0,12,0,0" TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Visibility="{Binding HasBulkStatus, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- ══ 2. PC → groups ══════════════════════════════════ -->
+                <Border Style="{StaticResource SectionPanel}"
+                        Visibility="{Binding IsChecked, ElementName=TabPcGroups, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <controls:SectionHeader Title="Device group membership"
+                                                Caption="Type a PC name to see every group it is a direct member of."
+                                                Margin="0,0,0,18"/>
+
+                        <TextBlock Text="Device" Style="{StaticResource FieldLabel}"/>
+                        <Grid>
+                            <TextBox AutomationProperties.Name="Search PC names" Style="{StaticResource SearchField}"
+                                     local:PlaceholderText.Text="Search PC names…"
+                                     Text="{Binding DeviceSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            <controls:LineIcon Style="{StaticResource SearchGlyph}"/>
+                        </Grid>
+                        <Border Style="{StaticResource ResultsBox}"
+                                Visibility="{Binding HasDeviceResults, Converter={StaticResource BoolToVis}}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding DeviceResults}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource PickerRow}" Click="DeviceResult_Click" AutomationProperties.Name="{Binding DisplayName}">
+                                                <StackPanel Margin="12,7">
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="13" Foreground="{DynamicResource InkBrush}" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource Muted2Brush}" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
+
+                        <TextBlock Text="{Binding DeviceStatus}" Style="{StaticResource SubText}" Margin="0,14,0,0" TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Visibility="{Binding HasDeviceStatus, Converter={StaticResource BoolToVis}}"/>
+
+                        <Border Style="{StaticResource TableBox}"
+                                Visibility="{Binding HasDeviceGroups, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl ItemsSource="{Binding DeviceGroups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource Muted2Brush}" TextTrimming="CharacterEllipsis"
+                                                               Visibility="{Binding Description, Converter={StaticResource NonEmptyToVis}}"/>
+                                                </StackPanel>
+                                                <Border Grid.Column="1" Style="{StaticResource Chip}" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding MembershipType}"/>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- ══ 3. Group → apps ═════════════════════════════════ -->
+                <Border Style="{StaticResource SectionPanel}"
+                        Visibility="{Binding IsChecked, ElementName=TabGroupApps, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <controls:SectionHeader Title="Apps assigned to a group"
+                                                Caption="Find the applications assigned to an Entra group. Larger tenants may take longer to search."
+                                                Margin="0,0,0,18"/>
+
+                        <TextBlock Text="Group" Style="{StaticResource FieldLabel}"/>
+                        <Grid>
+                            <TextBox AutomationProperties.Name="Search Entra groups" Style="{StaticResource SearchField}"
+                                     local:PlaceholderText.Text="Search Entra groups…"
+                                     Text="{Binding AppGroupSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            <controls:LineIcon Style="{StaticResource SearchGlyph}"/>
+                        </Grid>
+                        <Border Style="{StaticResource ResultsBox}" MaxHeight="180"
+                                Visibility="{Binding HasAppGroupResults, Converter={StaticResource BoolToVis}}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding AppGroupResults}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource PickerRow}" Click="AppGroupResult_Click" AutomationProperties.Name="{Binding DisplayName}">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="13" Foreground="{DynamicResource InkBrush}" Margin="12,8" TextTrimming="CharacterEllipsis"/>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
+
+                        <TextBlock Text="{Binding AppScanStatus}" Style="{StaticResource SubText}" Margin="0,14,0,0" TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Visibility="{Binding HasAppScanStatus, Converter={StaticResource BoolToVis}}"/>
+
+                        <Border Style="{StaticResource TableBox}"
+                                Visibility="{Binding HasGroupApps, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl ItemsSource="{Binding GroupApps}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto" MinWidth="110"/>
+                                                    <ColumnDefinition Width="Auto" MinWidth="110"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Publisher}" FontSize="12" Foreground="{DynamicResource Muted2Brush}" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding AppType}" VerticalAlignment="Center" Margin="12,0"
+                                                           FontSize="12.5" Foreground="{DynamicResource Muted2Brush}"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding IntentText}" VerticalAlignment="Center"
+                                                           FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </StackPanel>
+    </controls:PageFrame>
+</UserControl>
