@@ -37,6 +37,7 @@ The screenshots show sample data; they do not show a live tenant deployment.
 - [Documentation](#documentation)
 - [Limits](#limits)
 - [Community and Pro](#community-and-pro)
+- [Code signing policy](#code-signing-policy)
 - [License](#license)
 
 ---
@@ -235,6 +236,26 @@ release dates, pricing and licensing will be announced separately.
 
 Commercial implementations live in a separate private codebase and build on the public services
 rather than forking the community app.
+
+---
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/). Packman has applied to this program; until the
+application is approved, releases are unsigned and ship with SHA-256 checksums.
+
+- **Committers and reviewers:** [rsx7dev](https://github.com/rsx7dev)
+- **Approvers:** [rsx7dev](https://github.com/rsx7dev)
+
+Release files are built from a version tag in this repository by the
+[GitHub Actions workflow](.github/workflows/build.yml), and every release is approved by hand before it is signed.
+
+**Privacy policy:** This program will not transfer any information to other networked systems
+unless specifically requested by the user or the person installing or operating it. Packman
+connects to Microsoft sign-in, Microsoft Graph and Azure Blob Storage for the tenant you sign in
+to, and downloads Microsoft's content prep tool from GitHub on your first publish; a WinGet search
+or download runs the winget client on your computer. There is no telemetry.
 
 ---
 
