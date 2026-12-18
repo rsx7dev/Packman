@@ -20,6 +20,9 @@ public class ApplicationDetail : IntuneApplication
     public DateTime LastModifiedDateTime { get; set; } = DateTime.MinValue;
     public string SetupFilePath { get; set; } = "";
 
+    /// <summary>Ids of the tenant categories the app is filed under; null when they could not be read.</summary>
+    public List<string>? CategoryIds { get; set; }
+
     public List<DetectionRule> DetectionRules { get; set; } = new();
     public List<AssignedGroup> AssignedGroups { get; set; } = new();
     public InstallationStatistics? Statistics { get; set; }

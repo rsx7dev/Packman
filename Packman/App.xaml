@@ -21,6 +21,7 @@
             <helpers:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis"/>
             <helpers:BoolToStringConverter x:Key="BoolToText"/>
             <helpers:NonEmptyToVisibilityConverter x:Key="NonEmptyToVis"/>
+            <helpers:PathToImageConverter x:Key="PathToImage"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

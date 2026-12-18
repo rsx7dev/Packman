@@ -9,6 +9,10 @@ All notable changes to Packman are recorded here. The format follows
 
 ### Added
 
+- Applications: the list and the side panel show each app's icon from Intune, with the first
+  letter of the name until it loads or when the app has none.
+- App details ▸ App information ▸ **Edit** now changes the app's categories too, and the page
+  shows the categories Intune has for the app.
 - An installer: releases now include `Packman-<version>-win-x64.msi` beside the zip. Setup asks
   whether Packman is **Just for me** (`%LocalAppData%\Programs\Packman`, no administrator) or
   **For all users** (`C:\Program Files\Packman`), checks for the .NET 10 Desktop Runtime, adds a

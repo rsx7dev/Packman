@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace Packman.Models;
 
 /// <summary>Common properties shared by the list and detail application models.</summary>
@@ -13,10 +15,25 @@ public abstract class ApplicationBase
 /// Row model for the Applications list: the fields one mobileApps query returns.
 /// Detail is fetched on demand into <see cref="ApplicationDetail"/>.
 /// </summary>
-public class IntuneApplication : ApplicationBase
+public class IntuneApplication : ApplicationBase, INotifyPropertyChanged
 {
     public string Id { get; set; } = "";
     public string Category { get; set; } = "";
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private string _iconPath = "";
+    /// <summary>The app's icon as a local image file; empty until it is loaded, or when the app has none.</summary>
+    public string IconPath
+    {
+        get => _iconPath;
+        set
+        {
+            if (_iconPath == value) return;
+            _iconPath = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IconPath)));
+        }
+    }
     public DateTime LastModified { get; set; }
     public string PublishingState { get; set; } = "";
 

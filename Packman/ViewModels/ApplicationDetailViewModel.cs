@@ -14,9 +14,13 @@ namespace Packman.ViewModels;
 public sealed class ApplicationDetailViewModel : ObservableObject
 {
     private readonly IntuneService _apps = AppServices.Apps;
+    // The list's row for this app: what is changed here shows in the list without a reload.
+    private readonly IntuneApplication _row;
 
     public ApplicationDetailViewModel(IntuneApplication app)
     {
+        _row = app;
+        _iconPath = app.IconPath;
         CancelUpdateCommand = new RelayCommand(CancelUpdate, () => IsUpdating);
         _groupSearchBox = new IncrementalSearch<EntraGroup>(q => _apps.SearchGroupsAsync(q), () => OnPropertyChanged(nameof(HasGroupResults)));
         _memberSearchBox = new IncrementalSearch<GroupMember>(q => _apps.SearchMembersAsync(q, _memberKind), () => OnPropertyChanged(nameof(HasMemberResults)));
@@ -185,7 +189,7 @@ public sealed class ApplicationDetailViewModel : ObservableObject
     {
         try
         {
-            IconPath = await _apps.DownloadAppIconAsync(Detail.Id) ?? "";
+            IconPath = _row.IconPath = await _apps.DownloadAppIconAsync(Detail.Id) ?? "";
         }
         catch (Exception ex)
         {
@@ -205,7 +209,7 @@ public sealed class ApplicationDetailViewModel : ObservableObject
         try
         {
             await _apps.UpdateAppIconAsync(Detail.Id, imagePath);
-            IconPath = imagePath;
+            IconPath = _row.IconPath = imagePath;
             StatusText = "";
             ActivityLog.Shared.Success($"Icon updated in Intune: {Path.GetFileName(imagePath)}");
         }
@@ -234,6 +238,41 @@ public sealed class ApplicationDetailViewModel : ObservableObject
     /// <summary>Why the edited information was not saved; shown under the form.</summary>
     public string InfoProblem { get => _infoProblem; private set => Set(ref _infoProblem, value); }
 
+    /// <summary>The tenant's categories as pills in the edit form; the app's own are ticked.</summary>
+    public ObservableCollection<AppCategory> EditCategories { get; } = new();
+    public bool HasEditCategories => EditCategories.Count > 0;
+
+    private string _categoriesHint = "";
+    /// <summary>Why there are no categories to pick from.</summary>
+    public string CategoriesHint { get => _categoriesHint; private set => Set(ref _categoriesHint, value); }
+
+    private async Task LoadEditCategoriesAsync()
+    {
+        EditCategories.Clear();
+        OnPropertyChanged(nameof(HasEditCategories));
+        if (Detail.CategoryIds is not { } current)
+        {
+            CategoriesHint = "This app's categories could not be read, so they cannot be changed here.";
+            return;
+        }
+        try
+        {
+            CategoriesHint = "Loading categories…";
+            var all = await _apps.GetAppCategoriesAsync();
+            foreach (var c in all)
+            {
+                c.IsSelected = current.Contains(c.Id, StringComparer.OrdinalIgnoreCase);
+                EditCategories.Add(c);
+            }
+            CategoriesHint = all.Count == 0 ? "This tenant has no app categories. Add them in the Intune admin center." : "";
+        }
+        catch (Exception ex)
+        {
+            CategoriesHint = $"Categories could not be loaded: {ex.Message}";
+        }
+        OnPropertyChanged(nameof(HasEditCategories));
+    }
+
     public void BeginEditInfo()
     {
         EditName = Detail.DisplayName;
@@ -244,6 +283,7 @@ public sealed class ApplicationDetailViewModel : ObservableObject
         EditNotes = Detail.Notes;
         InfoProblem = "";
         IsEditingInfo = true;
+        ErrorReporter.FireAndForget(LoadEditCategoriesAsync);
     }
 
     public void CancelEditInfo() => IsEditingInfo = false;
@@ -262,6 +302,13 @@ public sealed class ApplicationDetailViewModel : ObservableObject
         {
             await _apps.UpdateAppInformationAsync(Detail.Id,
                 new AppInformationEdit(EditName, EditDescription, EditPublisher, EditOwner, EditDeveloper, EditNotes));
+            // No pills means the categories never loaded; the app's own are left as they are.
+            if (HasEditCategories && Detail.CategoryIds is { } current)
+            {
+                var wanted = EditCategories.Where(c => c.IsSelected).ToList();
+                await _apps.SetAppCategoriesAsync(Detail.Id, current, wanted.Select(c => c.Id).ToList());
+                _row.Category = wanted.Count > 0 ? string.Join(", ", wanted.Select(c => c.Name)) : "Uncategorized";
+            }
             InfoProblem = "";
             IsEditingInfo = false;
             ActivityLog.Shared.Success($"App information saved in Intune: {EditName.Trim()}");
