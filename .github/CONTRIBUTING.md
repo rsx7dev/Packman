@@ -108,7 +108,7 @@ yourself, from an elevated PowerShell on a computer without Packman installed:
 ```powershell
 dotnet publish Packman/Packman.csproj -c Release --self-contained false -o artifacts/Packman
 dotnet build installer/Packman.wixproj -c Release -p:AppDir=$PWD\artifacts\Packman -p:Version=1.2.0 -o artifacts/installer
-dotnet build installer/Packman.wixproj -c Release -p:AppDir=$PWD\artifacts\Packman -p:Version=99.0.0 -o artifacts/installer-upgrade
+dotnet build installer/Packman.wixproj -c Release -p:AppDir=$PWD\artifacts\Packman -p:Version=99.0.0 --no-incremental -o artifacts/installer-upgrade
 installer/Test-Installer.ps1 -Msi artifacts/installer/Packman-1.2.0-win-x64.msi -UpgradeMsi artifacts/installer-upgrade/Packman-99.0.0-win-x64.msi
 ```
 

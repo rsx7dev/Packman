@@ -71,7 +71,7 @@ jobs:
           $app = (Resolve-Path artifacts/Packman-community).Path
           dotnet build installer/Packman.wixproj -c Release "-p:AppDir=$app" "-p:Version=$version" -o artifacts/installer
           if ($LASTEXITCODE -ne 0) { throw "The installer build failed with exit code $LASTEXITCODE" }
-          dotnet build installer/Packman.wixproj -c Release "-p:AppDir=$app" "-p:Version=99.0.0" -o artifacts/installer-upgrade
+          dotnet build installer/Packman.wixproj -c Release "-p:AppDir=$app" "-p:Version=99.0.0" --no-incremental -o artifacts/installer-upgrade
           if ($LASTEXITCODE -ne 0) { throw "The upgrade installer build failed with exit code $LASTEXITCODE" }
           "MSI=$((Get-ChildItem artifacts/installer/*.msi).FullName)" >> $env:GITHUB_ENV
           "UPGRADE_MSI=$((Get-ChildItem artifacts/installer-upgrade/*.msi).FullName)" >> $env:GITHUB_ENV
