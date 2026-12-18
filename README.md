@@ -79,6 +79,24 @@ dotnet run --project Packman/Packman.csproj
 - [Contributing](.github/CONTRIBUTING.md), [Code of conduct](.github/CODE_OF_CONDUCT.md) and
   [Security](.github/SECURITY.md) (report a vulnerability privately)
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/). Packman has applied to this program; until the
+application is approved, releases are unsigned and ship with SHA-256 checksums.
+
+- **Committers and reviewers:** [rsx7dev](https://github.com/rsx7dev)
+- **Approvers:** [rsx7dev](https://github.com/rsx7dev)
+
+Release files are built from a version tag in this repository by the
+[GitHub Actions workflow](.github/workflows/build.yml), and every release is approved by hand before it is signed.
+
+**Privacy policy:** This program will not transfer any information to other networked systems
+unless specifically requested by the user or the person installing or operating it. Packman
+connects to Microsoft sign-in, Microsoft Graph and Azure Blob Storage for the tenant you sign in
+to, and downloads Microsoft's content prep tool from GitHub on your first publish; a WinGet search
+or download runs the winget client on your computer. There is no telemetry.
+
 ## License
 
 [Apache License 2.0](LICENSE). Copyright 2026 [rsx7dev](https://github.com/rsx7dev), who created

@@ -1,6 +1,6 @@
 # Contributing to Packman
 
-Packman is a Windows desktop application for preparing PSADT packages and managing Win32 applications in Intune. The [manual](../docs/MANUAL.md) documents its workflows.
+Packman is a Windows desktop application for preparing PSADT packages and managing Win32 applications in Intune. Its workflows are documented in the [manual](../docs/MANUAL.md).
 
 ## Build and validate
 
