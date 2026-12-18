@@ -8,13 +8,11 @@ package on your share, lets you edit the deploy script, test the install on a re
 the `.intunewin`, and publishes it to your tenant over Microsoft Graph — detection rules,
 requirements, return codes, group assignment, code signing and supersedence included.
 
-**Community edition · Apache 2.0 · Windows / .NET 10**
+**Free and open source · Apache 2.0 · Windows / .NET 10**
 
 In a hurry? [HOWTO.md](docs/HOWTO.md) is the five-step quick start, and the [manual](docs/MANUAL.md)
-explains every screen. See [Contributing](.github/CONTRIBUTING.md), [the Community / Pro roadmap](#community-and-pro)
+explains every screen. See [Contributing](.github/CONTRIBUTING.md)
 and [private security reporting](.github/SECURITY.md).
-Existing packaging and Intune workflows stay in the free community edition. Key Vault authentication,
-WDAC catalog generation and GitLab pipelines are planned commercial integrations.
 
 ![Create package page on the Package step in the light theme, with the sample installer Contoso Reader 4.2.0 selected](docs/images/create-package-light.png)
 
@@ -36,7 +34,7 @@ The screenshots show sample data; they do not show a live tenant deployment.
 - [Get started](#get-started)
 - [Documentation](#documentation)
 - [Limits](#limits)
-- [Community and Pro](#community-and-pro)
+- [Code signing policy](#code-signing-policy)
 - [License](#license)
 
 ---
@@ -217,24 +215,23 @@ published app, and has no CLI or background sync. The full list is in
 
 ---
 
-## Community and Pro
+## Code signing policy
 
-Packman Community is the Apache 2.0 desktop application in this repository: PSADT packaging, script
-editing, remote testing, local certificate authentication and signing, and the Intune management
-workflows. None of it needs a subscription, and no existing community feature will move behind a
-payment requirement.
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/). Packman has applied to this program; until the
+application is approved, releases are unsigned and ship with SHA-256 checksums.
 
-Three commercial integrations are planned, in this order. They are not available today, and
-release dates, pricing and licensing will be announced separately.
+- **Committers and reviewers:** [rsx7dev](https://github.com/rsx7dev)
+- **Approvers:** [rsx7dev](https://github.com/rsx7dev)
 
-| Priority | Pro integration | Intended outcome |
-| --- | --- | --- |
-| 1 | Key Vault authentication | Use centrally managed credentials and certificates for Intune authentication and signing, with clear access and expiry feedback. |
-| 2 | WDAC catalog generation | Capture the installed files, generate and sign a catalog, validate its coverage and export deployment evidence for App Control for Business. |
-| 3 | GitLab pipelines | Connect package source to a build, test and publish pipeline that promotes the exact tested package. |
+Release files are built from a version tag in this repository by the
+[GitHub Actions workflow](.github/workflows/build.yml), and every release is approved by hand before it is signed.
 
-Commercial implementations live in a separate private codebase and build on the public services
-rather than forking the community app.
+**Privacy policy:** This program will not transfer any information to other networked systems
+unless specifically requested by the user or the person installing or operating it. Packman
+connects to Microsoft sign-in, Microsoft Graph and Azure Blob Storage for the tenant you sign in
+to, and downloads Microsoft's content prep tool from GitHub on your first publish; a WinGet search
+or download runs the winget client on your computer. There is no telemetry.
 
 ---
 
