@@ -29,6 +29,11 @@ function Invoke-Msi([string[]]$Arguments) {
     }
 }
 
+# The value setup writes so that an upgrade finds an all-users install: HKCU for just-for-me, HKLM for all users.
+function Test-Marker([string]$Hive) {
+    $null -ne (Get-ItemProperty -Path "$Hive\$marker" -Name Installed -ErrorAction SilentlyContinue)
+}
+
 function Assert-Installed([string]$Scope) {
     $user = $Scope -eq 'user'
     $expected = @{
@@ -36,13 +41,14 @@ function Assert-Installed([string]$Scope) {
         "$machineFolder\Packman.exe" = -not $user
         $userShortcut                = $user
         $machineShortcut             = -not $user
-        "HKCU:\$marker"              = $user
-        "HKLM:\$marker"              = -not $user
     }
     foreach ($path in $expected.Keys) {
         if ((Test-Path -LiteralPath $path) -ne $expected[$path]) {
             throw "After a '$Scope' install, '$path' should $(if ($expected[$path]) { 'exist' } else { 'not exist' })."
         }
+    }
+    if ((Test-Marker 'HKCU:') -ne $user -or (Test-Marker 'HKLM:') -eq $user) {
+        throw "After a '$Scope' install, the Installed marker is in the wrong registry hive."
     }
     $folder = if ($user) { $userFolder } else { $machineFolder }
     foreach ($needed in 'Packman.dll', 'PSADT', 'MonacoEditor', 'LICENSE') {
@@ -51,9 +57,10 @@ function Assert-Installed([string]$Scope) {
 }
 
 function Assert-Removed {
-    foreach ($path in $userFolder, $machineFolder, $userShortcut, $machineShortcut, "HKCU:\$marker", "HKLM:\$marker") {
+    foreach ($path in $userFolder, $machineFolder, $userShortcut, $machineShortcut) {
         if (Test-Path -LiteralPath $path) { throw "'$path' is still there after the uninstall." }
     }
+    if ((Test-Marker 'HKCU:') -or (Test-Marker 'HKLM:')) { throw 'The Installed marker is still in the registry after the uninstall.' }
 }
 
 function Get-InstalledCount {

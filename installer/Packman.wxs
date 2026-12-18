@@ -41,6 +41,7 @@
     <Feature Id="Main" Title="Packman">
       <ComponentGroupRef Id="AppFiles" />
       <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="InstallMarker" />
     </Feature>
 
     <ComponentGroup Id="AppFiles" Directory="InstallFolder">
@@ -52,14 +53,19 @@
       </Component>
     </ComponentGroup>
 
-    <!-- HKMU is HKCU for a just-for-me install and HKLM for all users; the value doubles as the marker read above. -->
+    <!-- Windows Installer wants a shortcut's component keyed on a value under HKCU. -->
     <StandardDirectory Id="ProgramMenuFolder">
       <Component Id="StartMenuShortcut">
         <Shortcut Id="PackmanShortcut" Name="Packman" Description="Package apps with PSADT and publish them to Intune"
-                  Target="[#PackmanExe]" WorkingDirectory="InstallFolder" />
-        <RegistryValue Root="HKMU" Key="Software\rsx7dev\Packman" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+                  Target="[InstallFolder]Packman.exe" WorkingDirectory="InstallFolder" />
+        <RegistryValue Root="HKCU" Key="Software\rsx7dev\Packman" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </StandardDirectory>
+
+    <!-- The marker read above. HKMU is HKCU for a just-for-me install and HKLM for all users. -->
+    <Component Id="InstallMarker" Directory="InstallFolder">
+      <RegistryValue Root="HKMU" Key="Software\rsx7dev\Packman" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
 
     <UIRef Id="PackmanUI" />
   </Package>
