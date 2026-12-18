@@ -54,7 +54,8 @@ msiexec /i Packman-<version>-win-x64.msi /qn ALLUSERS=1   # for all users
 ```
 
 A zip that runs without installing is on the same page, and each download has a `.sha256`
-checksum beside it. On first launch Packman asks one question: where your package folders live.
+checksum beside it. Releases are not code-signed yet, so Windows SmartScreen may warn when you run
+the installer. On first launch Packman asks one question: where your package folders live.
 Then follow the [quick start](docs/HOWTO.md). Upgrading, uninstalling and the all-users details
 are in the [manual](docs/MANUAL.md#installing).
 

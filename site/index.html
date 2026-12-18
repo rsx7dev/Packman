@@ -70,7 +70,7 @@
       </a>
       <a class="btn btn-ghost" href="#tour">Watch it work</a>
     </div>
-    <p class="cta-note" data-release-note>Signed installer with a SHA-256 checksum, from GitHub Releases. Needs the .NET 10 Desktop Runtime.</p>
+    <p class="cta-note" data-release-note>Installer with a SHA-256 checksum, from GitHub Releases. Needs the .NET 10 Desktop Runtime.</p>
   </div>
 
   <div class="wrap" id="tour">
@@ -221,7 +221,7 @@
           </a>
           <a class="btn btn-ghost" href="https://github.com/rsx7dev/Packman/releases">All releases</a>
         </div>
-        <p class="cta-note" data-release-note>Signed installer with a SHA-256 checksum, from GitHub Releases. Needs the .NET 10 Desktop Runtime.</p>
+        <p class="cta-note" data-release-note>Installer with a SHA-256 checksum, from GitHub Releases. Needs the .NET 10 Desktop Runtime.</p>
         <ol class="steps">
           <li>Install the runtimes listed under "What you need", if you do not have them.</li>
           <li>Download <code data-zip-name>Packman-&lt;version&gt;-win-x64.msi</code> and run it. Choose <em>Just for me</em> (no administrator needed) or <em>For all users</em>. A zip without an installer is on the release page too.</li>
@@ -230,7 +230,7 @@
         <div class="snippet">
           <div class="snippet-bar"><span>Check the download (PowerShell)</span><button type="button" class="copy" data-copy="verify">Copy</button></div>
           <pre id="verify">Get-FileHash -Algorithm SHA256 .\Packman-*-win-x64.msi
-Get-AuthenticodeSignature .\Packman-*-win-x64.msi | Format-List Status, SignerCertificate</pre>
+Get-Content .\Packman-*-win-x64.msi.sha256</pre>
         </div>
       </div>
       <aside class="dl-side">

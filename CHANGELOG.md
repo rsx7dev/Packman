@@ -7,6 +7,8 @@ All notable changes to Packman are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-18
+
 ### Added
 
 - Applications: the list and the side panel show each app's icon from Intune, with the first
@@ -67,6 +69,8 @@ All notable changes to Packman are recorded here. The format follows
 
 ### Changed
 
+- Releases: without a code-signing certificate the release job now publishes unsigned files with
+  their SHA-256 checksums instead of failing.
 - Remote test: **Test with** (WinRM, PsExec or Windows Sandbox) is now chosen in Settings ▸ Testing and
   used for every test. The test rail shows the method with a **Change…** button.
 - Application detail: Manage members opens in the right-hand rail in place of the app's details,
