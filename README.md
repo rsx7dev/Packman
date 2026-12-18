@@ -6,7 +6,7 @@ Toolkit (PSADT) v4** and publishes them to **Microsoft Intune**.
 Point it at an MSI or EXE. Packman wraps it in a PSADT v4 package, lets you edit and test the
 install, builds the `.intunewin` and publishes it to your tenant.
 
-**Community edition · Apache 2.0 · Windows / .NET 10** · [Website](https://rsx7dev.github.io/Packman/) · [Quick start](docs/HOWTO.md) · [Manual](docs/MANUAL.md)
+**Free and open source · Apache 2.0 · Windows / .NET 10** · [Website](https://rsx7dev.github.io/Packman/) · [Quick start](docs/HOWTO.md) · [Manual](docs/MANUAL.md)
 
 ![Create package page with the sample installer Contoso Reader 4.2.0 selected](docs/images/create-package-light.png)
 
@@ -78,12 +78,6 @@ dotnet run --project Packman/Packman.csproj
 - [Changelog](CHANGELOG.md)
 - [Contributing](.github/CONTRIBUTING.md), [Code of conduct](.github/CODE_OF_CONDUCT.md) and
   [Security](.github/SECURITY.md) (report a vulnerability privately)
-
-## Community and Pro
-
-Everything in this repository is the free community edition, and nothing in it will move behind a
-payment. Three commercial integrations are planned in a separate codebase and are not available
-yet: Key Vault authentication, WDAC catalog generation and GitLab pipelines.
 
 ## License
 

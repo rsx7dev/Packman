@@ -1,6 +1,6 @@
 # Contributing to Packman
 
-Packman is a Windows desktop application for preparing PSADT packages and managing Win32 applications in Intune. The community edition includes the workflows documented in the [manual](../docs/MANUAL.md). See [Community and Pro](../README.md#community-and-pro) for the boundary between community work and planned commercial integrations.
+Packman is a Windows desktop application for preparing PSADT packages and managing Win32 applications in Intune. The [manual](../docs/MANUAL.md) documents its workflows.
 
 ## Build and validate
 
@@ -94,8 +94,6 @@ Exercise by hand any behavior that can lose edits, alter generated scripts, chan
 
 Use a test tenant and disposable Windows device for deployment validation. Remove access tokens, certificate material, tenant identifiers and personal information from example files, screenshots and logs submitted publicly. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
-## License and commercial work
+## License
 
-Contributions to this repository are provided under its existing [Apache 2.0 license](../LICENSE). Bundled dependencies retain their own terms. Paid integration implementations are maintained separately; the public core and its documented extension contracts remain usable without a commercial subscription.
-
-The planned Pro products are not required to build or run the community app. Do not add unavailable paid actions to community navigation or publish proprietary integration code here.
+Contributions to this repository are provided under its existing [Apache 2.0 license](../LICENSE). Bundled dependencies retain their own terms.
