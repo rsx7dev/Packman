@@ -13,8 +13,8 @@ dotnet run --project Packman/Packman.csproj
 ```
 
 The repository has no automated test suite. CI restores, builds and publishes the application on
-`windows-latest`, then launches the packaged build and checks that it opens a window and closes
-cleanly. Everything else is validated by hand, so say in the pull request what you exercised and
+`windows-latest`, launches the packaged build and checks that it opens a window and closes
+cleanly, then builds the installer and installs, upgrades and removes it both ways. Everything else is validated by hand, so say in the pull request what you exercised and
 how.
 
 NuGet packages are restored from nuget.org. When a dependency changes, update `third-party/nuget-packages.json` and keep the package's license and notice files in `third-party/nuget-notices`.

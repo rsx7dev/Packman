@@ -2,7 +2,7 @@
 
 This is the template folder Packman copies when creating a package. It is PSADT 4.1.8 from the
 official [PSAppDeployToolkit_Template_v4.zip](https://github.com/PSAppDeployToolkit/PSAppDeployToolkit/releases/tag/4.1.8),
-complete with its runtime, and Packman uses it while **Settings → Paths → PSADT template path**
+complete with its runtime, and Packman uses it while **Settings ▸ Packaging ▸ Paths ▸ PSADT template path**
 is empty.
 
 ## Structure
@@ -18,8 +18,8 @@ PSADT/
     SupportFiles/
 ```
 
-Packman creates each package as `<package folder name>/{version}/` (default
-`{Vendor}_{AppName}`) holding `Application/` (this template), `Intune/` (the .intunewin
+Packman creates each package as `<package folder name>/<version>/` (default
+`%vendor%_%appName%`) holding `Application/` (this template), `Intune/` (the .intunewin
 is built here at upload time) and, when the Icon option is on, `Icon/` (the archived app icon).
 
 ## Changes from upstream
