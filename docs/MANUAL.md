@@ -299,8 +299,8 @@ on; **Back** steps back.
      or a second installer: **Add files…**, **Add folder…**, or drop them on the list. Files land in
      `Files` itself; a folder keeps its name as a subfolder, and so does a zip with **Unpack** ticked.
    - **Get the installer from WinGet** searches the WinGet community repository instead: pick a
-     result and press **Download and use**. Packman runs the `winget` client that ships with
-     Windows (`winget download`), which checks the file against the hash in the package manifest,
+     result and press **Download and use**. Packman runs the `winget` client (`winget download`; it ships with Windows 10 and 11
+     and may need installing on Windows Server), which checks the file against the hash in the package manifest,
      for the architecture chosen on this page. The file lands in
      `%LocalAppData%\Packman\WinGet\<package id>` and is read like a browsed one. Downloading
      accepts the package's license terms; nothing is installed on this computer. Packages

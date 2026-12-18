@@ -4,7 +4,8 @@ Installer file to published Intune app, in the shortest path that works. Every s
 full explanation in the [Packman manual](MANUAL.md).
 
 > Before you start: Windows, the .NET 10 Desktop Runtime, and an Intune account with the required
-> Graph permissions — see [Requirements](../README.md#requirements). The PSADT v4 template is
+> Graph permissions — see [Requirements](../README.md#requirements), and
+> [Get started](../README.md#get-started) to install Packman. The PSADT v4 template is
 > included; `IntuneWinAppUtil.exe` is downloaded from Microsoft on your first publish.
 
 ---

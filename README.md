@@ -116,12 +116,14 @@ Each area links to the part of the [manual](docs/MANUAL.md) that explains it.
 
 | Requirement | Details |
 |---|---|
-| **OS** | Windows (WPF, Windows certificate store, WinRM client) |
-| **Runtime** | .NET 10 Desktop Runtime — or the .NET 10 SDK to build |
-| **Editor host** | Microsoft Edge **WebView2 Runtime**, for the in-app script editor. Without it the editor falls back to opening the script in your own editor |
+| **OS** | 64-bit (x64) Windows that .NET 10 supports: Windows 10, Windows 11, or Windows Server 2016 or later |
+| **Runtime** | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0), x64. The installer checks for it and stops with a message when it is missing. To build from source, the .NET 10 SDK instead |
+| **Editor host** | Microsoft Edge [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), for the in-app script editor. Windows 11 includes it; on Windows 10 or Windows Server it may need installing. Without it the editor falls back to opening the script in your own editor |
 | **PSADT v4 template** | Included: PSADT 4.1.8 with its runtime, in `PSADT/` beside `Packman.exe`. Set a path in Settings only to use your own (PSADT 4.0 to 4.2) |
 | **Content prep tool** | `IntuneWinAppUtil.exe` 1.8.7 (Microsoft Win32 Content Prep Tool). Not included, because Microsoft's terms do not allow redistributing it: Packman downloads it from Microsoft's repository on your first publish and checks its SHA-256. Set a path in Settings only to use your own |
-| **Tenant** | An active Microsoft Intune license and Microsoft Graph permissions for the selected [authentication mode](docs/MANUAL.md#authentication) |
+| **Tenant** | An active Microsoft Intune license and Microsoft Graph permissions for the selected [authentication mode](docs/MANUAL.md#authentication). Needed to publish and manage apps; packaging works without signing in |
+| **Network** | `login.microsoftonline.com` and `graph.microsoft.com` to sign in and publish, Azure Blob Storage (`*.blob.core.windows.net`) for the content upload, and `raw.githubusercontent.com` once, for the content prep tool download |
+| **WinGet search (optional)** | The `winget` client (App Installer). Windows 10 and 11 include it; on Windows Server it may need installing. Only **Get the installer from WinGet** uses it |
 | **Remote test (optional)** | A test machine with WinRM enabled and reachable, and administrative rights on it (the package is staged over the `C$` admin share). Or this computer: enter `localhost`, no WinRM, one administrator prompt per run. Without WinRM on the target, use your own Sysinternals PsExec (not included). Without a test machine, use Windows Sandbox (Windows Pro, Enterprise or Education) |
 
 ---
@@ -131,8 +133,8 @@ Each area links to the part of the [manual](docs/MANUAL.md) that explains it.
 ### Download a release
 
 Install the runtimes listed under [Requirements](#requirements), then download
-`Packman-<version>-win-x64.msi` from the
-[latest release](https://github.com/rsx7dev/Packman/releases/latest) and run it. Setup asks who
+`Packman-<version>-win-x64.msi` from the newest release on the
+[releases page](https://github.com/rsx7dev/Packman/releases) and run it. Setup asks who
 Packman is for:
 
 | Choice | Installs to | Administrator | Silent install |
@@ -143,7 +145,9 @@ Packman is for:
 Either way each person keeps their own settings, sign-in and logs under `%LocalAppData%\Packman`;
 uninstalling leaves that folder alone. A newer installer upgrades in place and stays where the
 earlier one was installed; a silent upgrade of an all-users install needs `ALLUSERS=1` again, and
-setup stops with a message instead of installing a second copy the other way. See
+setup stops with a message instead of installing a second copy the other way. Remove Packman
+under **Settings ▸ Apps ▸ Installed apps** in Windows, or with
+`msiexec /x Packman-<version>-win-x64.msi /qn`. See
 [Where things live on disk](docs/MANUAL.md#where-things-live-on-disk).
 
 The same release has `Packman-<version>-win-x64.zip` for running without installing: extract the
@@ -157,7 +161,9 @@ unsigned development builds, not releases.
 
 ### Build and run from source
 
-```bash
+On Windows, with Git and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
+
+```powershell
 git clone https://github.com/rsx7dev/Packman.git
 cd Packman
 dotnet build Packman.sln
@@ -165,7 +171,8 @@ dotnet run --project Packman/Packman.csproj
 ```
 
 Or open `Packman.sln` in a Visual Studio installation with .NET 10 support and run. The first
-build restores its NuGet packages from nuget.org.
+build restores its NuGet packages from nuget.org. [CONTRIBUTING.md](.github/CONTRIBUTING.md)
+covers building the installer.
 
 ### Package your first app
 
