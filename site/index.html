@@ -16,7 +16,6 @@
 <link rel="preload" href="assets/fonts/InstrumentSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="demo.css">
 <script>
   // Set the theme before first paint so the page never flashes the wrong one.
   (function () {
@@ -37,7 +36,7 @@
       <span>Packman</span>
     </a>
     <nav class="nav-links" aria-label="Sections">
-      <a href="#tour">Demo</a>
+      <a href="#tour">Tour</a>
       <a href="#features">Features</a>
       <a href="#download">Download</a>
       <a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md">Manual</a>
@@ -69,39 +68,20 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
         <span data-download-label>Download for Windows</span>
       </a>
-      <a class="btn btn-ghost" href="#tour">Try the demo</a>
+      <a class="btn btn-ghost" href="#tour">Watch it work</a>
     </div>
     <p class="cta-note" data-release-note>Signed installer with a SHA-256 checksum, from GitHub Releases. Needs the .NET 10 Desktop Runtime.</p>
   </div>
 
-  <!-- The demo: a small clickable copy of the app with sample data (demo.js). -->
   <div class="wrap" id="tour">
-    <div class="tour">
-      <div class="d-app" id="app">
-        <div class="d-bar">
-          <img src="assets/logo.svg" alt="" width="20" height="20">
-          <b>Packman</b>
-          <span class="d-pill d-demo">Live demo</span>
-          <span class="d-pill"><span class="d-dot"></span>Connected · Contoso (sample tenant)</span>
-        </div>
-        <div class="d-body">
-          <nav class="d-nav" aria-label="Demo pages">
-            <button type="button" data-page="create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg>Create</button>
-            <button type="button" data-page="remote"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>Remote test</button>
-            <button type="button" data-page="apps"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/></svg>Applications</button>
-            <button type="button" data-page="settings" class="d-last"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></svg>Settings</button>
-            <small>Demo · sample data</small>
-          </nav>
-          <section class="d-main" aria-label="Demo page">
-            <div class="d-view" id="view" tabindex="-1"><p class="d-hint">The demo needs JavaScript.</p></div>
-            <div class="d-foot" id="foot"></div>
-          </section>
-          <aside class="d-side" id="side" aria-label="Deployment preview"></aside>
-        </div>
+    <figure class="window tour">
+      <div class="stage">
+        <video class="slide is-active" data-clip="create" width="1440" height="860" muted loop playsinline preload="metadata" poster="assets/shots/create-dark.webp" aria-label="Recording of Packman creating a package: the sample installer Contoso Reader 4.2.0 is chosen, its name, vendor and version are read from the file, and the generated deploy script opens in the editor.">
+          <source src="assets/shots/create-dark.webm" type="video/webm">
+          <source src="assets/shots/create-dark.mp4" type="video/mp4">
+        </video>
       </div>
-      <p class="d-note"><strong>Click around.</strong> This is a small copy of the app with made-up data: nothing is read from your computer, installed or uploaded.</p>
-      <div class="d-toast" id="toast" role="status" aria-live="polite"></div>
-    </div>
+    </figure>
   </div>
 </section>
 
@@ -130,14 +110,15 @@
         <h2>An editor that knows PSADT v4.</h2>
         <p>The deploy script opens in a built-in Monaco editor with a package file tree, tabs and search across file names and contents.</p>
         <ul class="ticks">
-          <li>Completions, hover documentation and signature help from the bundled function catalog</li>
-          <li>PowerShell syntax checking as you type</li>
+          <li>Completions, hover documentation and signature help for PSADT functions and PowerShell commands</li>
+          <li>A searchable function list that inserts the function you pick</li>
+          <li>Warnings as you type for syntax errors, PSADT 3 names and unknown parameters</li>
           <li>Nothing in the script is ever executed while you edit</li>
         </ul>
       </div>
       <figure class="window reveal" data-tilt>
         <div class="stage">
-          <video class="slide is-active" data-clip="editor" width="1440" height="860" muted loop playsinline preload="metadata" poster="assets/shots/editor-dark.webp" aria-label="Recording of the script editor: typing Show-ADTInst lists the matching PSADT functions, and after Show-ADTInstallationProgress the editor offers its parameters with their documentation.">
+          <video class="slide is-active" data-clip="editor" width="1440" height="860" muted loop playsinline preload="metadata" poster="assets/shots/editor-dark.webp" aria-label="Recording of the script editor: typing Show-ADTInst lists the matching PSADT functions, the parameters of Show-ADTInstallationProgress appear with their documentation, and the Functions list is searched for registry and inserts the chosen function.">
             <source src="assets/shots/editor-dark.webm" type="video/webm">
             <source src="assets/shots/editor-dark.mp4" type="video/mp4">
           </video>
@@ -283,7 +264,7 @@ dotnet run --project Packman/Packman.csproj</pre>
     <div>
       <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="22" height="22"><span>Packman</span></a>
       <p class="fine">Apache License 2.0. Copyright 2026 <a href="https://github.com/rsx7dev">rsx7dev</a>. Bundled components keep their own terms.</p>
-      <p class="fine">The demo and the screenshots show sample data, not a live tenant. The demo is a simplified copy of the app, and panels marked "Illustration" are animations drawn for this page.</p>
+      <p class="fine">The recordings and screenshots show the app with sample data, not a live tenant. Panels marked "Illustration" are animations drawn for this page.</p>
       <p class="fine">Packman is an independent project and is not affiliated with Microsoft or PSAppDeployToolkit. Microsoft Intune and Windows are trademarks of the Microsoft group of companies.</p>
     </div>
     <nav aria-label="Project links">
@@ -298,6 +279,5 @@ dotnet run --project Packman/Packman.csproj</pre>
 </footer>
 
 <script src="script.js" defer></script>
-<script src="demo.js" defer></script>
 </body>
 </html>
