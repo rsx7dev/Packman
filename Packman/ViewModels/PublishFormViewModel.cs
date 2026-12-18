@@ -255,7 +255,7 @@ public abstract class PublishFormViewModel : ObservableObject
             appId => (groupCount > 0
                 ? $"Published and assigned to {groupCount} group(s). App ID {appId}"
                 : $"Published successfully. App ID {appId}")
-                + (uploadService.LinkWarning is { } linkWarning ? $"{Environment.NewLine}{linkWarning}" : ""),
+                + (uploadService.ShareWarning is { } shareWarning ? $"{Environment.NewLine}{shareWarning}" : ""),
             () => uploadService.RollbackSucceeded switch
             {
                 true => "Upload cancelled. The partially created app was removed from Intune.",

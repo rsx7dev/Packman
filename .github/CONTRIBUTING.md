@@ -32,8 +32,22 @@ image in its alt text.
 2. Tag the commit `v<major>.<minor>.<patch>` (a `-suffix` such as `-beta.1` makes a pre-release)
    and push the tag. The version comes from the tag; `Packman.csproj` is not edited.
 3. The `release` job in `.github/workflows/build.yml` builds with that version, signs
-   `Packman.exe` and `Packman.dll`, and creates a GitHub Release with
-   `Packman-<version>-win-x64.zip`, its `.sha256` and generated notes.
+   `Packman.exe` and `Packman.dll`, builds and signs the installer from `installer/`, and creates
+   a GitHub Release with `Packman-<version>-win-x64.msi`, `Packman-<version>-win-x64.zip`, their
+   `.sha256` files and generated notes.
+
+The installer is built with the [WiX Toolset](https://wixtoolset.org/) 6.0.2, restored from
+nuget.org only when the installer is built; it is a build tool and no
+part of it ships. WiX asks organizations that earn money with it to pay its
+[Open Source Maintenance Fee](https://wixtoolset.org/osmf/). To build and test the installer
+yourself, from an elevated PowerShell on a computer without Packman installed:
+
+```powershell
+dotnet publish Packman/Packman.csproj -c Release --self-contained false -o artifacts/Packman
+dotnet build installer/Packman.wixproj -c Release -p:AppDir=$PWD\artifacts\Packman -p:Version=1.2.0 -o artifacts/installer
+dotnet build installer/Packman.wixproj -c Release -p:AppDir=$PWD\artifacts\Packman -p:Version=99.0.0 --no-incremental -o artifacts/installer-upgrade
+installer/Test-Installer.ps1 -Msi artifacts/installer/Packman-1.2.0-win-x64.msi -UpgradeMsi artifacts/installer-upgrade/Packman-99.0.0-win-x64.msi
+```
 
 Signing needs two repository secrets: `SIGNING_CERT_PFX_BASE64` (the code-signing PFX, base64) and
 `SIGNING_CERT_PASSWORD`. Without them the job fails rather than publish unsigned files. The workflow
@@ -65,8 +79,9 @@ Packman/
   MonacoEditor/   the editor host page and Monaco assets
   PSADT/          bundled PSADT v4 template (script and runtime)
 docs/             the manual and the documentation screenshots
+installer/        the MSI (WiX), its test and the release signing script
 site/             the project website (static files)
-.github/workflows/build.yml   restore, build and app startup on windows-latest; signed releases from v* tags
+.github/workflows/build.yml   restore, build, app startup and installer test on windows-latest; signed releases from v* tags
 ```
 
 ## Making a change

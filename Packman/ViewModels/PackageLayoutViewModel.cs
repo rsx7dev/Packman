@@ -112,6 +112,13 @@ public sealed class PackageLayoutViewModel : ObservableObject
 
     public RelayCommand<string> UseFolderNamePresetCommand { get; }
 
+    private string _scriptAuthor = "";
+    /// <summary>AppScriptAuthor for new packages; empty means the Windows user name.</summary>
+    public string ScriptAuthor { get => _scriptAuthor; set => Set(ref _scriptAuthor, value); }
+
+    /// <summary>Shown in the empty field: what an empty Script author resolves to.</summary>
+    public string DefaultScriptAuthor => Environment.UserName;
+
     public PackageLayoutViewModel()
     {
         AddFolderCommand = new RelayCommand(Add);
@@ -146,6 +153,7 @@ public sealed class PackageLayoutViewModel : ObservableObject
         IconFolder = config.IconFolder;
         FolderNameTemplate = string.IsNullOrWhiteSpace(config.FolderNameTemplate)
             ? PackagePaths.DefaultFolderTemplate : config.FolderNameTemplate;
+        ScriptAuthor = config.ScriptAuthor;
         ExtraFolders.Clear();
         foreach (var folder in config.ExtraFolders) ExtraFolders.Add(folder);
         NewFolderName = "";
@@ -158,5 +166,6 @@ public sealed class PackageLayoutViewModel : ObservableObject
         ExtraFolders = ExtraFolders.ToList(),
         FolderNameTemplate = string.IsNullOrWhiteSpace(FolderNameTemplate)
             ? PackagePaths.DefaultFolderTemplate : FolderNameTemplate.Trim(),
+        ScriptAuthor = ScriptAuthor.Trim(),
     };
 }

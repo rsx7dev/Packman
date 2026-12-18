@@ -1,0 +1,149 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx">
+
+  <!-- One package for both ways of installing. Just for me is the default and needs no administrator:
+       it goes to %LocalAppData%\Programs\Packman. For all users goes to Program Files:
+       choose it in setup, or pass ALLUSERS=1 on the command line. -->
+  <Package Name="Packman" Manufacturer="rsx7dev" Version="$(var.MsiVersion)"
+           UpgradeCode="5B0C2D5E-6C0F-4A55-9B5E-6F2B7C0E4D11" Scope="perUserOrMachine" Compressed="yes">
+
+    <SummaryInformation Description="Packman: PSADT v4 packages published to Intune" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Packman is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/rsx7dev/Packman" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- Packman runs on the shared .NET runtime; without it the app would not start. -->
+    <netfx:DotNetCompatibilityCheck Property="DOTNETDESKTOPCHECK" RuntimeType="desktop" Platform="x64" Version="10.0.0" RollForward="latestMinor" />
+    <Launch Condition="Installed OR DOTNETDESKTOPCHECK = &quot;0&quot;"
+            Message="Packman needs the .NET 10 Desktop Runtime (x64). Install it from https://dotnet.microsoft.com/download/dotnet/10.0 and run this setup again." />
+
+    <!-- An upgrade stays where the earlier version is. Windows Installer settles "just for me" or "all users"
+         when setup starts, so the dialogs switch to all users before they hand over, and a silent
+         run that would put a second copy beside the first is refused with the switch to use. -->
+    <Property Id="MACHINEINSTALL">
+      <RegistrySearch Id="MachineInstallMarker" Root="HKLM" Key="Software\rsx7dev\Packman" Name="Installed" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="USERINSTALL">
+      <RegistrySearch Id="UserInstallMarker" Root="HKCU" Key="Software\rsx7dev\Packman" Name="Installed" Type="raw" />
+    </Property>
+    <SetProperty Id="ALLUSERS" Value="1" After="AppSearch" Sequence="ui" Condition="MACHINEINSTALL AND NOT Installed" />
+    <SetProperty Action="ClearPerUser" Id="MSIINSTALLPERUSER" Value="{}" After="SetALLUSERS" Sequence="ui" Condition="MACHINEINSTALL AND NOT Installed" />
+    <InstallUISequence>
+      <FindRelatedProducts After="ClearPerUser" />
+    </InstallUISequence>
+    <Launch Condition="Installed OR NOT MACHINEINSTALL OR ALLUSERS = 1"
+            Message="Packman is installed for all users on this computer. To upgrade it, run this setup with ALLUSERS=1, or without /qn so it can switch by itself." />
+    <Launch Condition="Installed OR NOT USERINSTALL OR NOT (ALLUSERS = 1)"
+            Message="Packman is installed just for you on this computer. To upgrade it, run this setup without ALLUSERS=1. To install it for all users instead, uninstall it first." />
+
+    <!-- The folder id is not a public property on purpose: setup works out the path again after the
+         choice between "just for me" and "all users", instead of keeping the one resolved before it. -->
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="InstallFolder" Name="Packman" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Packman">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="InstallMarker" />
+    </Feature>
+
+    <ComponentGroup Id="AppFiles" Directory="InstallFolder">
+      <Files Include="!(bindpath.App)\**">
+        <Exclude Files="!(bindpath.App)\Packman.exe" />
+      </Files>
+      <Component>
+        <File Id="PackmanExe" Source="!(bindpath.App)\Packman.exe" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Windows Installer wants a shortcut's component keyed on a value under HKCU. -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="PackmanShortcut" Name="Packman" Description="Package apps with PSADT and publish them to Intune"
+                  Target="[InstallFolder]Packman.exe" WorkingDirectory="InstallFolder" />
+        <RegistryValue Root="HKCU" Key="Software\rsx7dev\Packman" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <!-- The marker read above. HKMU is HKCU for a just-for-me install and HKLM for all users. -->
+    <Component Id="InstallMarker" Directory="InstallFolder">
+      <RegistryValue Root="HKMU" Key="Software\rsx7dev\Packman" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <UIRef Id="PackmanUI" />
+  </Package>
+
+  <!-- The stock WiX dialogs with one page of our own: who the install is for. No license page and no folder page. -->
+  <Fragment>
+    <Property Id="PACKMANSCOPE" Value="user" />
+
+    <UI Id="PackmanUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <TextStyle Id="WixUI_Font_Emphasized" FaceName="Tahoma" Size="8" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+      <DialogRef Id="WelcomeDlg" />
+
+      <Dialog Id="ScopeDlg" Width="370" Height="270" Title="!(loc.InstallScopeDlg_Title)" KeepModeless="yes">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallScopeDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="373" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="200" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Who is Packman for?" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="20" Transparent="yes" NoPrefix="yes" Text="Choose who can use Packman on this computer." />
+        <Control Id="Scope" Type="RadioButtonGroup" X="20" Y="60" Width="330" Height="130" Property="PACKMANSCOPE">
+          <RadioButtonGroup Property="PACKMANSCOPE">
+            <RadioButton Value="user" X="0" Y="0" Width="295" Height="16" Text="{\WixUI_Font_Emphasized}Just for &amp;me ([LogonUser])" />
+            <RadioButton Value="machine" X="0" Y="65" Width="295" Height="16" Text="{\WixUI_Font_Emphasized}For &amp;all users of this computer" />
+          </RadioButtonGroup>
+        </Control>
+        <Control Id="UserText" Type="Text" X="33" Y="78" Width="310" Height="40" NoPrefix="yes"
+                 Text="Installs in your own profile ([LocalAppDataFolder]Programs\Packman). No administrator rights are needed." />
+        <Control Id="MachineText" Type="Text" X="33" Y="143" Width="310" Height="40" NoPrefix="yes"
+                 Text="Installs in Program Files, for a shared server or packaging computer. Needs administrator rights. Everyone keeps their own settings, sign-in and logs." />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)" />
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+
+      <!-- An upgrade keeps the way the earlier version was installed, so it skips the question. -->
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="ScopeDlg" Order="1" Condition="NOT Installed AND NOT MACHINEINSTALL AND NOT WIX_UPGRADE_DETECTED" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Order="2" Condition="NOT Installed AND (MACHINEINSTALL OR WIX_UPGRADE_DETECTED)" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Order="3" Condition="Installed AND PATCH" />
+
+      <Publish Dialog="ScopeDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" />
+      <Publish Dialog="ScopeDlg" Control="Next" Property="ALLUSERS" Value="2" Order="1" Condition="PACKMANSCOPE = &quot;user&quot;" />
+      <Publish Dialog="ScopeDlg" Control="Next" Property="MSIINSTALLPERUSER" Value="1" Order="2" Condition="PACKMANSCOPE = &quot;user&quot;" />
+      <Publish Dialog="ScopeDlg" Control="Next" Property="ALLUSERS" Value="1" Order="3" Condition="PACKMANSCOPE = &quot;machine&quot;" />
+      <Publish Dialog="ScopeDlg" Control="Next" Property="MSIINSTALLPERUSER" Value="{}" Order="4" Condition="PACKMANSCOPE = &quot;machine&quot;" />
+      <Publish Dialog="ScopeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Order="5" />
+
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="ScopeDlg" Order="1" Condition="NOT Installed AND NOT MACHINEINSTALL AND NOT WIX_UPGRADE_DETECTED" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" Condition="(NOT Installed AND (MACHINEINSTALL OR WIX_UPGRADE_DETECTED)) OR (Installed AND PATCH)" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="3" Condition="Installed AND NOT PATCH" />
+
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+    </UI>
+
+    <UIRef Id="WixUI_Common" />
+  </Fragment>
+</Wix>
