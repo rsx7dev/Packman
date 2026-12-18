@@ -155,6 +155,32 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
+                <!-- Theme: the sun in dark, the moon in light, so the icon shows where a click takes you. -->
+                <Button Margin="0,0,8,0" Width="28" Height="28" BorderThickness="0" VerticalAlignment="Center"
+                        Command="{Binding ToggleThemeCommand}">
+                    <Button.Style>
+                        <Style TargetType="{x:Type Button}" BasedOn="{StaticResource IconButton}">
+                            <Setter Property="ToolTip" Value="Switch to dark theme"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsDarkTheme}" Value="True">
+                                    <Setter Property="ToolTip" Value="Switch to light theme"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <controls:LineIcon Width="18" Height="18" StrokeThickness="1.7">
+                        <controls:LineIcon.Style>
+                            <Style TargetType="{x:Type controls:LineIcon}" BasedOn="{StaticResource {x:Type controls:LineIcon}}">
+                                <Setter Property="Data" Value="{DynamicResource IconMoon}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsDarkTheme}" Value="True">
+                                        <Setter Property="Data" Value="{DynamicResource IconSun}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </controls:LineIcon.Style>
+                    </controls:LineIcon>
+                </Button>
                 </StackPanel>
             </ui:TitleBar.TrailingContent>
         </ui:TitleBar>
