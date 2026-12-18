@@ -6,7 +6,7 @@ The landing page for Packman: one static page, no build step and no dependencies
 |---|---|
 | `index.html` | The page |
 | `styles.css` | Styles; the colours and fonts mirror the app's dark and light themes |
-| `script.js` | The recording, the animated panel, the theme switch and the download button |
+| `script.js` | The recordings, the theme switch and the download button |
 | `assets/shots/` | Screenshots as WebP and the recordings as WebM and MP4, in a dark and a light version |
 | `assets/fonts/` | The app's own fonts as WOFF2, with their OFL licenses |
 
@@ -37,7 +37,7 @@ and points to the source instead.
 To serve the zip from somewhere else, set `DOWNLOAD_URL` at the top of `script.js`. Keep the
 `.sha256` file beside the zip wherever it is hosted.
 
-## Screenshots, recordings and illustrations
+## Screenshots and recordings
 
 The screenshots show sample data (Contoso Reader 4.2.0), never a live tenant. To refresh one,
 capture the screen on Windows at 1440 px wide in both themes and save it as WebP under
@@ -48,9 +48,3 @@ and `editor`, each in a `-dark` and a `-light` version, as `.webm`, `.mp4` and a
 1440 x 860. The page plays them muted and looping while they are on screen, and swaps the files
 with the theme the same way it swaps the screenshots. To refresh one, record the window in both
 themes and replace its six files.
-
-The remote test panel is still marked "Illustration": it is an animation drawn for the page,
-because no capture of that screen exists yet. To replace it with a real recording, put a muted,
-looping `<video data-clip="name">` (WebM and MP4 sources, with a `poster` image) inside a
-`<figure class="window">` in place of the `<figure class="panel">`, and name the files
-`name-dark` and `name-light`.
