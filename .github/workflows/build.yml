@@ -1,0 +1,140 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore Packman.sln
+
+      - name: Build
+        run: dotnet build Packman.sln --no-restore -c Release
+
+      - name: Package community desktop build
+        run: dotnet publish Packman/Packman.csproj --no-build -c Release --self-contained false -o artifacts/Packman-community
+
+      - name: Smoke launch packaged application
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath (Resolve-Path artifacts/Packman-community/Packman.exe) -PassThru
+          try {
+            # Wait for the main window instead of a fixed pause: a busy runner can take longer than 8 s.
+            $deadline = (Get-Date).AddSeconds(60)
+            do {
+              Start-Sleep -Seconds 2
+              $app.Refresh()
+              if ($app.HasExited) { throw "Packman exited during startup with code $($app.ExitCode)." }
+            } while ($app.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline)
+            if ($app.MainWindowHandle -eq 0) { throw "Packman did not create a main window within 60 seconds." }
+            Start-Sleep -Seconds 3
+            if (-not $app.CloseMainWindow()) { throw "Packman's main window ('$($app.MainWindowTitle)') did not accept a close request." }
+            if (-not $app.WaitForExit(10000)) { throw "Packman did not close cleanly." }
+            if ($app.ExitCode -ne 0) { throw "Packman exited with code $($app.ExitCode)." }
+          } catch {
+            # Show what the app logged, so a startup failure names its cause.
+            Get-ChildItem "$env:LOCALAPPDATA\Packman\Logs\Errors" -Filter *.log -ErrorAction SilentlyContinue |
+              ForEach-Object { Get-Content $_.FullName }
+            throw
+          } finally {
+            if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
+          }
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Packman-community-windows
+          path: artifacts/Packman-community/
+          if-no-files-found: error
+
+  # A v* tag builds, signs and publishes a GitHub Release; the version comes from the tag.
+  # Actions are pinned to commits, and the signing secrets sit behind the "release" environment's reviewers.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 10.0.x
+
+      # The tag reaches scripts below, so it goes through env and a strict pattern, never inline.
+      - name: Read version from tag
+        shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $version = $env:REF_NAME.Substring(1)
+          if ($version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$') {
+            throw "Tag '$env:REF_NAME' is not v<major>.<minor>.<patch> with an optional -suffix."
+          }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Publish
+        shell: pwsh
+        run: dotnet publish Packman/Packman.csproj -c Release --self-contained false "-p:Version=$env:VERSION" -o artifacts/Packman
+
+      # Signs with a PFX held in the release environment's secrets.
+      - name: Sign Packman.exe and Packman.dll
+        shell: pwsh
+        env:
+          SIGNING_CERT_PFX_BASE64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        run: |
+          if (-not $env:SIGNING_CERT_PFX_BASE64 -or -not $env:SIGNING_CERT_PASSWORD) {
+            throw 'Set the SIGNING_CERT_PFX_BASE64 and SIGNING_CERT_PASSWORD repository secrets; releases are never published unsigned.'
+          }
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) { throw 'signtool.exe not found in the Windows SDK.' }
+          $files = 'artifacts/Packman/Packman.exe', 'artifacts/Packman/Packman.dll'
+          $pfx = Join-Path $env:RUNNER_TEMP 'packman-signing.pfx'
+          try {
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_CERT_PFX_BASE64))
+            & $signtool sign /f $pfx /p $env:SIGNING_CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $files
+            if ($LASTEXITCODE -ne 0) { throw "signtool sign failed with exit code $LASTEXITCODE" }
+            & $signtool verify /pa $files
+            if ($LASTEXITCODE -ne 0) { throw "signtool verify failed with exit code $LASTEXITCODE" }
+          }
+          finally {
+            Remove-Item -LiteralPath $pfx -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Zip and checksum
+        shell: pwsh
+        run: |
+          $zip = "artifacts/Packman-$env:VERSION-win-x64.zip"
+          Compress-Archive -Path artifacts/Packman/* -DestinationPath $zip
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path $zip -Leaf)" | Set-Content -LiteralPath "$zip.sha256"
+          "ZIP=$zip" >> $env:GITHUB_ENV
+
+      # The runner's gh CLI, so no third-party action runs in a job that holds the signing secret.
+      - name: Create GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $flags = @('--verify-tag', '--generate-notes', '--title', "Packman $env:VERSION")
+          if ($env:VERSION.Contains('-')) { $flags += '--prerelease' }
+          gh release create $env:REF_NAME $env:ZIP "$env:ZIP.sha256" @flags
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE" }

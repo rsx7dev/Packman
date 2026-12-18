@@ -1,0 +1,1197 @@
+<UserControl x:Class="Packman.Views.ApplicationDetailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:Packman.Helpers"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Packman.ViewModels"
+             xmlns:local="clr-namespace:Packman"
+             xmlns:views="clr-namespace:Packman.Views"
+             xmlns:controls="clr-namespace:Packman.Views.Controls"
+             xmlns:services="clr-namespace:Packman.Services"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ApplicationDetailViewModel}"
+             FontFamily="{StaticResource UIFontFamily}">
+
+    <UserControl.Resources>
+        <!-- Read-only fact: label column + value, for the two-column information grid. -->
+        <Style x:Key="Fact" TargetType="ContentControl">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{TemplateBinding Tag}" FontSize="13" Foreground="{DynamicResource MutedBrush}"
+                                       TextWrapping="Wrap" Margin="0,0,12,0"/>
+                            <ContentPresenter Grid.Column="1" TextElement.Foreground="{DynamicResource InkBrush}" TextElement.FontSize="13">
+                                <ContentPresenter.Resources>
+                                    <DataTemplate DataType="{x:Type sys:String}">
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+                                    </DataTemplate>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Table column head inside a section. -->
+        <Style x:Key="TableHead" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted2Brush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Requirement tile label + value. -->
+        <Style x:Key="ReqLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted2Brush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="ReqValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+
+        <Style x:Key="RelationshipList" TargetType="ItemsControl">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Margin" Value="0,16,0,0"/>
+            <Setter Property="ItemTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,10" ToolTip="{Binding Id}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding DisplayName}" FontSize="13.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" Margin="0,0,16,0"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Version}" Style="{StaticResource SubText}"
+                                           TextWrapping="Wrap" MaxWidth="160" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <StackPanel>
+                            <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource ReqLabel}"/>
+                            <ItemsPresenter/>
+                            <TextBlock x:Name="Empty" Text="None" Style="{StaticResource SubText}" Margin="0,8,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="HasItems" Value="False">
+                                <Setter TargetName="Empty" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Mono field in the inline rule editor. -->
+        <Style x:Key="RuleField" TargetType="TextBox" BasedOn="{StaticResource TextField}">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}"/>
+            <Setter Property="FontSize" Value="12.5"/>
+        </Style>
+
+        <!-- Device table row: hairline under, amber bar + soft amber wash when selected (as the Applications table). -->
+        <Style x:Key="DeviceRow" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisualInset}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding DeviceName}"/>
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding StatusLabel}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="rb" Height="44" Background="Transparent" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+                            <Grid>
+                                <Border x:Name="edge" Width="3" HorizontalAlignment="Left" Background="Transparent"/>
+                                <ContentPresenter Margin="12,0,12,0" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="rb" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="rb" Property="Background" Value="{DynamicResource PrimarySoftBrush}"/>
+                                <Setter TargetName="edge" Property="Background" Value="{DynamicResource AccentMarkBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Device table cell. -->
+        <Style x:Key="DeviceCell" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+        </Style>
+
+        <!-- "Saved to Intune immediately" note next to edit controls. -->
+        <Style x:Key="WriteNote" TargetType="DockPanel">
+            <Setter Property="Margin" Value="0,12,0,0"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Muted2Brush}"/>
+        </Style>
+    </UserControl.Resources>
+
+    <controls:PageFrame x:Name="PageRoot" Title="{Binding Detail.DisplayName}" Subtitle="{Binding HeaderMeta}" IsBodyScrollable="False" HasConsole="True">
+
+        <controls:PageFrame.Breadcrumb>
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource Breadcrumb}" Content="Applications" FontFamily="{StaticResource UIFontFamily}"
+                        FontSize="12.5" Click="Back_Click"/>
+                <TextBlock Text="  /  " VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Detail.DisplayName}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}"
+                           TextTrimming="CharacterEllipsis" MaxWidth="420"/>
+            </StackPanel>
+        </controls:PageFrame.Breadcrumb>
+
+        <controls:PageFrame.Leading>
+            <controls:AppIdentity Title="{Binding Detail.DisplayName}" TileSize="48" IsTileOnly="True" IconPath="{Binding IconPath}"/>
+        </controls:PageFrame.Leading>
+
+        <controls:PageFrame.HeaderActions>
+            <StackPanel Orientation="Horizontal">
+                <!-- Shown only for an app whose package folder Packman linked through packman.id. -->
+                <Button Style="{StaticResource PrimaryButton}" Click="Update_Click" IsEnabled="{Binding CanRepublish}"
+                        Visibility="{Binding HasSource, Converter={StaticResource BoolToVis}}" ToolTipService.ShowOnDisabled="True"
+                        ToolTip="Rebuild content for this same Intune app. Needs a sign-in. For a new app version with supersedence, use Create package, Upgrade existing." AutomationProperties.Name="Republish content">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:LineIcon Data="{DynamicResource IconUpload}"/>
+                        <TextBlock Text="Republish content" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource GhostButton}" Margin="10,0,0,0" Click="OpenFolder_Click"
+                        Visibility="{Binding HasSource, Converter={StaticResource BoolToVis}}"
+                        ToolTip="{Binding SourcePathDisplay}" AutomationProperties.Name="Open folder">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:LineIcon Data="{DynamicResource IconFolder}"/>
+                        <TextBlock Text="Open folder" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource GhostButton}" Margin="10,0,0,0" Click="EditScript_Click"
+                        Visibility="{Binding HasSource, Converter={StaticResource BoolToVis}}"
+                        ToolTip="Open the PSADT script from the source share" AutomationProperties.Name="Edit script">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:LineIcon Data="{DynamicResource IconCode}"/>
+                        <TextBlock Text="Edit script" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </controls:PageFrame.HeaderActions>
+
+        <controls:PageFrame.HeaderBottom>
+            <Grid helpers:TabUnderline.IsEnabled="True">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource PageTab}" Content="Overview"
+                                 IsChecked="{Binding Tab, Mode=TwoWay, Converter={StaticResource StringMatch}, ConverterParameter=overview}"/>
+                    <RadioButton Style="{StaticResource PageTab}" Content="Deployment"
+                                 IsChecked="{Binding Tab, Mode=TwoWay, Converter={StaticResource StringMatch}, ConverterParameter=deployment}"/>
+                </StackPanel>
+                <!-- Underline for the checked tab, moved by helpers:TabUnderline. -->
+                <Border Width="0" Height="2" CornerRadius="1" HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Background="{DynamicResource AccentMarkBrush}" IsHitTestVisible="False"/>
+            </Grid>
+        </controls:PageFrame.HeaderBottom>
+
+        <!-- Footer: progress for a republish or a device status load. -->
+        <controls:PageFrame.Footer>
+            <!-- Collapsed while neither job runs, so the frame drops the footer bar. -->
+            <StackPanel>
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsUpdating}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Devices.IsDockActive}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <controls:ActivityDock JobName="Republishing content"
+                                       IsActive="{Binding IsUpdating}"
+                                       Phase="{Binding UpdateStatus}"
+                                       Progress="{Binding UpdatePercent}"
+                                       CancelCommand="{Binding CancelUpdateCommand}"/>
+                <controls:ActivityDock JobName="Loading device install status"
+                                       IsActive="{Binding Devices.IsDockActive}"
+                                       Phase="{Binding Devices.DockPhase}"
+                                       Progress="{Binding Devices.DockPercent}"
+                                       IsIndeterminate="{Binding Devices.IsDockIndeterminate}"
+                                       CancelCommand="{Binding Devices.CancelCommand}"/>
+            </StackPanel>
+        </controls:PageFrame.Footer>
+
+        <controls:PageFrame.Rail>
+            <!-- The rail is the app's inspector; Manage members swaps it for that group's members. -->
+            <Grid>
+            <StackPanel Visibility="{Binding IsFlyoutOpen, Converter={StaticResource InverseBoolToVis}}">
+                <TextBlock Text="Install status" Style="{StaticResource RailTitle}"/>
+                <Border Margin="0,14,0,0" Visibility="{Binding HasSummary, Converter={StaticResource BoolToVis}}">
+                    <controls:InstallStatusSummary DataContext="{Binding Detail.Statistics}"/>
+                </Border>
+                <TextBlock Text="{Binding StatsEmptyText}" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,12,0,0"
+                           Visibility="{Binding HasSummary, Converter={StaticResource InverseBoolToVis}}"/>
+
+                <!-- Signed out: the figures are a snapshot and nothing can be written. -->
+                <StackPanel Margin="0,14,0,0" Visibility="{Binding IsSignedIn, Converter={StaticResource InverseBoolToVis}}">
+                    <TextBlock Text="{Binding LastSyncedText}" Style="{StaticResource SubText}" Margin="0,0,0,10"
+                               Visibility="{Binding LastSyncedText, Converter={StaticResource NonEmptyToVis}}"/>
+                    <Border Style="{StaticResource Callout}">
+                        <DockPanel>
+                            <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconInfo}" VerticalAlignment="Top"
+                                               Margin="0,2,10,0" Foreground="{DynamicResource AccentTextBrush}"/>
+                            <StackPanel>
+                                <TextBlock Text="Not connected. Figures are from the last sync. Sign in to make changes."
+                                           FontSize="13" TextWrapping="Wrap"/>
+                                <Button Style="{StaticResource LinkButton}" Content="Sign in" HorizontalAlignment="Left" Margin="-2,6,0,0"
+                                        Command="{x:Static services:AppNavigation.OpenSettings}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+
+                <Border Style="{StaticResource SectionRule}" Margin="0,24"/>
+
+                <!-- Assignments at a glance; edited on the Deployment tab. -->
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Edit" VerticalAlignment="Center"
+                            Click="ManageAssignments_Click" ToolTip="Manage assignments on the Deployment tab"
+                            AutomationProperties.Name="Edit assignments"/>
+                    <TextBlock Text="Assignments" Style="{StaticResource RailTitle}"/>
+                </DockPanel>
+                <controls:AssignmentGlance x:Name="RailAssignments" Margin="0,8,0,0" DataContext="{Binding Detail.AssignedGroups}"/>
+
+                <Border Style="{StaticResource SectionRule}" Margin="0,24"/>
+
+                <!-- App information: the icon and the fields Intune and Company Portal show. -->
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Edit" VerticalAlignment="Center"
+                            Click="EditInfo_Click" IsEnabled="{Binding CanEditInfo}" ToolTipService.ShowOnDisabled="True"
+                            ToolTip="Change the name, description, publisher, owner, developer and notes in Intune. Needs a sign-in."
+                            AutomationProperties.Name="Edit app information"
+                            Visibility="{Binding IsEditingInfo, Converter={StaticResource InverseBoolToVis}}"/>
+                    <TextBlock Text="App information" Style="{StaticResource RailTitle}"/>
+                </DockPanel>
+                <StackPanel Margin="0,12,0,0" Visibility="{Binding IsEditingInfo, Converter={StaticResource InverseBoolToVis}}">
+                    <DockPanel>
+                        <controls:AppIdentity DockPanel.Dock="Left" Title="{Binding Detail.DisplayName}" TileSize="40" IsTileOnly="True"
+                                              IconPath="{Binding IconPath}"/>
+                        <Button Style="{StaticResource LinkButton}" Content="Change icon…" Margin="12,0,0,0" VerticalAlignment="Center"
+                                HorizontalAlignment="Left" Click="ChangeIcon_Click" IsEnabled="{Binding CanEditInfo}"
+                                ToolTipService.ShowOnDisabled="True"
+                                ToolTip="Choose the PNG or JPEG shown for the app in Intune and Company Portal. Needs a sign-in."/>
+                    </DockPanel>
+                    <ContentControl Style="{StaticResource KvRow}" Tag="Publisher" Content="{Binding Detail.Publisher}" Margin="0,10,0,0"/>
+                    <ContentControl Style="{StaticResource KvRow}" Tag="Owner" Content="{Binding OwnerText}"/>
+                </StackPanel>
+                <StackPanel Margin="0,12,0,0" Visibility="{Binding IsEditingInfo, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="Name" Style="{StaticResource FieldLabel}"/>
+                    <TextBox Style="{StaticResource TextField}" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Name"/>
+                    <TextBlock Text="Description" Style="{StaticResource FieldLabel}" Margin="0,12,0,6"/>
+                    <TextBox Style="{StaticResource TextField}" Text="{Binding EditDescription, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="140" VerticalContentAlignment="Top"
+                             VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Description"/>
+                    <TextBlock Text="Publisher" Style="{StaticResource FieldLabel}" Margin="0,12,0,6"/>
+                    <TextBox Style="{StaticResource TextField}" Text="{Binding EditPublisher, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Publisher"/>
+                    <TextBlock Text="Owner" Style="{StaticResource FieldLabel}" Margin="0,12,0,6"/>
+                    <TextBox Style="{StaticResource TextField}" Text="{Binding EditOwner, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Owner"/>
+                    <TextBlock Text="Developer" Style="{StaticResource FieldLabel}" Margin="0,12,0,6"/>
+                    <TextBox Style="{StaticResource TextField}" Text="{Binding EditDeveloper, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Developer"/>
+                    <TextBlock Text="Notes" Style="{StaticResource FieldLabel}" Margin="0,12,0,6"/>
+                    <TextBox Style="{StaticResource TextField}" Text="{Binding EditNotes, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="140" VerticalContentAlignment="Top"
+                             VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Notes"/>
+                    <TextBlock Text="{Binding InfoProblem}" FontSize="12.5" TextWrapping="Wrap" Margin="0,10,0,0"
+                               Foreground="{DynamicResource BadBrush}" AutomationProperties.LiveSetting="Assertive"
+                               Visibility="{Binding InfoProblem, Converter={StaticResource NonEmptyToVis}}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Style="{StaticResource PrimaryButton}" Content="Save" Click="SaveInfo_Click" IsEnabled="{Binding CanEditInfo}"/>
+                        <Button Style="{StaticResource GhostButton}" Content="Cancel" Margin="8,0,0,0" Click="CancelInfo_Click"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Style="{StaticResource SectionRule}" Margin="0,24"/>
+
+                <TextBlock Text="Intune publishing" Style="{StaticResource RailTitle}"/>
+                <StackPanel Margin="0,10,0,0">
+                    <controls:StatusRow Label="State" Value="{Binding Detail.StatusLabel}" Kind="{Binding Detail.StatusKind}"/>
+                    <ContentControl Style="{StaticResource KvRowMono}" Tag="App ID">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Detail.IdShort}" VerticalAlignment="Center" ToolTip="{Binding Detail.Id}"/>
+                            <Button Style="{StaticResource RowIconButton}" Width="24" Height="24" Margin="6,-4,0,-4"
+                                    Click="CopyAppId_Click" ToolTip="Copy full App ID" AutomationProperties.Name="Copy App ID">
+                                <controls:LineIcon Data="{DynamicResource IconCopy}" Width="14" Height="14"/>
+                            </Button>
+                        </StackPanel>
+                    </ContentControl>
+                    <ContentControl Style="{StaticResource KvRow}" Tag="Created" Content="{Binding Detail.CreatedFormatted}"/>
+                    <ContentControl Style="{StaticResource KvRow}" Tag="Last modified" Content="{Binding Detail.LastModifiedFormatted}"/>
+                </StackPanel>
+                <Button Style="{StaticResource GhostButton}" Margin="0,16,0,0" Click="ViewInIntune_Click"
+                        ToolTip="Open this app in the Intune admin center" AutomationProperties.Name="View in Intune">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:LineIcon Data="{DynamicResource IconExternal}"/>
+                        <TextBlock Text="View in Intune" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- Group members. A group reaches beyond this app, so the panel says so before any change. -->
+                <Grid x:Name="MembersPanel" PreviewKeyDown="Flyout_PreviewKeyDown" IsVisibleChanged="Flyout_IsVisibleChanged"
+                      Visibility="{Binding IsFlyoutOpen, Converter={StaticResource BoolToVis}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Group members" Style="{StaticResource RailTitle}" Margin="0,0,0,8"/>
+                            <TextBlock Text="{Binding FlyoutGroup.GroupName}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource InkBrush}"/>
+                            <ContentControl Content="{Binding FlyoutGroup}" ContentTemplate="{StaticResource StatusBadgeTemplate}"
+                                            HorizontalAlignment="Left" Margin="0,8,0,0" Focusable="False"/>
+                        </StackPanel>
+                        <Button x:Name="FlyoutCloseButton" Grid.Column="1" Style="{StaticResource RowIconButton}" Click="FlyoutClose_Click" ToolTip="Back to the app's details" VerticalAlignment="Top"
+                                AutomationProperties.Name="{Binding FlyoutGroup.GroupName, StringFormat='Close members of {0}'}">
+                            <controls:LineIcon Data="{DynamicResource IconX}" Width="15" Height="15"/>
+                        </Button>
+                    </Grid>
+
+                    <!-- Blast-radius warning -->
+                    <Border Grid.Row="1" Style="{StaticResource CalloutWarn}" Margin="0,0,0,14"
+                            Visibility="{Binding FlyoutHasGroup, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconAlert}" VerticalAlignment="Top"
+                                               Margin="0,2,10,0" Foreground="{DynamicResource WarnBrush}"/>
+                            <TextBlock Text="Membership changes affect every app assigned to this group, not just this one. They are saved to Entra ID immediately."
+                                       FontSize="13" TextWrapping="Wrap"/>
+                        </DockPanel>
+                    </Border>
+
+                    <StackPanel Grid.Row="2" Margin="0,0,0,8" Visibility="{Binding FlyoutHasGroup, Converter={StaticResource BoolToVis}}">
+                        <!-- One switch for both the search and the list below: a search for a
+                             user never fills up with devices, and the other way round. -->
+                        <Border Style="{StaticResource SegmentGroup}" Height="36" HorizontalAlignment="Stretch" Margin="0,0,0,12">
+                            <UniformGrid Rows="1">
+                                <RadioButton Style="{StaticResource ContextToggle}" Content="Users"
+                                             IsChecked="{Binding ShowsUsers, Mode=TwoWay}"
+                                             AutomationProperties.Name="Show and add users"
+                                             ToolTip="List the users in this group and search for users to add."/>
+                                <RadioButton Style="{StaticResource ContextToggle}" Content="Devices"
+                                             IsChecked="{Binding ShowsDevices, Mode=TwoWay}"
+                                             AutomationProperties.Name="Show and add devices"
+                                             ToolTip="List the devices in this group and search for devices to add."/>
+                            </UniformGrid>
+                        </Border>
+                        <TextBlock Style="{StaticResource FieldLabel}"
+                                   Text="{Binding ShowsUsers, Converter={StaticResource BoolToText}, ConverterParameter='Add user|Add device'}"/>
+                        <TextBox Style="{StaticResource TextField}"
+                                 AutomationProperties.Name="{Binding ShowsUsers, Converter={StaticResource BoolToText}, ConverterParameter='Add user|Add device'}"
+                                 local:PlaceholderText.Text="{Binding MemberSearchHint}"
+                                 Text="{Binding MemberSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding IsSignedIn}"/>
+                    </StackPanel>
+
+                    <Border Grid.Row="3" Background="{DynamicResource FieldBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                            CornerRadius="8" Margin="0,0,0,8" MaxHeight="160"
+                            Visibility="{Binding HasMemberResults, Converter={StaticResource BoolToVis}}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding MemberSearchResults}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Click="MemberResult_Click" Style="{StaticResource PickerRow}" ToolTip="Add to group"
+                                                AutomationProperties.Name="{Binding DisplayName}">
+                                            <Grid Margin="12,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="13" Foreground="{DynamicResource InkBrush}" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource Muted2Brush}" TextTrimming="CharacterEllipsis"
+                                                               Visibility="{Binding HasDetail, Converter={StaticResource BoolToVis}}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Kind}" FontSize="12" Foreground="{DynamicResource Muted2Brush}"
+                                                           Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+
+                    <Border Grid.Row="4" Background="{DynamicResource FieldBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="8" MaxHeight="420"
+                            Visibility="{Binding FlyoutHasGroup, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                        <TextBlock Text="{Binding NoMembersOfKindText}" Style="{StaticResource SubText}" Margin="12,12"
+                                   Visibility="{Binding HasNoMembersOfKind, Converter={StaticResource BoolToVis}}"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Members}" Margin="12,4">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,7">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="13" Foreground="{DynamicResource InkBrush}"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource Muted2Brush}" TextTrimming="CharacterEllipsis"
+                                                               Visibility="{Binding HasDetail, Converter={StaticResource BoolToVis}}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Kind}" FontSize="12" Foreground="{DynamicResource Muted2Brush}"
+                                                           Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                                <Button Grid.Column="2" Style="{StaticResource RowIconButton}" Width="26" Height="26" Margin="4,0,0,0"
+                                                        Click="RemoveMember_Click" ToolTip="Remove from group"
+                                                        AutomationProperties.Name="{Binding DisplayName, StringFormat='Remove {0} from group'}"
+                                                        IsEnabled="{Binding DataContext.IsSignedIn, RelativeSource={RelativeSource AncestorType={x:Type views:ApplicationDetailView}}}">
+                                                    <controls:LineIcon Data="{DynamicResource IconX}" Width="13" Height="13"/>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Row="5" Margin="0,10,0,0">
+                        <TextBlock Text="{Binding MembersStatus}" Style="{StaticResource SubText}" TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite"/>
+                        <TextBlock Style="{StaticResource SubText}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Text="This group holds users and devices. A user gets the app on every device they sign in to; a device gets it whoever signs in."
+                                   Visibility="{Binding HasMixedMembers, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </controls:PageFrame.Rail>
+
+        <!-- Body scrolls on its own so the update overlay stays put over it. -->
+        <Grid>
+            <!-- The scrollbar sits in the page's right margin, not against the cards. -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                          Margin="0,0,-26,0" Padding="0,0,9,0"
+                          IsEnabled="{Binding IsUpdating, Converter={StaticResource InverseBool}}">
+                <StackPanel>
+
+                    <Border Style="{StaticResource CalloutBad}" Margin="0,0,0,12"
+                            Visibility="{Binding StatusText, Converter={StaticResource NonEmptyToVis}}">
+                        <DockPanel>
+                            <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconAlert}" VerticalAlignment="Top"
+                                               Margin="0,2,10,0" Foreground="{DynamicResource BadBrush}"/>
+                            <TextBlock Text="{Binding StatusText}" FontSize="13" TextWrapping="Wrap"/>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- ═══════ OVERVIEW ═══════ -->
+                    <StackPanel Visibility="{Binding IsOverview, Converter={StaticResource BoolToVis}}">
+                        <Border Style="{StaticResource SectionPanel}" Margin="0,0,0,28">
+                            <StackPanel>
+                                <controls:SectionHeader Title="Application information" Caption="Key details about this application."/>
+                                <Grid Margin="0,18,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <ContentControl Style="{StaticResource Fact}" Tag="Publisher" Content="{Binding Detail.Publisher}"/>
+                                        <ContentControl Style="{StaticResource Fact}" Tag="Version" Content="{Binding Detail.Version}"/>
+                                        <!-- Empty fields stay in place, dimmed, so the grid keeps its shape. -->
+                                        <ContentControl Style="{StaticResource Fact}" Tag="Category">
+                                            <TextBlock Text="{Binding CategoryText}" TextWrapping="Wrap">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasCategory}" Value="False">
+                                                                <Setter Property="Foreground" Value="{DynamicResource FaintBrush}"/>
+                                                                <Setter Property="FontStyle" Value="Italic"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </ContentControl>
+                                        <ContentControl Style="{StaticResource Fact}" Tag="Owner" Margin="0">
+                                            <TextBlock Text="{Binding OwnerText}" TextWrapping="Wrap">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasOwner}" Value="False">
+                                                                <Setter Property="Foreground" Value="{DynamicResource FaintBrush}"/>
+                                                                <Setter Property="FontStyle" Value="Italic"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </ContentControl>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Width="1" Background="{DynamicResource LineBrush}" Margin="24,0"/>
+                                    <StackPanel Grid.Column="2">
+                                        <ContentControl Style="{StaticResource Fact}" Tag="File size" Content="{Binding Detail.SizeFormatted}"/>
+                                        <ContentControl Style="{StaticResource Fact}" Tag="Install context" Content="{Binding Detail.InstallContext}" Margin="0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Visibility="{Binding ShowDescription, Converter={StaticResource BoolToVis}}">
+                                    <Border Style="{StaticResource SectionRule}" Margin="0,20,0,16"/>
+                                    <TextBlock Text="Description" FontSize="13" Foreground="{DynamicResource Muted2Brush}"/>
+                                    <TextBlock Text="{Binding Detail.Description}" FontSize="13" Foreground="{DynamicResource TextBrush}"
+                                               TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="RelationshipsSection" Style="{StaticResource SectionPanel}" Margin="0,0,0,28">
+                            <StackPanel>
+                                <controls:SectionHeader Title="Relationships" Caption="Dependencies and supersedence from Intune."/>
+                                <TextBlock Text="{Binding RelationshipStatusText}" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,12,0,0"
+                                           Visibility="{Binding RelationshipStatusText, Converter={StaticResource NonEmptyToVis}}"/>
+                                <!-- Nothing in any of the three lists: one line instead of three empty ones. -->
+                                <Border Style="{StaticResource CalloutNeutral}" Margin="0,14,0,0" Padding="14,10"
+                                        Visibility="{Binding HasNoRelationships, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="No dependencies or supersedence" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
+                                </Border>
+                                <StackPanel Visibility="{Binding HasAnyRelationships, Converter={StaticResource BoolToVis}}">
+                                    <ItemsControl x:Name="DependenciesList" Style="{StaticResource RelationshipList}" Tag="Dependencies"
+                                                  ItemsSource="{Binding Detail.Relationships.Dependencies}"/>
+                                    <ItemsControl x:Name="SupersedesList" Style="{StaticResource RelationshipList}" Tag="Supersedes"
+                                                  ItemsSource="{Binding Detail.Relationships.Supersedes}"/>
+                                    <ItemsControl x:Name="SupersededByList" Style="{StaticResource RelationshipList}" Tag="Superseded by"
+                                                  ItemsSource="{Binding Detail.Relationships.SupersededBy}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Devices: each device's install status from the Intune report, searched and filtered here. -->
+                        <Border Style="{StaticResource SectionPanel}" Margin="0,0,0,28" DataContext="{Binding Devices}">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <controls:SectionHeader Title="Devices" Caption="Install status each device last reported for this app."/>
+                                    <Button Grid.Column="1" Style="{StaticResource GhostButton}" VerticalAlignment="Top" Margin="16,0,0,0"
+                                            Command="{Binding RefreshCommand}" ToolTip="Reload the device report from Intune"
+                                            AutomationProperties.Name="Refresh devices">
+                                        <StackPanel Orientation="Horizontal">
+                                            <controls:LineIcon Data="{DynamicResource IconRefresh}"/>
+                                            <TextBlock Text="Refresh" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="2" Style="{StaticResource GhostButton}" VerticalAlignment="Top" Margin="10,0,0,0"
+                                            Click="ExportDevices_Click" IsEnabled="{Binding CanExport}" ToolTipService.ShowOnDisabled="True"
+                                            ToolTip="Save the devices shown, as filtered, to a CSV file"
+                                            AutomationProperties.Name="Export devices to CSV">
+                                        <StackPanel Orientation="Horizontal">
+                                            <controls:LineIcon Data="{DynamicResource IconSave}"/>
+                                            <TextBlock Text="Export CSV" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+
+                                <!-- Search and status chips -->
+                                <Grid Margin="0,16,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" MaxWidth="300"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid MinWidth="180" VerticalAlignment="Top">
+                                        <TextBox Style="{StaticResource TextField}" Padding="38,0,11,0" AutomationProperties.Name="Search devices or users"
+                                                 Background="{DynamicResource Card2Brush}" BorderBrush="Transparent"
+                                                 local:PlaceholderText.Text="Search devices or users"
+                                                 Text="{Binding Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <controls:LineIcon Data="{DynamicResource IconSearch}" HorizontalAlignment="Left" Margin="13,0,0,0"
+                                                           Foreground="{DynamicResource FaintBrush}" IsHitTestVisible="False"/>
+                                    </Grid>
+                                    <Border Grid.Column="1" Style="{StaticResource SegmentGroup}" Margin="12,0,0,0"
+                                            AutomationProperties.Name="Filter by status">
+                                        <WrapPanel>
+                                            <RadioButton Style="{StaticResource ModeToggle}" GroupName="DeviceFilter" Padding="12,5" Content="{Binding AllChip}"
+                                                         IsChecked="{Binding Filter, Mode=TwoWay, Converter={StaticResource StringMatch}, ConverterParameter=all}"/>
+                                            <RadioButton Style="{StaticResource ModeToggle}" GroupName="DeviceFilter" Padding="12,5" Content="{Binding InstalledChip}"
+                                                         IsChecked="{Binding Filter, Mode=TwoWay, Converter={StaticResource StringMatch}, ConverterParameter=installed}"/>
+                                            <RadioButton Style="{StaticResource ModeToggle}" GroupName="DeviceFilter" Padding="12,5" Content="{Binding FailedChip}"
+                                                         IsChecked="{Binding Filter, Mode=TwoWay, Converter={StaticResource StringMatch}, ConverterParameter=failed}"/>
+                                            <RadioButton Style="{StaticResource ModeToggle}" GroupName="DeviceFilter" Padding="12,5" Content="{Binding PendingChip}"
+                                                         IsChecked="{Binding Filter, Mode=TwoWay, Converter={StaticResource StringMatch}, ConverterParameter=pending}"/>
+                                            <RadioButton Style="{StaticResource ModeToggle}" GroupName="DeviceFilter" Padding="12,5" Content="{Binding NotInstalledChip}"
+                                                         IsChecked="{Binding Filter, Mode=TwoWay, Converter={StaticResource StringMatch}, ConverterParameter=notinstalled}"/>
+                                            <RadioButton Style="{StaticResource ModeToggle}" GroupName="DeviceFilter" Padding="12,5" Content="{Binding NotApplicableChip}"
+                                                         IsChecked="{Binding Filter, Mode=TwoWay, Converter={StaticResource StringMatch}, ConverterParameter=notapplicable}"/>
+                                        </WrapPanel>
+                                    </Border>
+                                </Grid>
+
+                                <Border Style="{StaticResource CalloutBad}" Margin="0,14,0,0"
+                                        Visibility="{Binding ErrorText, Converter={StaticResource NonEmptyToVis}}">
+                                    <DockPanel>
+                                        <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconAlert}" VerticalAlignment="Top"
+                                                           Margin="0,2,10,0" Foreground="{DynamicResource BadBrush}"/>
+                                        <TextBlock Text="{Binding ErrorText}" FontSize="13" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/>
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- Column heads and rows -->
+                                <Grid Margin="12,16,12,0" Visibility="{Binding HasRows, Converter={StaticResource BoolToVis}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="130"/>
+                                        <ColumnDefinition Width="130"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Device" Style="{StaticResource TableHead}"/>
+                                    <TextBlock Grid.Column="1" Text="User" Style="{StaticResource TableHead}"/>
+                                    <TextBlock Grid.Column="2" Text="Status" Style="{StaticResource TableHead}"/>
+                                    <TextBlock Grid.Column="3" Text="Last modified" Style="{StaticResource TableHead}"/>
+                                </Grid>
+                                <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,10,0,0"
+                                        Visibility="{Binding HasRows, Converter={StaticResource BoolToVis}}"/>
+                                <ListBox ItemsSource="{Binding Rows}" SelectionMode="Single" MaxHeight="396"
+                                         SelectedItem="{Binding Selected, Mode=TwoWay}"
+                                         ItemContainerStyle="{StaticResource DeviceRow}"
+                                         AutomationProperties.Name="Devices"
+                                         Visibility="{Binding HasRows, Converter={StaticResource BoolToVis}}"
+                                         VirtualizingPanel.IsVirtualizing="True"
+                                         VirtualizingPanel.VirtualizationMode="Recycling"
+                                         VirtualizingPanel.ScrollUnit="Pixel">
+                                    <ListBox.Template>
+                                        <ControlTemplate TargetType="ListBox">
+                                            <ScrollViewer CanContentScroll="True" Focusable="False"
+                                                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                                <ItemsPresenter/>
+                                            </ScrollViewer>
+                                        </ControlTemplate>
+                                    </ListBox.Template>
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <VirtualizingStackPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="130"/>
+                                                    <ColumnDefinition Width="130"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding DeviceName}" Style="{StaticResource DeviceCell}" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource InkBrush}" ToolTip="{Binding DeviceName}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding UserPrincipalName}" Style="{StaticResource DeviceCell}"
+                                                           ToolTip="{Binding UserPrincipalName}"/>
+                                                <ContentControl Grid.Column="2" Content="{Binding}" ContentTemplate="{StaticResource StatusBadgeTemplate}"
+                                                                HorizontalAlignment="Left" VerticalAlignment="Center" Focusable="False"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding LastModifiedText}" Style="{StaticResource DeviceCell}" Margin="0"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <!-- Loading, empty, not loaded, no matches -->
+                                <TextBlock Text="{Binding StateText}" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,14,0,0"
+                                           AutomationProperties.LiveSetting="Polite"
+                                           Visibility="{Binding StateText, Converter={StaticResource NonEmptyToVis}}"/>
+                                <TextBlock Text="No devices match the search and status filter." Style="{StaticResource SubText}" Margin="0,14,0,0"
+                                           Visibility="{Binding HasNoMatches, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" Margin="0,10,0,0"
+                                           Visibility="{Binding HasRows, Converter={StaticResource BoolToVis}}"/>
+
+                                <!-- Selected device: the report's detail text first, then the error code. -->
+                                <Border Background="{DynamicResource Card2Brush}" CornerRadius="8" Padding="18,16" Margin="0,14,0,0"
+                                        Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                            <TextBlock Text="{Binding Selected.DeviceName}" Style="{StaticResource H3}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            <ContentControl Content="{Binding Selected}" ContentTemplate="{StaticResource StatusBadgeTemplate}"
+                                                            VerticalAlignment="Center" Focusable="False"/>
+                                        </StackPanel>
+                                        <ContentControl Style="{StaticResource Fact}" Tag="Status detail" Content="{Binding Selected.DetailText}"
+                                                        AutomationProperties.Name="{Binding Selected.DetailText, StringFormat='Status detail: {0}'}"
+                                                        AutomationProperties.LiveSetting="Polite"/>
+                                        <ContentControl Style="{StaticResource Fact}" Tag="User" Content="{Binding Selected.UserPrincipalName}"/>
+                                        <ContentControl Style="{StaticResource Fact}" Tag="OS version" Content="{Binding Selected.OsVersionText}"/>
+                                        <ContentControl Style="{StaticResource Fact}" Tag="Last modified" Content="{Binding Selected.LastModifiedText}" Margin="0"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Package source: the linked share folder and its integrity checks (was the Package tab). -->
+                        <Border x:Name="PackageSourceSection" Style="{StaticResource SectionPanel}" Margin="0,0,0,28">
+                            <StackPanel>
+                                <controls:SectionHeader Title="Package source" Caption="Package files on the share, checked against the Intune record."/>
+                                <Grid Margin="0,16,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="{DynamicResource FieldBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                                            CornerRadius="7" Padding="12,9" MinHeight="36">
+                                        <TextBlock Text="{Binding SourcePathDisplay}" FontFamily="{StaticResource MonoFontFamily}" FontSize="12.5"
+                                                   Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding SourcePathDisplay}"/>
+                                    </Border>
+                                    <Button Grid.Column="1" Style="{StaticResource GhostButton}" Margin="10,0,0,0" Click="CopyPath_Click"
+                                            IsEnabled="{Binding HasSource}" AutomationProperties.Name="Copy">
+                                        <StackPanel Orientation="Horizontal">
+                                            <controls:LineIcon Data="{DynamicResource IconCopy}"/>
+                                            <TextBlock Text="Copy" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="2" Style="{StaticResource GhostButton}" Margin="10,0,0,0" Click="OpenFolder_Click"
+                                            IsEnabled="{Binding HasSource}" AutomationProperties.Name="Open source folder">
+                                        <StackPanel Orientation="Horizontal">
+                                            <controls:LineIcon Data="{DynamicResource IconFolder}"/>
+                                            <TextBlock Text="Open folder" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <!-- Not linked: say why there is nothing to check or republish. -->
+                                <DockPanel Margin="0,12,0,0" TextElement.Foreground="{DynamicResource WarnBrush}"
+                                           Visibility="{Binding HasSource, Converter={StaticResource InverseBoolToVis}}">
+                                    <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconAlert}" Width="15" Height="15"
+                                                       VerticalAlignment="Top" Margin="0,2,8,0"/>
+                                    <TextBlock Text="{Binding SourceHintText}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                </DockPanel>
+                                <ItemsControl ItemsSource="{Binding SourceChecks}" Margin="0,10,0,0" Focusable="False"
+                                              Visibility="{Binding HasSource, Converter={StaticResource BoolToVis}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <controls:StatusRow Label="{Binding File}" Detail="{Binding Note}"
+                                                                Kind="{Binding IsOk, Converter={StaticResource BoolToText}, ConverterParameter='ok|warn'}"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Danger zone: out of the always-visible rail, at the end of the overview. -->
+                        <Border Style="{StaticResource SectionPanel}" BorderBrush="{DynamicResource BadLineBrush}" BorderThickness="1" CornerRadius="10" Padding="22,18">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <controls:SectionHeader Title="Danger zone"
+                                                        Caption="Deleting removes this app and its assignments from Intune. It does not uninstall the app from devices; to remove it there, assign it as Uninstall first."/>
+                                <Button Grid.Column="1" Style="{StaticResource DangerButton}" VerticalAlignment="Center" Margin="20,0,0,0"
+                                        Click="Retire_Click" IsEnabled="{Binding IsSignedIn}" AutomationProperties.Name="Delete from Intune">
+                                    <StackPanel Orientation="Horizontal">
+                                        <controls:LineIcon Data="{DynamicResource IconTrash}"/>
+                                        <TextBlock Text="Delete from Intune" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ═══════ DEPLOYMENT ═══════ -->
+                    <StackPanel Visibility="{Binding IsDeployment, Converter={StaticResource BoolToVis}}">
+                        <Border Style="{StaticResource SectionPanel}" Margin="0,0,0,28">
+                            <StackPanel>
+                                <controls:SectionHeader Title="Command lines" Caption="Intune runs these to install and uninstall the application."/>
+                                <Grid Margin="0,16,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Install command" FontSize="13" Foreground="{DynamicResource Muted2Brush}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Detail.InstallCommand}" FontFamily="{StaticResource MonoFontFamily}" FontSize="12.5"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="2" Style="{StaticResource LinkButton}" Margin="16,0,0,0" Click="CopyInstall_Click"
+                                            AutomationProperties.Name="Copy install command">
+                                        <StackPanel Orientation="Horizontal">
+                                            <controls:LineIcon Data="{DynamicResource IconCopy}" Width="15" Height="15"/>
+                                            <TextBlock Text="Copy" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,12"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Uninstall command" FontSize="13" Foreground="{DynamicResource Muted2Brush}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Detail.UninstallCommand}" FontFamily="{StaticResource MonoFontFamily}" FontSize="12.5"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="2" Style="{StaticResource LinkButton}" Margin="16,0,0,0" Click="CopyUninstall_Click"
+                                            AutomationProperties.Name="Copy uninstall command">
+                                        <StackPanel Orientation="Horizontal">
+                                            <controls:LineIcon Data="{DynamicResource IconCopy}" Width="15" Height="15"/>
+                                            <TextBlock Text="Copy" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Detection rules: type + summary per rule, edited in place. -->
+                        <Border Style="{StaticResource SectionPanel}" Margin="0,0,0,28">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <controls:SectionHeader Title="Detection rules" Caption="How Intune checks that the application is installed on a device."/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
+                                        <ComboBox x:Name="NewRuleType" AutomationProperties.Name="New rule type" Width="110" SelectedIndex="0"
+                                                  IsEnabled="{Binding IsSignedIn}">
+                                            <ComboBoxItem Content="MSI"/>
+                                            <ComboBoxItem Content="File"/>
+                                            <ComboBoxItem Content="Registry"/>
+                                        </ComboBox>
+                                        <Button Style="{StaticResource LinkButton}" Margin="12,0,0,0" Click="AddRule_Click" IsEnabled="{Binding IsSignedIn}" AutomationProperties.Name="Add rule">
+                                            <StackPanel Orientation="Horizontal">
+                                                <controls:LineIcon Data="{DynamicResource IconPlus}" Width="15" Height="15"/>
+                                                <TextBlock Text="Add rule" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                                <DockPanel Style="{StaticResource WriteNote}">
+                                    <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconInfo}" Width="15" Height="15"
+                                                       VerticalAlignment="Top" Margin="0,2,8,0"/>
+                                    <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap"
+                                               Text="Changes are saved to Intune as soon as you save or delete a rule. Devices re-evaluate detection at their next check-in."/>
+                                </DockPanel>
+
+                                <Grid Margin="0,16,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="90"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Type" Style="{StaticResource TableHead}"/>
+                                    <TextBlock Grid.Column="1" Text="Rule" Style="{StaticResource TableHead}"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding DetectionRulesHint}" Style="{StaticResource Caption}"/>
+                                </Grid>
+                                <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,10,0,0"/>
+
+                                <ItemsControl ItemsSource="{Binding DetectionDisplays}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,10">
+                                                <StackPanel>
+                                                    <!-- Read row -->
+                                                    <Grid Visibility="{Binding IsEditing, Converter={StaticResource InverseBoolToVis}}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="90"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Style="{StaticResource Chip}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding TypeTag}"/>
+                                                        </Border>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Summary}" FontFamily="{StaticResource MonoFontFamily}" FontSize="12.5"
+                                                                   Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                        <Button Grid.Column="2" Style="{StaticResource RowIconButton}" Margin="12,0,0,0" Click="EditRule_Click" ToolTip="Edit rule"
+                                                                AutomationProperties.Name="{Binding Summary, StringFormat='Edit rule {0}'}"
+                                                                Visibility="{Binding CanEdit, Converter={StaticResource BoolToVis}}"
+                                                                IsEnabled="{Binding DataContext.IsSignedIn, RelativeSource={RelativeSource AncestorType={x:Type views:ApplicationDetailView}}}">
+                                                            <controls:LineIcon Data="{DynamicResource IconPencil}" Width="15" Height="15"/>
+                                                        </Button>
+                                                        <Button Grid.Column="3" Style="{StaticResource RowIconButton}" Margin="4,0,0,0" Click="DeleteRule_Click" ToolTip="Delete rule"
+                                                                AutomationProperties.Name="{Binding Summary, StringFormat='Delete rule {0}'}"
+                                                                IsEnabled="{Binding DataContext.IsSignedIn, RelativeSource={RelativeSource AncestorType={x:Type views:ApplicationDetailView}}}">
+                                                            <controls:LineIcon Data="{DynamicResource IconTrash}" Width="15" Height="15"/>
+                                                        </Button>
+                                                    </Grid>
+
+                                                    <!-- Inline editor: the row turns into a focused card. -->
+                                                    <Border Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}"
+                                                            Background="{DynamicResource Card2Brush}" BorderBrush="{DynamicResource AccentTextBrush}"
+                                                            BorderThickness="1" CornerRadius="8" Padding="18,16">
+                                                        <StackPanel>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                                                <Border Style="{StaticResource Chip}" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding TypeTag}"/>
+                                                                </Border>
+                                                                <TextBlock Text="Edit detection rule" Style="{StaticResource H3}" VerticalAlignment="Center"/>
+                                                            </StackPanel>
+
+                                                            <!-- MSI -->
+                                                            <StackPanel Visibility="{Binding IsMsi, Converter={StaticResource BoolToVis}}">
+                                                                <TextBlock Text="Product code" Style="{StaticResource FieldLabel}"/>
+                                                                <TextBox AutomationProperties.Name="Product code" Style="{StaticResource RuleField}"
+                                                                         Text="{Binding EditPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                                <CheckBox Content="Check product version" IsChecked="{Binding EditCheckVersion, Mode=TwoWay}"
+                                                                          Foreground="{DynamicResource TextBrush}" FontSize="13" Margin="0,12,0,0"/>
+                                                            </StackPanel>
+
+                                                            <!-- File -->
+                                                            <Grid Visibility="{Binding IsFile, Converter={StaticResource BoolToVis}}">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="12"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <StackPanel>
+                                                                    <TextBlock Text="Path" Style="{StaticResource FieldLabel}"/>
+                                                                    <TextBox AutomationProperties.Name="Path" Style="{StaticResource RuleField}"
+                                                                             Text="{Binding EditPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="2">
+                                                                    <TextBlock Text="File or folder" Style="{StaticResource FieldLabel}"/>
+                                                                    <TextBox AutomationProperties.Name="File or folder" Style="{StaticResource RuleField}"
+                                                                             Text="{Binding EditName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                                </StackPanel>
+                                                            </Grid>
+
+                                                            <!-- Registry -->
+                                                            <Grid Visibility="{Binding IsRegistry, Converter={StaticResource BoolToVis}}">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="12"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <StackPanel>
+                                                                    <TextBlock Text="Key path" Style="{StaticResource FieldLabel}"/>
+                                                                    <TextBox AutomationProperties.Name="Key path" Style="{StaticResource RuleField}"
+                                                                             Text="{Binding EditPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="2">
+                                                                    <TextBlock Text="Value name (empty for the key itself)" Style="{StaticResource FieldLabel}"/>
+                                                                    <TextBox AutomationProperties.Name="Value name" Style="{StaticResource RuleField}"
+                                                                             Text="{Binding EditName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                                </StackPanel>
+                                                            </Grid>
+
+                                                            <!-- Detection method, operator and value -->
+                                                            <WrapPanel Margin="0,4,0,0">
+                                                                <StackPanel Margin="0,8,12,0" Visibility="{Binding IsFileOrRegistry, Converter={StaticResource BoolToVis}}">
+                                                                    <TextBlock Text="Detection method" Style="{StaticResource FieldLabel}"/>
+                                                                    <ComboBox AutomationProperties.Name="Detection method" Width="190"
+                                                                              ItemsSource="{Binding DetectionTypeChoices}" DisplayMemberPath="Label"
+                                                                              SelectedValuePath="Value" SelectedValue="{Binding EditDetectionType, Mode=TwoWay}"/>
+                                                                </StackPanel>
+                                                                <StackPanel Margin="0,8,12,0" Visibility="{Binding EditNeedsValue, Converter={StaticResource BoolToVis}}">
+                                                                    <TextBlock Text="Operator" Style="{StaticResource FieldLabel}"/>
+                                                                    <ComboBox AutomationProperties.Name="Operator" Width="90"
+                                                                              ItemsSource="{Binding OperatorChoices}" DisplayMemberPath="Label"
+                                                                              SelectedValuePath="Value" SelectedValue="{Binding EditOperator, Mode=TwoWay}"/>
+                                                                </StackPanel>
+                                                                <StackPanel Margin="0,8,0,0" Visibility="{Binding EditNeedsValue, Converter={StaticResource BoolToVis}}">
+                                                                    <TextBlock Text="Value" Style="{StaticResource FieldLabel}"/>
+                                                                    <TextBox AutomationProperties.Name="Value" Style="{StaticResource RuleField}" Width="220"
+                                                                             Text="{Binding EditValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                                </StackPanel>
+                                                            </WrapPanel>
+
+                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                                                                <Button Style="{StaticResource GhostButton}" Content="Cancel" Click="CancelRule_Click" Margin="0,0,10,0"/>
+                                                                <Button Style="{StaticResource PrimaryButton}" Content="Save rule" Click="SaveRule_Click"
+                                                                        IsEnabled="{Binding DataContext.IsSignedIn, RelativeSource={RelativeSource AncestorType={x:Type views:ApplicationDetailView}}}"/>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="No detection rules found for this app." Style="{StaticResource SubText}" Margin="0,12,0,0"
+                                           Visibility="{Binding HasDetectionRules, Converter={StaticResource InverseBoolToVis}}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Requirements -->
+                        <Border Style="{StaticResource SectionPanel}" Margin="0,0,0,28">
+                            <StackPanel>
+                                <controls:SectionHeader Title="Requirements" Caption="What a device needs before Intune installs the application."/>
+                                <UniformGrid Columns="3" Margin="0,6,0,0">
+                                    <StackPanel Margin="0,12,16,0">
+                                        <TextBlock Text="Minimum Windows release" Style="{StaticResource ReqLabel}"/>
+                                        <TextBlock Text="{Binding Detail.MinimumOperatingSystem}" Style="{StaticResource ReqValue}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,12,16,0">
+                                        <TextBlock Text="Install context" Style="{StaticResource ReqLabel}"/>
+                                        <TextBlock Text="{Binding Detail.InstallContext}" Style="{StaticResource ReqValue}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,12,16,0">
+                                        <TextBlock Text="Restart behavior" Style="{StaticResource ReqLabel}"/>
+                                        <TextBlock Text="{Binding Detail.RestartBehaviorText}" Style="{StaticResource ReqValue}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,12,16,0">
+                                        <TextBlock Text="Maximum install time" Style="{StaticResource ReqLabel}"/>
+                                        <TextBlock Text="{Binding Detail.MaxRunTimeText}" Style="{StaticResource ReqValue}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,12,16,0">
+                                        <TextBlock Text="Disk space" Style="{StaticResource ReqLabel}"/>
+                                        <TextBlock Text="{Binding Detail.MinDiskSpaceText}" Style="{StaticResource ReqValue}"/>
+                                    </StackPanel>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Assignment groups: select a row for members, remove, add inline. -->
+                        <Border Style="{StaticResource SectionPanel}">
+                            <StackPanel>
+                                <controls:SectionHeader Title="Assignment groups" Caption="Press Manage members on a group to add or remove its users and devices."/>
+                                <DockPanel Style="{StaticResource WriteNote}">
+                                    <controls:LineIcon DockPanel.Dock="Left" Data="{DynamicResource IconInfo}" Width="15" Height="15"
+                                                       VerticalAlignment="Top" Margin="0,2,8,0"/>
+                                    <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap"
+                                               Text="Adding or removing an assignment updates Intune immediately. Devices pick it up at their next check-in."/>
+                                </DockPanel>
+
+                                <Grid Margin="0,16,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="42"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Group" Style="{StaticResource TableHead}"/>
+                                    <TextBlock Grid.Column="1" Text="Intent" Style="{StaticResource TableHead}"/>
+                                </Grid>
+                                <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,10,0,0"/>
+
+                                <ItemsControl ItemsSource="{Binding Detail.AssignedGroups}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="Transparent"/>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource Card2Brush}"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <Grid Margin="0,6">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="42"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <controls:LineIcon Data="{DynamicResource IconGroup}" Foreground="{DynamicResource Muted2Brush}"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding GroupName}" FontSize="13.5" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource InkBrush}" Margin="12,0,12,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                    <ContentControl Grid.Column="2" Content="{Binding}" ContentTemplate="{StaticResource StatusBadgeTemplate}"
+                                                                    VerticalAlignment="Center" Focusable="False"/>
+                                                    <Button Grid.Column="3" Style="{StaticResource LinkButton}" Content="Manage members" Margin="12,0,0,0"
+                                                            Click="ViewMembers_Click" VerticalAlignment="Center"
+                                                            AutomationProperties.Name="{Binding GroupName, StringFormat='Manage members of {0}'}"/>
+                                                    <Button Grid.Column="4" Style="{StaticResource RowIconButton}" HorizontalAlignment="Right"
+                                                            Click="RemoveAssignment_Click" ToolTip="Remove this assignment"
+                                                            AutomationProperties.Name="{Binding GroupName, StringFormat='Remove assignment for {0}'}"
+                                                            IsEnabled="{Binding DataContext.IsSignedIn, RelativeSource={RelativeSource AncestorType={x:Type views:ApplicationDetailView}}}">
+                                                        <controls:LineIcon Data="{DynamicResource IconX}" Width="14" Height="14"/>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="No assignments yet." Style="{StaticResource SubText}" Margin="0,12,0,0"
+                                           Visibility="{Binding HasAssignments, Converter={StaticResource InverseBoolToVis}}"/>
+
+                                <!-- Inline add: search Entra groups, pick an intent, add. -->
+                                <TextBlock Text="Add assignment" Style="{StaticResource FieldLabel}" Margin="0,20,0,7"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Style="{StaticResource TextField}" AutomationProperties.Name="Search Entra groups"
+                                             local:PlaceholderText.Text="Search Entra groups"
+                                             Text="{Binding GroupSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             IsEnabled="{Binding IsSignedIn}"/>
+                                    <ComboBox Grid.Column="1" Width="130" Margin="10,0,0,0" AutomationProperties.Name="Assignment intent"
+                                              ItemsSource="{Binding IntentChoices}" SelectedItem="{Binding SelectedIntent, Mode=TwoWay}"
+                                              IsEnabled="{Binding IsSignedIn}"/>
+                                    <Button Grid.Column="2" Style="{StaticResource FieldActionButton}" Content="Add group"
+                                            Click="AddAssignment_Click" IsEnabled="{Binding CanAddAssignment}"/>
+                                </Grid>
+                                <Border Background="{DynamicResource FieldBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                                        CornerRadius="8" Margin="0,8,0,0" MaxHeight="180"
+                                        Visibility="{Binding HasGroupResults, Converter={StaticResource BoolToVis}}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding GroupResults}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Click="GroupResult_Click" Style="{StaticResource PickerRow}" AutomationProperties.Name="{Binding DisplayName}">
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="13" Foreground="{DynamicResource InkBrush}" Margin="12,8"/>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Package update overlay. The rebuild and upload run for minutes and must not race edits
+                 on the page behind, so it covers the body until it finishes. -->
+            <Grid Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVis}}">
+                <Border Background="{DynamicResource BgBrush}" Opacity="0.75" CornerRadius="8"/>
+                <Border Style="{StaticResource Card}" Background="{DynamicResource FlyoutBrush}" BorderBrush="{DynamicResource EdgeBrush}" CornerRadius="14"
+                        Width="420" Padding="24" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <StackPanel>
+                        <TextBlock Text="Updating package content" Style="{StaticResource H2}"/>
+                        <TextBlock Text="{Binding Detail.DisplayName}" Style="{StaticResource SubText}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </controls:PageFrame>
+</UserControl>

@@ -1,0 +1,12 @@
+# Embedded fonts.
+*.ttf binary
+
+# Notice files are kept byte for byte as the NuGet packages ship them.
+third-party/nuget-notices/** -text -whitespace
+third-party/nuget-packages.json text eol=lf
+
+# Retain upstream license formatting verbatim.
+Packman/Fonts/*-OFL.txt -text -whitespace
+Packman/MonacoEditor/LICENSE -text -whitespace
+Packman/MonacoEditor/ThirdPartyNotices.txt -text -whitespace
+Packman/PSADT/COPYING.* -text -whitespace
