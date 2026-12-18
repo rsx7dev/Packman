@@ -407,8 +407,8 @@ public sealed class ApplicationDetailViewModel : ObservableObject
 
             // Size and last-modified come from Graph, and the checklist compares against them.
             await LoadAsync();
-            if (uploadService.LinkWarning != null)
-                StatusText = uploadService.LinkWarning;
+            if (uploadService.ShareWarning != null)
+                StatusText = uploadService.ShareWarning;
             return true;
         }
         catch (OperationCanceledException)

@@ -206,7 +206,7 @@ public class PSADTGenerator
     private static FileNotFoundException SourceNotFound(string path) =>
         new($"The source installer was not found: {path}. Check the path, or choose the file with Browse.");
 
-    private static IReadOnlyList<string> ModifyScript(string packagePath, ApplicationInfo appInfo)
+    private IReadOnlyList<string> ModifyScript(string packagePath, ApplicationInfo appInfo)
     {
         var scriptPath = PsadtLayout.ScriptPath(packagePath);
         if (!File.Exists(scriptPath))
@@ -233,7 +233,7 @@ public class PSADTGenerator
         Set("AppVersion", appInfo.Version);
         Set("AppArch", appInfo.Architecture);
         Set("AppScriptDate", PsadtScript.TodayStamp);
-        Set("AppScriptAuthor", string.IsNullOrWhiteSpace(appInfo.Author) ? Environment.UserName : appInfo.Author);
+        Set("AppScriptAuthor", _layout.AuthorFor(appInfo.Author));
 
         // 4.2 passes $adtSession to Open-ADTSession, whose -RequireAdmin switch takes this entry.
         var userContext = appInfo.InstallContext.Equals("User", StringComparison.OrdinalIgnoreCase);

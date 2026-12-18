@@ -49,6 +49,14 @@
 
             <Border Style="{StaticResource SectionRule}" Margin="0,20"/>
 
+            <TextBlock Text="Script author" Style="{StaticResource H3}"/>
+            <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,3,0,12"
+                       Text="Written to AppScriptAuthor in each new package's script. Leave empty to use your Windows user name. The Package step can set another author for one package."/>
+            <TextBox AutomationProperties.Name="Script author" Style="{StaticResource TextField}"
+                     Text="{Binding ScriptAuthor, UpdateSourceTrigger=PropertyChanged}" local:PlaceholderText.Text="{Binding DefaultScriptAuthor}"/>
+
+            <Border Style="{StaticResource SectionRule}" Margin="0,20"/>
+
             <!-- Application and Intune are fixed and shown in the example tree; only the choices live here. -->
             <CheckBox IsChecked="{Binding IconFolder}" AutomationProperties.Name="Icon folder" Margin="-11,0,0,0">
                 <StackPanel Margin="4,0,0,0">
