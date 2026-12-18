@@ -605,8 +605,9 @@ and the optional sections (**App information**, **Notifications and schedule**, 
 are folded under a one-line summary of what is in them: click the title to open one.
 
 1. **Name in Intune** — built from the **App title template** in Settings
-   (`%vendor% %appName% %appVersion%` by default). This is the title users and admins see; edit it
-   freely, it does not change the folder or the script.
+   (`%vendor% %appName% %appVersion%` by default). The vendor is left out when the application
+   name already starts with it. This is the title users and admins see; edit it freely, it does
+   not change the folder or the script.
 
 2. **Detection rule** — how Intune decides the app is installed. Pick **File**, **Registry**,
    **MSI** or **Script** along the top, then what the rule checks. Every choice is a chip, so the
