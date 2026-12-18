@@ -25,11 +25,12 @@
       <RegistrySearch Id="MachineInstallMarker" Root="HKLM" Key="Software\rsx7dev\Packman" Name="Installed" Type="raw" Bitness="always64" />
     </Property>
     <SetProperty Id="ALLUSERS" Value="1" After="AppSearch" Sequence="both" Condition="MACHINEINSTALL AND NOT Installed" />
+    <SetProperty Action="ClearPerUser" Id="MSIINSTALLPERUSER" Value="{}" After="SetALLUSERS" Sequence="both" Condition="MACHINEINSTALL AND NOT Installed" />
     <InstallUISequence>
-      <AppSearch Before="FindRelatedProducts" />
+      <FindRelatedProducts After="ClearPerUser" />
     </InstallUISequence>
     <InstallExecuteSequence>
-      <AppSearch Before="FindRelatedProducts" />
+      <FindRelatedProducts After="ClearPerUser" />
     </InstallExecuteSequence>
 
     <!-- The folder id is not a public property on purpose: setup works out the path again after the

@@ -20,7 +20,7 @@ $machineShortcut = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Prog
 $marker = 'Software\rsx7dev\Packman'
 
 function Invoke-Msi([string[]]$Arguments) {
-    $log = Join-Path $env:TEMP "packman-msi-$([guid]::NewGuid().ToString('N')).log"
+    $script:log = Join-Path $env:TEMP "packman-msi-$([guid]::NewGuid().ToString('N')).log"
     $all = $Arguments + @('/qn', '/norestart', '/l*v', "`"$log`"")
     $process = Start-Process msiexec.exe -ArgumentList $all -Wait -PassThru
     if ($process.ExitCode -ne 0) {
@@ -87,6 +87,15 @@ function Test-Scope([string]$Scope, [string[]]$InstallProperties) {
 
 if ((Get-InstalledCount) -ne 0) { throw 'Packman is already installed on this computer; remove it before running this test.' }
 
-Test-Scope 'user' @()
-Test-Scope 'machine' @('ALLUSERS=1')
+try {
+    Test-Scope 'user' @()
+    Test-Scope 'machine' @('ALLUSERS=1')
+}
+catch {
+    # What the last msiexec run decided, for a failure that is not an msiexec error.
+    Select-String -LiteralPath $script:log -Pattern 'Doing action: (Set|Clear|AppSearch|FindRelated)', 'PROPERTY CHANGE', 'Property\(.\): (ALLUSERS|MSIINSTALLPERUSER|MACHINEINSTALL|InstallFolder|WIX_UPGRADE_DETECTED)' |
+        Where-Object { $_.Line -match 'ALLUSERS|MSIINSTALLPERUSER|MACHINEINSTALL|InstallFolder|WIX_UPGRADE|Doing action' } |
+        ForEach-Object { Write-Host $_.Line }
+    throw
+}
 Write-Host 'The installer passed both ways.'
