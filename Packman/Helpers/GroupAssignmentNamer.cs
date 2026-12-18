@@ -24,6 +24,10 @@ public static class GroupAssignmentNamer
         return Build(template, vendor, appName, version);
     }
 
+    /// <summary>"Vendor Name" for labels, with the vendor said once.</summary>
+    public static string VendorAndName(string vendor, string appName) =>
+        BuildDisplayName("%vendor% %appName%", vendor ?? "", appName ?? "", "");
+
     private static bool StartsWithVendor(string appName, string vendor)
     {
         vendor = vendor.Trim();
