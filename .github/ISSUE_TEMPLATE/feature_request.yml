@@ -1,5 +1,5 @@
 name: Feature request
-description: Describe a packaging workflow the community app could improve.
+description: Describe a packaging workflow Packman could improve.
 title: "[Feature]: "
 body:
   - type: textarea
