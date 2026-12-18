@@ -796,7 +796,7 @@ public class UploadStepViewModel : PublishFormViewModel
 
         var appInfo = _create.BuildApplicationInfo();
         if (isNewPackage)
-            IntuneDisplayName = GroupAssignmentNamer.Build(
+            IntuneDisplayName = GroupAssignmentNamer.BuildDisplayName(
                 Settings.IntuneDefaults.DisplayNameTemplate,
                 appInfo.Manufacturer, appInfo.Name, appInfo.Version);
         AppSummaryName = $"{appInfo.Manufacturer} {appInfo.Name}".Trim();

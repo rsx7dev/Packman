@@ -43,8 +43,8 @@ The screenshots show sample data (Contoso Reader 4.2.0), never a live tenant. To
 capture the screen on Windows at 1440 px wide in both themes and save it as WebP under
 `assets/shots/` with the same name, ending in `-dark.webp` or `-light.webp`.
 
-The window at the top of the page and the editor and publishing panels are real recordings of the
-app: `create`, `editor` and `configure`, each in a `-dark` and a `-light` version, as `.webm`, `.mp4` and a `.webp` poster,
+The window at the top of the page and the editor panel are real recordings of the app: `create`
+and `editor`, each in a `-dark` and a `-light` version, as `.webm`, `.mp4` and a `.webp` poster,
 1440 x 860. The page plays them muted and looping while they are on screen, and swaps the files
 with the theme the same way it swaps the screenshots. To refresh one, record the window in both
 themes and replace its six files.
