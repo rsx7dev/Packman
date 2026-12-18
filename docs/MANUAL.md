@@ -28,10 +28,51 @@ they do not show a live tenant or a real deployment.
 
 ## Before you start
 
-Packman needs Windows, the .NET 10 Desktop Runtime and, for publishing, a Microsoft Intune tenant
-with the Graph permissions described under [Authentication](#authentication). The full list is in
-[Requirements](../README.md#requirements). To build and run from source, or to get a CI build, see
-[Get started](../README.md#get-started); [HOWTO.md](HOWTO.md) walks through the first package.
+| Requirement | Details |
+|---|---|
+| **OS** | 64-bit (x64) Windows that .NET 10 supports: Windows 10, Windows 11, or Windows Server 2016 or later |
+| **Runtime** | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0), x64. The installer checks for it and stops with a message when it is missing. To build from source, the .NET 10 SDK instead |
+| **Editor host** | Microsoft Edge [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), for the in-app script editor. Windows 11 includes it; on Windows 10 or Windows Server it may need installing. Without it the editor falls back to opening the script in your own editor |
+| **PSADT v4 template** | Included: PSADT 4.1.8 with its runtime, in `PSADT/` beside `Packman.exe`. Set a path in Settings only to use your own (PSADT 4.0 to 4.2) |
+| **Content prep tool** | `IntuneWinAppUtil.exe` 1.8.7 (Microsoft Win32 Content Prep Tool). Not included, because Microsoft's terms do not allow redistributing it: Packman downloads it from Microsoft's repository on your first publish and checks its SHA-256. Set a path in Settings only to use your own |
+| **Tenant** | An active Microsoft Intune license and Microsoft Graph permissions for the selected [authentication mode](#authentication). Needed to publish and manage apps; packaging works without signing in |
+| **Network** | `login.microsoftonline.com` and `graph.microsoft.com` to sign in and publish, Azure Blob Storage (`*.blob.core.windows.net`) for the content upload, and `raw.githubusercontent.com` once, for the content prep tool download |
+| **WinGet search (optional)** | The `winget` client (App Installer). Windows 10 and 11 include it; on Windows Server it may need installing. Only **Get the installer from WinGet** uses it |
+| **Remote test (optional)** | A test machine with WinRM enabled and reachable, and administrative rights on it (the package is staged over the `C$` admin share). Or this computer: enter `localhost`, no WinRM, one administrator prompt per run. Without WinRM on the target, use your own Sysinternals PsExec (not included). Without a test machine, use Windows Sandbox (Windows Pro, Enterprise or Education) |
+
+### Installing
+
+Install the runtimes listed above, then download
+`Packman-<version>-win-x64.msi` from the newest release on the
+[releases page](https://github.com/rsx7dev/Packman/releases) and run it. Setup asks who
+Packman is for:
+
+| Choice | Installs to | Administrator | Silent install |
+|---|---|---|---|
+| **Just for me** (default) | `%LocalAppData%\Programs\Packman` | Not needed | `msiexec /i Packman-<version>-win-x64.msi /qn` |
+| **For all users**, for a shared server or packaging computer | `C:\Program Files\Packman` | Needed | `msiexec /i Packman-<version>-win-x64.msi /qn ALLUSERS=1` |
+
+Either way each person keeps their own settings, sign-in and logs under `%LocalAppData%\Packman`;
+uninstalling leaves that folder alone. A newer installer upgrades in place and stays where the
+earlier one was installed; a silent upgrade of an all-users install needs `ALLUSERS=1` again, and
+setup stops with a message instead of installing a second copy the other way. Remove Packman
+under **Settings ▸ Apps ▸ Installed apps** in Windows, or with
+`msiexec /x Packman-<version>-win-x64.msi /qn`. See
+[Where things live on disk](#where-things-live-on-disk).
+
+The same release has `Packman-<version>-win-x64.zip` for running without installing: extract the
+entire archive and launch `Packman.exe`. A `.sha256` file beside each download
+holds its checksum. Releases are not Authenticode-signed yet, so Windows SmartScreen may warn when
+you run the installer: compare `Get-FileHash -Algorithm SHA256` of the download with that file
+first. On first launch Packman asks only for the folder to write packages to; the PSADT
+template is included, and `IntuneWinAppUtil.exe` is downloaded from Microsoft on your first publish.
+
+Successful [Windows CI runs](https://github.com/rsx7dev/Packman/actions/workflows/build.yml) also
+provide **Packman-community-windows** and **Packman-installer-windows** artifacts. Those are
+development builds, not releases.
+
+To build and run from source, see the [README](../README.md#build-from-source).
+[HOWTO.md](HOWTO.md) walks through the first package.
 
 ---
 
@@ -564,8 +605,9 @@ and the optional sections (**App information**, **Notifications and schedule**, 
 are folded under a one-line summary of what is in them: click the title to open one.
 
 1. **Name in Intune** — built from the **App title template** in Settings
-   (`%vendor% %appName% %appVersion%` by default). This is the title users and admins see; edit it
-   freely, it does not change the folder or the script.
+   (`%vendor% %appName% %appVersion%` by default). The vendor is left out when the application
+   name already starts with it. This is the title users and admins see; edit it freely, it does
+   not change the folder or the script.
 
 2. **Detection rule** — how Intune decides the app is installed. Pick **File**, **Registry**,
    **MSI** or **Script** along the top, then what the rule checks. Every choice is a chip, so the

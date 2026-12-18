@@ -167,7 +167,7 @@ public sealed class UploadToIntuneViewModel : PublishFormViewModel
                 SelectedDeployMode = PsadtLayout.DeployModeDefault;
             }
 
-            IntuneDisplayName = GroupAssignmentNamer.Build(
+            IntuneDisplayName = GroupAssignmentNamer.BuildDisplayName(
                 Settings.IntuneDefaults.DisplayNameTemplate, Manufacturer, AppName, Version);
 
             PackageRoot = root;

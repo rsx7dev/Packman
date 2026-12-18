@@ -12,6 +12,11 @@ All notable changes to Packman are recorded here. The format follows
 - A sun/moon button in the title bar switches between the dark and light theme without opening
   Settings. Settings ▸ Appearance shows the same choice.
 
+### Fixed
+
+- The suggested name in Intune no longer repeats the vendor when the application name already
+  starts with it: "Contoso Reader 4.2.0", not "Contoso Contoso Reader 4.2.0".
+
 ## [1.2.0] - 2026-12-18
 
 ### Added
