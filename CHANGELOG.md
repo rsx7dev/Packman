@@ -11,6 +11,7 @@ All notable changes to Packman are recorded here. The format follows
 
 - The suggested name in Intune no longer repeats the vendor when the application name already
   starts with it: "Contoso Reader 4.2.0", not "Contoso Contoso Reader 4.2.0".
+- The same goes for the package name shown on the Upgrade, Publish, Upload and Remote test pages.
 
 ## [1.2.0] - 2026-12-18
 
