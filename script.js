@@ -113,7 +113,12 @@
     }
     var cached = null;
     try { cached = JSON.parse(sessionStorage.getItem('packman-release')); } catch (e) {}
-    if (cached) { render(cached); return; }
+    // Show the remembered release at once, and ask GitHub again once it is ten minutes old,
+    // so a tab left open across a release picks up the new version on reload.
+    if (cached) {
+      render(cached);
+      if (cached.at && Date.now() - cached.at < 600000) return;
+    }
 
     fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
       .then(function (res) {
@@ -128,6 +133,7 @@
       })
       .then(function (rel) {
         if (!rel) return;
+        rel.at = Date.now();
         try { sessionStorage.setItem('packman-release', JSON.stringify(rel)); } catch (e) {}
         render(rel);
       })
