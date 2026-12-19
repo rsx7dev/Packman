@@ -10,7 +10,7 @@
     <AssemblyName>Packman</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Packman.ico</ApplicationIcon>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Authors>rsx7dev</Authors>
     <Company>rsx7dev</Company>
     <Product>Packman</Product>

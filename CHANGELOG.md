@@ -7,6 +7,8 @@ All notable changes to Packman are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-19
+
 ### Added
 
 - A sun/moon button in the title bar switches between the dark and light theme without opening
@@ -23,6 +25,9 @@ All notable changes to Packman are recorded here. The format follows
 
 ### Fixed
 
+- Remote test in Windows Sandbox runs again. It stopped before the copy with "C:\ProgramData\Packman
+  is not a safe place to stage an install that runs as SYSTEM", because the sandbox's own `C:\` is
+  open to every user. That check still guards real computers.
 - The suggested name in Intune no longer repeats the vendor when the application name already
   starts with it: "Contoso Reader 4.2.0", not "Contoso Contoso Reader 4.2.0".
 - The same goes for the package name shown on the Upgrade, Publish, Upload and Remote test pages.
