@@ -26,7 +26,7 @@ jobs:
         run: dotnet build Packman.sln --no-restore -c Release
 
       - name: Package community desktop build
-        run: dotnet publish Packman/Packman.csproj --no-build -c Release --self-contained false -o artifacts/Packman-community
+        run: dotnet publish src/Packman/Packman.csproj --no-build -c Release --self-contained false -o artifacts/Packman-community
 
       - name: Smoke launch packaged application
         shell: pwsh
@@ -65,18 +65,18 @@ jobs:
       - name: Build the installer
         shell: pwsh
         run: |
-          $version = ([xml](Get-Content Packman/Packman.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $version = ([xml](Get-Content src/Packman/Packman.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           $app = (Resolve-Path artifacts/Packman-community).Path
-          dotnet build installer/Packman.wixproj -c Release "-p:AppDir=$app" "-p:Version=$version" -o artifacts/installer
+          dotnet build src/installer/Packman.wixproj -c Release "-p:AppDir=$app" "-p:Version=$version" -o artifacts/installer
           if ($LASTEXITCODE -ne 0) { throw "The installer build failed with exit code $LASTEXITCODE" }
-          dotnet build installer/Packman.wixproj -c Release "-p:AppDir=$app" "-p:Version=99.0.0" --no-incremental -o artifacts/installer-upgrade
+          dotnet build src/installer/Packman.wixproj -c Release "-p:AppDir=$app" "-p:Version=99.0.0" --no-incremental -o artifacts/installer-upgrade
           if ($LASTEXITCODE -ne 0) { throw "The upgrade installer build failed with exit code $LASTEXITCODE" }
           "MSI=$((Get-ChildItem artifacts/installer/*.msi).FullName)" >> $env:GITHUB_ENV
           "UPGRADE_MSI=$((Get-ChildItem artifacts/installer-upgrade/*.msi).FullName)" >> $env:GITHUB_ENV
 
       - name: Install, upgrade and uninstall both ways
         shell: pwsh
-        run: installer/Test-Installer.ps1 -Msi $env:MSI -UpgradeMsi $env:UPGRADE_MSI
+        run: src/installer/Test-Installer.ps1 -Msi $env:MSI -UpgradeMsi $env:UPGRADE_MSI
 
       # Unsigned, for trying a pull request's installer; releases publish the signed one.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -115,7 +115,7 @@ jobs:
 
       - name: Publish
         shell: pwsh
-        run: dotnet publish Packman/Packman.csproj -c Release --self-contained false "-p:Version=$env:VERSION" -o artifacts/Packman
+        run: dotnet publish src/Packman/Packman.csproj -c Release --self-contained false "-p:Version=$env:VERSION" -o artifacts/Packman
 
       # Signs with a PFX held in the release environment's secrets. Without one the release is unsigned.
       - name: Sign Packman.exe and Packman.dll
@@ -123,14 +123,14 @@ jobs:
         env:
           SIGNING_CERT_PFX_BASE64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
           SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
-        run: installer/Sign-Files.ps1 -Files artifacts/Packman/Packman.exe, artifacts/Packman/Packman.dll
+        run: src/installer/Sign-Files.ps1 -Files artifacts/Packman/Packman.exe, artifacts/Packman/Packman.dll
 
       # After signing, so the installer carries the signed files. This step holds no secrets.
       - name: Build the installer
         shell: pwsh
         run: |
           $app = (Resolve-Path artifacts/Packman).Path
-          dotnet build installer/Packman.wixproj -c Release "-p:AppDir=$app" "-p:Version=$env:VERSION" -o artifacts/installer
+          dotnet build src/installer/Packman.wixproj -c Release "-p:AppDir=$app" "-p:Version=$env:VERSION" -o artifacts/installer
           if ($LASTEXITCODE -ne 0) { throw "The installer build failed with exit code $LASTEXITCODE" }
           "MSI=artifacts/installer/Packman-$env:VERSION-win-x64.msi" >> $env:GITHUB_ENV
 
@@ -139,7 +139,7 @@ jobs:
         env:
           SIGNING_CERT_PFX_BASE64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
           SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
-        run: installer/Sign-Files.ps1 -Files $env:MSI -Description "Packman $env:VERSION"
+        run: src/installer/Sign-Files.ps1 -Files $env:MSI -Description "Packman $env:VERSION"
 
       - name: Zip and checksum
         shell: pwsh
