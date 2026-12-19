@@ -62,6 +62,27 @@ public sealed class MainViewModel : ObservableObject
 
     public RelayCommand ToggleNavCommand { get; }
 
+    /// <summary>True while the dark palette is showing; picks the title bar's sun or moon.</summary>
+    public bool IsDarkTheme => ThemeService.IsDark;
+
+    /// <summary>Title bar shortcut for Settings ▸ Appearance: flips between Dark and Light and remembers it.</summary>
+    public RelayCommand ToggleThemeCommand { get; }
+
+    private void ToggleTheme()
+    {
+        var theme = ThemeService.IsDark ? AppTheme.Light : AppTheme.Dark;
+        _settingsService.Settings.Theme = theme;
+        ThemeService.Apply(theme);
+        try
+        {
+            _settingsService.Save();
+        }
+        catch (Exception)
+        {
+            // The theme still applies for this run; it just won't be remembered.
+        }
+    }
+
     private const int GenerateStep = 0;
     private const int UploadStep = 1;
     private const int ReviewStep = 2;
@@ -498,6 +519,8 @@ public sealed class MainViewModel : ObservableObject
 
         _isNavHidden = _settingsService.Settings.NavHidden;
         ToggleNavCommand = new RelayCommand(() => IsNavHidden = !IsNavHidden);
+        ToggleThemeCommand = new RelayCommand(ToggleTheme);
+        ThemeService.Changed += () => OnPropertyChanged(nameof(IsDarkTheme));
 
         BackCommand     = new RelayCommand(() => CurrentStepIndex--, () => CurrentStepIndex > 0 && !IsJobRunning);
         PrimaryCommand  = new AsyncRelayCommand(OnPrimaryAsync, () => !CreatePackage.IsGenerating && !Upgrade.IsBusy && !Upload.Publish.IsPublishing

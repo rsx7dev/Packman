@@ -138,6 +138,14 @@ public sealed class SettingsViewModel : ObservableObject
             TryPersist();
         }
     }
+    /// <summary>Picks up a theme chosen outside this page (the title bar button).</summary>
+    private void SyncTheme()
+    {
+        if (_theme == _svc.Settings.Theme) return;
+        _theme = _svc.Settings.Theme;
+        RaiseAll(nameof(Theme), nameof(IsThemeSystem), nameof(IsThemeDark), nameof(IsThemeLight));
+    }
+
     public bool IsThemeSystem { get => _theme == AppTheme.System; set { if (value) Theme = AppTheme.System; } }
     public bool IsThemeDark   { get => _theme == AppTheme.Dark;   set { if (value) Theme = AppTheme.Dark; } }
     public bool IsThemeLight  { get => _theme == AppTheme.Light;  set { if (value) Theme = AppTheme.Light; } }
@@ -542,6 +550,7 @@ public sealed class SettingsViewModel : ObservableObject
         RestoreDefaultReturnCodesCommand = new RelayCommand(() => LoadReturnCodes(ReturnCodeInfo.Defaults()));
         ShowInteractiveTenantCommand = new RelayCommand(() => SetInteractiveTenantRequested(true));
         UseHomeTenantCommand = new RelayCommand(() => { SetInteractiveTenantRequested(false); TenantId = ""; });
+        ThemeService.Changed += SyncTheme;
         LoadFromSettings();
         LoadCertificatesFromStore();
 
