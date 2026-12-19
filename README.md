@@ -9,6 +9,7 @@ The landing page for Packman: one static page, no build step and no dependencies
 | `script.js` | The recordings, the theme switch and the download button |
 | `assets/shots/` | Screenshots as WebP and the recordings as WebM and MP4, in a dark and a light version |
 | `assets/fonts/` | The app's own fonts as WOFF2, with their OFL licenses |
+| `assets/logo.svg` | The logo. The readme on `main` shows its own copy, `docs/images/logo.svg`; change both together |
 
 ## Preview it
 
