@@ -6,7 +6,7 @@ third-party/nuget-notices/** -text -whitespace
 third-party/nuget-packages.json text eol=lf
 
 # Retain upstream license formatting verbatim.
-Packman/Fonts/*-OFL.txt -text -whitespace
-Packman/MonacoEditor/LICENSE -text -whitespace
-Packman/MonacoEditor/ThirdPartyNotices.txt -text -whitespace
-Packman/PSADT/COPYING.* -text -whitespace
+src/Packman/Fonts/*-OFL.txt -text -whitespace
+src/Packman/MonacoEditor/LICENSE -text -whitespace
+src/Packman/MonacoEditor/ThirdPartyNotices.txt -text -whitespace
+src/Packman/PSADT/COPYING.* -text -whitespace

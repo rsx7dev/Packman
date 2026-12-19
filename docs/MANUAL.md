@@ -379,7 +379,7 @@ on; **Back** steps back.
      explanation; **Add** puts a switch into the **Install arguments** or **Uninstall arguments**
      field. If nothing matches, the type is *Unknown* and no switches are listed: Packman shows
      only what a recognised type documents, never guesses. The table lives in
-     `Packman/Services/InstallerCatalog.cs`; a new installer type is a new entry there.
+     `src/Packman/Services/InstallerCatalog.cs`; a new installer type is a new entry there.
    - MSI — a warning only where the MSI disagrees with the chosen architecture or install
      context (a different platform, a per-user MSI packaged as System, languages other than
      English). **Installer options** lists the public properties the MSI's own dialogs set (check boxes,

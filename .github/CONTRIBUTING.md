@@ -9,7 +9,7 @@ Use Windows with the .NET 10 SDK. Visual Studio is optional.
 ```powershell
 dotnet restore Packman.sln
 dotnet build Packman.sln -c Release --no-restore
-dotnet run --project Packman/Packman.csproj
+dotnet run --project src/Packman/Packman.csproj
 ```
 
 The repository has no automated test suite. CI restores, builds and publishes the application on
@@ -33,7 +33,7 @@ image in its alt text.
    and push the tag. The version comes from the tag; `Packman.csproj` is not edited.
 3. The `release` job in `.github/workflows/build.yml` builds with that version, signs
    `Packman.exe` and `Packman.dll` when a certificate is set, builds the installer from
-   `installer/` and signs it the same way, and creates
+   `src/installer/` and signs it the same way, and creates
    a GitHub Release with `Packman-<version>-win-x64.msi`, `Packman-<version>-win-x64.zip`, their
    `.sha256` files and generated notes.
 
@@ -44,10 +44,10 @@ part of it ships. WiX asks organizations that earn money with it to pay its
 yourself, from an elevated PowerShell on a computer without Packman installed:
 
 ```powershell
-dotnet publish Packman/Packman.csproj -c Release --self-contained false -o artifacts/Packman
-dotnet build installer/Packman.wixproj -c Release -p:AppDir=$PWD\artifacts\Packman -p:Version=1.2.0 -o artifacts/installer
-dotnet build installer/Packman.wixproj -c Release -p:AppDir=$PWD\artifacts\Packman -p:Version=99.0.0 --no-incremental -o artifacts/installer-upgrade
-installer/Test-Installer.ps1 -Msi artifacts/installer/Packman-1.2.0-win-x64.msi -UpgradeMsi artifacts/installer-upgrade/Packman-99.0.0-win-x64.msi
+dotnet publish src/Packman/Packman.csproj -c Release --self-contained false -o artifacts/Packman
+dotnet build src/installer/Packman.wixproj -c Release -p:AppDir=$PWD\artifacts\Packman -p:Version=1.2.0 -o artifacts/installer
+dotnet build src/installer/Packman.wixproj -c Release -p:AppDir=$PWD\artifacts\Packman -p:Version=99.0.0 --no-incremental -o artifacts/installer-upgrade
+src/installer/Test-Installer.ps1 -Msi artifacts/installer/Packman-1.2.0-win-x64.msi -UpgradeMsi artifacts/installer-upgrade/Packman-99.0.0-win-x64.msi
 ```
 
 Signing needs two repository secrets: `SIGNING_CERT_PFX_BASE64` (the code-signing PFX, base64) and
@@ -61,28 +61,32 @@ Windows broker. Intune access over the Microsoft Graph beta endpoint
 (`System.Management.Automation`). Script editing hosted in WebView2 with Monaco.
 
 ```text
-Packman/
-  Models/         settings, application info, detection rules, groups, return codes
-  Services/       PSADT generation, upgrade, code signing, remote test, detection
-                  discovery, syntax validation, settings, theme, logging
-    Intune/       Graph client and upload pipeline (blob upload, detection rules,
-                  assignments, supersedence, advanced directory lookups)
-  ViewModels/     one per screen and wizard step, plus the shared publish overlay
-                  and editor session
-  Views/          XAML screens and wizard steps
-    Controls/     shared headings, assignment picker, return-code editor, publishing
-                  status, and six focused Settings sections and the package layout editor
-  Helpers/        the PSADT script editor (PsadtScript), package paths, MSI/EXE
-                  metadata, icon extraction, converters
-  Themes/         light/dark palettes, styles, icons
-  Fonts/          embedded UI fonts
-  MonacoEditor/   the editor host page and Monaco assets
-  PSADT/          bundled PSADT v4 template (script and runtime)
-docs/             the manual and the documentation screenshots
-installer/        the MSI (WiX), its test and the release signing script
-site/             the project website (static files)
+src/
+  Packman/           the application
+    Models/         settings, application info, detection rules, groups, return codes
+    Services/       PSADT generation, upgrade, code signing, remote test, detection
+                    discovery, syntax validation, settings, theme, logging
+      Intune/       Graph client and upload pipeline (blob upload, detection rules,
+                    assignments, supersedence, advanced directory lookups)
+    ViewModels/     one per screen and wizard step, plus the shared publish overlay
+                    and editor session
+    Views/          XAML screens and wizard steps
+      Controls/     shared headings, assignment picker, return-code editor, publishing
+                    status, and six focused Settings sections and the package layout editor
+    Helpers/        the PSADT script editor (PsadtScript), package paths, MSI/EXE
+                    metadata, icon extraction, converters
+    Themes/         light/dark palettes, styles, icons
+    Fonts/          embedded UI fonts
+    MonacoEditor/   the editor host page and Monaco assets
+    PSADT/          bundled PSADT v4 template (script and runtime)
+  installer/         the MSI (WiX), its test and the release signing script
+docs/             the manual, the documentation screenshots and the logo
+third-party/      the NuGet license inventory and retained notices
 .github/workflows/build.yml   restore, build, app startup and installer test on windows-latest; signed releases from v* tags
 ```
+
+The project website is not on `main`. It lives on the `gh-pages` branch, and GitHub Pages publishes
+that branch on every push to it.
 
 ## Making a change
 
