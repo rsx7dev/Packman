@@ -385,7 +385,7 @@ public class RemoteTestService
         try
         {
             await SandboxTestRunner.RunAsync(sourcePath,
-                () => SandboxTestRunner.BuildLogonScript(BuildSecureStagingScript(basePath),
+                () => SandboxTestRunner.BuildLogonScript(BuildSecureStagingScript(basePath, checkAncestors: false),
                     // A line each second of the wait, so a closed sandbox is noticed.
                     BuildTaskScript(runAsUser, commandLine, stagedPackagePath, workingDirectory, consoleLog, configPath,
                         eachSecond: $"'{SandboxTestRunner.Heartbeat}'"),
@@ -671,8 +671,10 @@ public class RemoteTestService
     /// <summary>
     /// Makes the base path a folder only SYSTEM and Administrators can change. An existing folder that isn't
     /// already locked down is renamed aside, not reset, and a fresh one is created with the ACL in place.
+    /// checkAncestors is off for Windows Sandbox: its C:\ is open to every user, and its only user is an
+    /// administrator of a Windows that is thrown away after the run.
     /// </summary>
-    internal static string BuildSecureStagingScript(string basePath) =>
+    internal static string BuildSecureStagingScript(string basePath, bool checkAncestors = true) =>
         """
         $ErrorActionPreference = 'Stop'
         $base = '__BASE__'
@@ -740,10 +742,11 @@ public class RemoteTestService
         }
 
         if (-not (Test-TrustedBase)) { throw "$base is not limited to SYSTEM and Administrators" }
-        $unsafe = Get-UntrustedAncestor
+        $unsafe = if (__CHECK_ANCESTORS__) { Get-UntrustedAncestor }
         if ($unsafe) { throw "$base is not a safe place to stage an install that runs as SYSTEM: $unsafe. Use a folder only administrators can change, or leave Staging folder on target empty." }
         "[OK] $base is limited to SYSTEM and Administrators"
         """
+        .Replace("__CHECK_ANCESTORS__", checkAncestors ? "$true" : "$false")
         .Replace("__BASE__", PowerShellLiteral.SingleQuoted(basePath));
 
     /// <summary>All substituted values land inside single-quoted PowerShell strings.</summary>
