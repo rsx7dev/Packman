@@ -12,6 +12,10 @@ All notable changes to Packman are recorded here. The format follows
 - A sun/moon button in the title bar switches between the dark and light theme without opening
   Settings. Settings ▸ Appearance shows the same choice.
 
+### Changed
+
+- The version details that sat at the bottom of the sidebar are now under Settings ▸ About.
+
 ### Fixed
 
 - The suggested name in Intune no longer repeats the vendor when the application name already

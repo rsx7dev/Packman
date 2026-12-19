@@ -36,10 +36,6 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>The page shown in the header and the window title.</summary>
     public string ScreenTitle { get => _screenTitle; set => Set(ref _screenTitle, value); }
 
-    /// <summary>Footer stamps: the runtime the app is running on and its own version.</summary>
-    public string RuntimeStamp => System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription;
-    public string AppVersion => "v" + (typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.0.0");
-
     private bool _isNavHidden;
     /// <summary>True when the left nav is hidden and the bottom menu bar is shown. Remembered across runs.</summary>
     public bool IsNavHidden

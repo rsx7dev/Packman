@@ -102,9 +102,9 @@ checks the output share, PSADT template, `IntuneWinAppUtil.exe` and Intune sign-
 **Open settings** link, and explains the EXE switches step. **Got it** hides the card for good
 (saved in settings); it comes back while the share, template or converter is missing or broken.
 
-Settings has five tabs: **Connection** (Authentication), **Packaging** (Paths, Package layout,
-Code signing), **Intune** (Intune defaults, Group assignment), **Testing** (Remote test, Logs) and
-**Appearance**. A tab shows its sections one under another; small hints sit behind the ⓘ icon
+Settings has six tabs: **Connection** (Authentication), **Packaging** (Paths, Package layout,
+Code signing), **Intune** (Intune defaults, Group assignment), **Testing** (Remote test, Logs),
+**Appearance** and **About**. A tab shows its sections one under another; small hints sit behind the ⓘ icon
 next to a heading. The sections below describe each one. **Authentication** is needed to
 publish and **Paths** only for the packages folder; the rest have working defaults. Press
 **Save settings** when done — except Appearance, which applies and saves immediately. While the
@@ -304,6 +304,11 @@ Defaults applied to every upload started from the **Create** wizard:
 ### Appearance
 
 Dark (default), Light, or System (follows the Windows app theme). Applied and saved on change.
+
+### About
+
+The Packman version, the PSADT and Microsoft Graph versions it works with, and the .NET runtime
+it is running on. Quote the version when you report a problem.
 
 Only implemented settings are shown. Appearance saves immediately; other changes use **Save settings**. Save and error feedback stays below the settings content, next to the **Unsaved changes** marker.
 
