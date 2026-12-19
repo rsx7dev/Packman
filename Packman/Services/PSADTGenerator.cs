@@ -21,8 +21,8 @@ public class PSADTGenerator
 
     public PackageValidationResult ValidatePackageCreation(ApplicationInfo appInfo)
     {
-        var appFolderName = PackagePaths.AppFolder(_layout.FolderNameTemplate, appInfo.Manufacturer, appInfo.Name);
-        var packagePath = PackagePaths.PackageFolder(_baseOutputPath, _layout.FolderNameTemplate, appInfo.Manufacturer, appInfo.Name, appInfo.Version);
+        var appFolderName = PackagePaths.AppFolder(_layout.FolderNameTemplate, appInfo.Manufacturer, appInfo.Name, _layout.KeepSpacesInFolderName);
+        var packagePath = PackagePaths.PackageFolder(_baseOutputPath, _layout.Naming, appInfo.Manufacturer, appInfo.Name, appInfo.Version, appInfo.Architecture);
         return new PackageValidationResult
         {
             PackageExists = Directory.Exists(packagePath),
@@ -41,8 +41,8 @@ public class PSADTGenerator
         bool overwriteExisting, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var appFolderName = PackagePaths.AppFolder(_layout.FolderNameTemplate, appInfo.Manufacturer, appInfo.Name);
-        var packagePath = PackagePaths.PackageFolder(_baseOutputPath, _layout.FolderNameTemplate, appInfo.Manufacturer, appInfo.Name, appInfo.Version);
+        var appFolderName = PackagePaths.AppFolder(_layout.FolderNameTemplate, appInfo.Manufacturer, appInfo.Name, _layout.KeepSpacesInFolderName);
+        var packagePath = PackagePaths.PackageFolder(_baseOutputPath, _layout.Naming, appInfo.Manufacturer, appInfo.Name, appInfo.Version, appInfo.Architecture);
 
         // Fail on a bad template before anything on the share is touched.
         var template = ResolveTemplatePath();

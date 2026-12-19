@@ -11,6 +11,11 @@ All notable changes to Packman are recorded here. The format follows
 
 - A sun/moon button in the title bar switches between the dark and light theme without opening
   Settings. Settings ▸ Appearance shows the same choice.
+- Settings ▸ Package layout: **Keep spaces in names** names package folders with spaces, for
+  example `Google - Chrome Enterprise` from the new `%vendor% - %appName%` format. Off by
+  default, so existing setups keep their underscores.
+- Settings ▸ Package layout: the version folder has its own format, so it can carry the
+  architecture (`%appVersion%_%arch%` gives `131.0_x64`). The default stays `%appVersion%`.
 
 ### Changed
 

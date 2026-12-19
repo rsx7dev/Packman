@@ -31,19 +31,20 @@ public class PackageUpgradeService
     /// Where the new version goes: beside the existing version when that package is on the output share,
     /// otherwise wherever the name format in Settings puts it.
     /// </summary>
-    private (string AppFolder, string Path) NewVersionFolder(string existingPackagePath, string manufacturer, string appName, string newVersion)
+    private (string AppFolder, string Path) NewVersionFolder(string existingPackagePath, string manufacturer, string appName,
+        string newVersion, string architecture)
     {
         var appFolder = Path.GetDirectoryName(Path.GetFullPath(existingPackagePath).TrimEnd('\\', '/'));
         var root = Path.GetFullPath(_baseOutputPath).TrimEnd('\\', '/') + "\\";
         if (appFolder != null && appFolder.Length > root.Length && appFolder.StartsWith(root, StringComparison.OrdinalIgnoreCase))
         {
-            var beside = Path.Combine(appFolder, PackagePaths.SanitizeSegment(newVersion));
+            var beside = Path.Combine(appFolder, PackagePaths.VersionFolderName(_layout.VersionFolderTemplate, newVersion, architecture));
             PackagePaths.EnsureInside(_baseOutputPath, beside);
             return (appFolder[root.Length..], beside);
         }
 
-        return (PackagePaths.AppFolder(_layout.FolderNameTemplate, manufacturer, appName),
-                PackagePaths.PackageFolder(_baseOutputPath, _layout.FolderNameTemplate, manufacturer, appName, newVersion));
+        return (PackagePaths.AppFolder(_layout.FolderNameTemplate, manufacturer, appName, _layout.KeepSpacesInFolderName),
+                PackagePaths.PackageFolder(_baseOutputPath, _layout.Naming, manufacturer, appName, newVersion, architecture));
     }
 
     private PackageCreationResult UpgradePackage(string existingPackagePath, string newVersion, string newSourcesPath,
@@ -68,7 +69,7 @@ public class PackageUpgradeService
         if (string.IsNullOrWhiteSpace(appName))
             throw new InvalidOperationException("The existing script has no AppName, so the package folder cannot be derived.");
 
-        var (appFolderName, newPackagePath) = NewVersionFolder(existingPackagePath, manufacturer, appName, newVersion);
+        var (appFolderName, newPackagePath) = NewVersionFolder(existingPackagePath, manufacturer, appName, newVersion, existingScript.AppArch);
 
         if (Directory.Exists(newPackagePath))
             throw new InvalidOperationException(
