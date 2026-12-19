@@ -1,4 +1,4 @@
-# <img src="site/assets/logo.svg" alt="" width="32" height="32" align="top"> PACKMAN
+# <img src="docs/images/logo.svg" alt="" width="32" height="32" align="top"> PACKMAN
 
 A Windows desktop app that packages Win32 applications with the **PowerShell App Deployment
 Toolkit (PSADT) v4** and publishes them to **Microsoft Intune**.
@@ -66,7 +66,7 @@ On Windows, with Git and the [.NET 10 SDK](https://dotnet.microsoft.com/download
 ```powershell
 git clone https://github.com/rsx7dev/Packman.git
 cd Packman
-dotnet run --project Packman/Packman.csproj
+dotnet run --project src/Packman/Packman.csproj
 ```
 
 [CONTRIBUTING.md](.github/CONTRIBUTING.md) covers the project layout, the installer and releases.

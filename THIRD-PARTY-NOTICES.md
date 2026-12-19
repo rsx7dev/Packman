@@ -1,3 +1,9 @@
+# Notices
+
+Packman
+Copyright 2026 rsx7dev\
+https://github.com/rsx7dev/Packman
+
 # Third-party components
 
 Packman's own source is distributed under [Apache 2.0](LICENSE). That license does not replace the terms of bundled fonts, editor assets, PSADT source or NuGet dependencies.
@@ -6,13 +12,13 @@ Packman's own source is distributed under [Apache 2.0](LICENSE). That license do
 
 | Component | License and retained notices | Source |
 | --- | --- | --- |
-| Monaco Editor 0.52.2, including its bundled dependencies and icons | [MIT license](Packman/MonacoEditor/LICENSE), [third-party notices](Packman/MonacoEditor/ThirdPartyNotices.txt) | [Monaco Editor](https://github.com/microsoft/monaco-editor/tree/v0.52.2) |
-| Instrument Sans, static instances | [SIL OFL 1.1](Packman/Fonts/InstrumentSans-OFL.txt) | [Instrument Sans](https://github.com/Instrument/instrument-sans) |
-| JetBrains Mono, static instances | [SIL OFL 1.1](Packman/Fonts/JetBrainsMono-OFL.txt) | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) |
-| PSAppDeployToolkit 4.1.8 template with its runtime (`Invoke-AppDeployToolkit.exe`, the `PSAppDeployToolkit` module) | [LGPL 3.0](Packman/PSADT/COPYING.Lesser), [incorporated GPL 3.0](Packman/PSADT/COPYING.GPL), [module copy](Packman/PSADT/Application/PSAppDeployToolkit/COPYING.Lesser) | [PSAppDeployToolkit_Template_v4.zip, release 4.1.8](https://github.com/PSAppDeployToolkit/PSAppDeployToolkit/releases/tag/4.1.8) |
-| PSAppDeployToolkit function help (names, synopses, parameter descriptions, docs links) in the editor's function catalog | [LGPL 3.0](Packman/PSADT/COPYING.Lesser), [notice](Packman/MonacoEditor/psadt-functions-NOTICE.txt) | [PSAppDeployToolkit](https://github.com/PSAppDeployToolkit/PSAppDeployToolkit) |
+| Monaco Editor 0.52.2, including its bundled dependencies and icons | [MIT license](src/Packman/MonacoEditor/LICENSE), [third-party notices](src/Packman/MonacoEditor/ThirdPartyNotices.txt) | [Monaco Editor](https://github.com/microsoft/monaco-editor/tree/v0.52.2) |
+| Instrument Sans, static instances | [SIL OFL 1.1](src/Packman/Fonts/InstrumentSans-OFL.txt) | [Instrument Sans](https://github.com/Instrument/instrument-sans) |
+| JetBrains Mono, static instances | [SIL OFL 1.1](src/Packman/Fonts/JetBrainsMono-OFL.txt) | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) |
+| PSAppDeployToolkit 4.1.8 template with its runtime (`Invoke-AppDeployToolkit.exe`, the `PSAppDeployToolkit` module) | [LGPL 3.0](src/Packman/PSADT/COPYING.Lesser), [incorporated GPL 3.0](src/Packman/PSADT/COPYING.GPL), [module copy](src/Packman/PSADT/Application/PSAppDeployToolkit/COPYING.Lesser) | [PSAppDeployToolkit_Template_v4.zip, release 4.1.8](https://github.com/PSAppDeployToolkit/PSAppDeployToolkit/releases/tag/4.1.8) |
+| PSAppDeployToolkit function help (names, synopses, parameter descriptions, docs links) in the editor's function catalog | [LGPL 3.0](src/Packman/PSADT/COPYING.Lesser), [notice](src/Packman/MonacoEditor/psadt-functions-NOTICE.txt) | [PSAppDeployToolkit](https://github.com/PSAppDeployToolkit/PSAppDeployToolkit) |
 
-The font changes made for WPF are described in [Fonts/README.md](Packman/Fonts/README.md). The PSADT template and runtime are included as upstream released them, apart from the version numbers in `Invoke-AppDeployToolkit.ps1` and the Zero-Config MSI blocks Packman removes; preserve the upstream notices. The installed WebView2 runtime is obtained separately and retains its own distribution terms.
+The font changes made for WPF are described in [Fonts/README.md](src/Packman/Fonts/README.md). The PSADT template and runtime are included as upstream released them, apart from the version numbers in `Invoke-AppDeployToolkit.ps1` and the Zero-Config MSI blocks Packman removes; preserve the upstream notices. The installed WebView2 runtime is obtained separately and retains its own distribution terms.
 
 ## Not distributed
 
@@ -29,4 +35,4 @@ Some NuGet packages declare a license expression or URL without embedding a noti
 
 Update the inventory by hand after changing a package reference: one entry per package, with the SHA-256 of its `.nupkg`, and its license files copied into `third-party/nuget-notices`.
 
-Desktop output includes the root license, this notice, the inventory and retained component notices. In the desktop archive, the asset folders (`Fonts`, `MonacoEditor` and `PSADT`) sit beside `Packman.exe`; omit the `Packman/` source-directory prefix from the links above to find those files.
+Desktop output includes the root license, this notice, the inventory and retained component notices. In the desktop archive, the asset folders (`Fonts`, `MonacoEditor` and `PSADT`) sit beside `Packman.exe`; omit the `src/Packman/` source-directory prefix from the links above to find those files.
