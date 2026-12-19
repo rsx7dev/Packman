@@ -15,7 +15,7 @@
         <!-- ══ Section tabs ═════════════════════════════════════════════ -->
         <controls:PageFrame.HeaderBottom>
             <Grid helpers:TabUnderline.IsEnabled="True">
-                <!-- Five tabs, each holding related sections one under another. The x:Names stay as
+                <!-- Six tabs, each holding related sections one under another. The x:Names stay as
                      the code-behind and deep links (ShowNetworkPaths, ShowIntuneDefaults) use them. -->
                 <WrapPanel>
                     <RadioButton x:Name="TabAuth" Style="{StaticResource PageTab}" Content="Connection" IsChecked="True"
@@ -26,7 +26,8 @@
                                  AutomationProperties.HelpText="Intune defaults and group assignment"/>
                     <RadioButton x:Name="TabRemoteTest" Style="{StaticResource PageTab}" Content="Testing"
                                  AutomationProperties.HelpText="Remote test and logs"/>
-                    <RadioButton x:Name="TabAppearance" Style="{StaticResource PageTab}" Margin="0" Content="Appearance"/>
+                    <RadioButton x:Name="TabAppearance" Style="{StaticResource PageTab}" Content="Appearance"/>
+                    <RadioButton x:Name="TabAbout" Style="{StaticResource PageTab}" Margin="0" Content="About"/>
                 </WrapPanel>
                 <!-- Underline for the checked tab, moved by helpers:TabUnderline. -->
                 <Border Width="0" Height="2" CornerRadius="1" HorizontalAlignment="Left" VerticalAlignment="Top"
@@ -168,6 +169,7 @@
                             <controls:LogsSettings/>
                         </StackPanel>
                         <controls:AppearanceSettings Visibility="{Binding IsChecked, ElementName=TabAppearance, Converter={StaticResource BoolToVis}}"/>
+                        <controls:AboutSettings Visibility="{Binding IsChecked, ElementName=TabAbout, Converter={StaticResource BoolToVis}}"/>
                     </Grid>
                 </Border>
             </StackPanel>

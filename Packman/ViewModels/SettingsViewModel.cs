@@ -150,6 +150,10 @@ public sealed class SettingsViewModel : ObservableObject
     public bool IsThemeDark   { get => _theme == AppTheme.Dark;   set { if (value) Theme = AppTheme.Dark; } }
     public bool IsThemeLight  { get => _theme == AppTheme.Light;  set { if (value) Theme = AppTheme.Light; } }
 
+    /// <summary>About tab: the app version and the runtime it is running on.</summary>
+    public string AppVersion => "v" + (typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.0.0");
+    public string RuntimeStamp => System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription;
+
     // ── App Registration fields ────────────────────────────────────────
     private string _tenantId = "";
     public string TenantId { get => _tenantId; set => Set(ref _tenantId, value, [nameof(TenantDisplay), nameof(ShowInteractiveTenant)]); }
