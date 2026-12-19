@@ -796,10 +796,10 @@ public class UploadStepViewModel : PublishFormViewModel
 
         var appInfo = _create.BuildApplicationInfo();
         if (isNewPackage)
-            IntuneDisplayName = GroupAssignmentNamer.Build(
+            IntuneDisplayName = GroupAssignmentNamer.BuildDisplayName(
                 Settings.IntuneDefaults.DisplayNameTemplate,
                 appInfo.Manufacturer, appInfo.Name, appInfo.Version);
-        AppSummaryName = $"{appInfo.Manufacturer} {appInfo.Name}".Trim();
+        AppSummaryName = GroupAssignmentNamer.VendorAndName(appInfo.Manufacturer, appInfo.Name);
         AppSummaryDetail = $"v{appInfo.Version} · {appInfo.InstallContext} context · Win32";
 
         // New package only: re-seeding would discard edits made before stepping back.
@@ -1069,7 +1069,7 @@ public class UploadStepViewModel : PublishFormViewModel
             ?? (string.IsNullOrEmpty(_create.ExtractedIconPath) ? null : _create.ExtractedIconPath);
 
         await RunPublishAsync(
-            $"Publishing {appInfo.Manufacturer} {appInfo.Name}…".Trim(),
+            $"Publishing {GroupAssignmentNamer.VendorAndName(appInfo.Manufacturer, appInfo.Name)}…",
             new PublishRequest(appInfo, packagePath, [BuildSelectedDetectionRule()!], InstallCommandPreview, UninstallCommandPreview,
                 appInfo.DisplayName, appInfo.InstallContext)
             {

@@ -138,7 +138,7 @@ public sealed class RemoteTestViewModel : ObservableObject
         var appInfo = _create!.BuildApplicationInfo();
         _packageAppName = appInfo.Name;
         _packageVersion = appInfo.Version;
-        PackageLabel = $"{appInfo.Manufacturer} {appInfo.Name} {appInfo.Version}".Trim();
+        PackageLabel = $"{GroupAssignmentNamer.VendorAndName(appInfo.Manufacturer, appInfo.Name)} {appInfo.Version}".Trim();
         SetPackage(path, fromWizard: true);
     }
 

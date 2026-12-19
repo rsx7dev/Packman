@@ -8,7 +8,7 @@
 <meta name="author" content="rsx7dev">
 <meta name="color-scheme" content="dark light">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Packman: from installer to Intune in one window">
+<meta property="og:title" content="Packman: package Win32 apps with PSADT v4 and publish them to Intune">
 <meta property="og:description" content="Package Win32 apps with PSADT v4, test them on a real machine and publish them to Microsoft Intune. Free and open source, Apache 2.0.">
 <meta property="og:image" content="https://rsx7dev.github.io/Packman/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -16,7 +16,6 @@
 <link rel="preload" href="assets/fonts/InstrumentSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="demo.css">
 <script>
   // Set the theme before first paint so the page never flashes the wrong one.
   (function () {
@@ -37,7 +36,7 @@
       <span>Packman</span>
     </a>
     <nav class="nav-links" aria-label="Sections">
-      <a href="#tour">Demo</a>
+      <a href="#howto">How to</a>
       <a href="#features">Features</a>
       <a href="#download">Download</a>
       <a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md">Manual</a>
@@ -59,168 +58,193 @@
 
 <!-- ───────────── Hero ───────────── -->
 <section class="hero">
-  <div class="hero-glow" aria-hidden="true"></div>
   <div class="wrap hero-copy">
-    <p class="eyebrow"><span class="dot"></span>Free and open source · Apache 2.0 · Windows</p>
-    <h1>From installer to Intune,<br><span class="accent">in one window.</span></h1>
-    <p class="lede">Point Packman at an MSI or EXE. It wraps it in a PowerShell App Deployment Toolkit v4 package, lets you edit and test the install on a real machine, then builds the <code>.intunewin</code> and publishes it to your tenant.</p>
+    <h1>Packman</h1>
+    <p class="lede">A Windows desktop app that packages Win32 applications with the PowerShell App Deployment Toolkit (PSADT) v4 and publishes them to Microsoft Intune. Free and open source under the Apache 2.0 license.</p>
     <div class="cta">
       <a class="btn btn-primary" data-download href="https://github.com/rsx7dev/Packman/releases/latest">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
         <span data-download-label>Download for Windows</span>
       </a>
-      <a class="btn btn-ghost" href="#tour">Try the demo</a>
+      <a class="btn btn-ghost" href="https://github.com/rsx7dev/Packman/blob/main/docs/HOWTO.md">Quick start</a>
     </div>
     <p class="cta-note" data-release-note>Installer with a SHA-256 checksum, from GitHub Releases. Needs the .NET 10 Desktop Runtime.</p>
   </div>
 
-  <!-- The demo: a small clickable copy of the app with sample data (demo.js). -->
-  <div class="wrap" id="tour">
-    <div class="tour">
-      <div class="d-app" id="app">
-        <div class="d-bar">
-          <img src="assets/logo.svg" alt="" width="20" height="20">
-          <b>Packman</b>
-          <span class="d-pill d-demo">Live demo</span>
-          <span class="d-pill"><span class="d-dot"></span>Connected · Contoso (sample tenant)</span>
-        </div>
-        <div class="d-body">
-          <nav class="d-nav" aria-label="Demo pages">
-            <button type="button" data-page="create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg>Create</button>
-            <button type="button" data-page="remote"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>Remote test</button>
-            <button type="button" data-page="apps"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/></svg>Applications</button>
-            <button type="button" data-page="settings" class="d-last"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></svg>Settings</button>
-            <small>Demo · sample data</small>
-          </nav>
-          <section class="d-main" aria-label="Demo page">
-            <div class="d-view" id="view" tabindex="-1"><p class="d-hint">The demo needs JavaScript.</p></div>
-            <div class="d-foot" id="foot"></div>
-          </section>
-          <aside class="d-side" id="side" aria-label="Deployment preview"></aside>
-        </div>
-      </div>
-      <p class="d-note"><strong>Click around.</strong> This is a small copy of the app with made-up data: nothing is read from your computer, installed or uploaded.</p>
-      <div class="d-toast" id="toast" role="status" aria-live="polite"></div>
-    </div>
-  </div>
 </section>
 
-<!-- ───────────── Pipeline ───────────── -->
-<section class="section pipeline-section">
+<!-- ───────────── How to ───────────── -->
+<section class="section" id="howto">
   <div class="wrap">
-    <p class="kicker reveal">How it flows</p>
-    <h2 class="reveal">One path, five stops.</h2>
-    <ol class="pipeline reveal" aria-label="Packaging pipeline">
-      <li><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></svg></span><b>MSI or EXE</b><small>Metadata read from the file</small></li>
-      <li><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><b>PSADT v4 package</b><small>Written to your share</small></li>
-      <li><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.500 5l-3 14"/></svg></span><b>Edit and test</b><small>Monaco editor, real machine</small></li>
-      <li><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><b>.intunewin</b><small>Built and optionally signed</small></li>
-      <li><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 10a4 4 0 0 1 0 8zM12 16v-5M9.500 13l2.500-2.500 2.500 2.500"/></svg></span><b>Microsoft Intune</b><small>Uploaded and assigned</small></li>
-    </ol>
-  </div>
-</section>
+    <h2 class="reveal">How to</h2>
+    <p class="section-intro reveal">From installer to published app, step by step. The recordings show the app with a sample installer and no tenant.</p>
 
-<!-- ───────────── Feature rows ───────────── -->
-<section class="section" id="features">
-  <div class="wrap">
-
-    <div class="row">
+    <article class="howto text-only" id="howto-setup">
       <div class="row-copy reveal">
-        <p class="kicker">Script editing</p>
-        <h2>An editor that knows PSADT v4.</h2>
-        <p>The deploy script opens in a built-in Monaco editor with a package file tree, tabs and search across file names and contents.</p>
-        <ul class="ticks">
-          <li>Completions, hover documentation and signature help from the bundled function catalog</li>
-          <li>PowerShell syntax checking as you type</li>
-          <li>Nothing in the script is ever executed while you edit</li>
-        </ul>
+        <h3>1. Set it up once</h3>
+        <p>On first launch Packman asks where your package folders live. Everything else has a default.</p>
+        <ol class="howto-steps">
+          <li>Install Packman and start it from the Start menu.</li>
+          <li>Choose the folder or share that packages are written to. Each package gets its own folder there, <code>Vendor_AppName\Version</code> by default.</li>
+          <li>To publish, open <strong>Settings</strong> ▸ <strong>Connection</strong> and sign in: interactive sign-in in your browser, or an app registration with a certificate. Press <strong>Test connection</strong> to check the permissions.</li>
+          <li>Optional: under <strong>Settings</strong> ▸ <strong>Intune</strong>, set the defaults every new package starts with, such as assignment groups, requirements, return codes and the app title template.</li>
+        </ol>
+        <p class="howto-note">Creating, editing and testing a package work without signing in. Only publishing and the Applications page need a tenant.</p>
+        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#first-run-setup--the-settings-page">First-run setup and authentication in the manual</a></p>
       </div>
-      <figure class="window reveal" data-tilt>
+    </article>
+
+    <article class="howto" id="howto-create">
+      <div class="row-copy reveal">
+        <h3>2. Create a package</h3>
+        <p>Start from an MSI or EXE. A zip or a whole folder works too.</p>
+        <ol class="howto-steps">
+          <li>Open <strong>Create</strong> and leave the toggle on <strong>Create new</strong>.</li>
+          <li>Drop the installer on <strong>Source</strong>, or press <strong>Browse…</strong>. To start from a public package instead, use <strong>Get the installer from WinGet</strong>.</li>
+          <li>Wait for <strong>Reading installer…</strong> to finish. <strong>Manufacturer</strong>, <strong>Application name</strong>, <strong>Version</strong> and the icon are filled from the file; an MSI also gives its product code. Correct anything that is wrong: these values go into the script, the folder name and the name in Intune.</li>
+          <li>Pick the <strong>Architecture</strong> (x64 or x86) and the <strong>Install context</strong>: <strong>System</strong> for all users, <strong>User</strong> for the current user only.</li>
+          <li>If the install needs more than the installer, add a transform, config file or second installer under <strong>Additional files</strong>.</li>
+          <li>For an EXE, look at the installer panel on the right. It names the installer type and lists its silent switches; press <strong>Add</strong> to put them into <strong>Install arguments</strong> and <strong>Uninstall arguments</strong>.</li>
+          <li>Press <strong>Generate package</strong>. The button stays disabled until the source, name, manufacturer and version are set; its tooltip says what is missing.</li>
+        </ol>
+        <p class="howto-note">The package is written to <code>&lt;packages folder&gt;\Vendor_AppName\Version</code> with the PSADT template in <code>Application</code> and your installer in <code>Application\Files</code>. If that version folder already exists, Packman asks before replacing it.</p>
+        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#creating-a-package">Creating a package in the manual</a></p>
+      </div>
+      <figure class="window reveal">
         <div class="stage">
-          <video class="slide is-active" data-clip="editor" width="1440" height="860" muted loop playsinline preload="metadata" poster="assets/shots/editor-dark.webp" aria-label="Recording of the script editor: typing Show-ADTInst lists the matching PSADT functions, and after Show-ADTInstallationProgress the editor offers its parameters with their documentation.">
+          <video class="slide is-active" data-clip="create" width="1440" height="860" muted loop playsinline controls preload="metadata" poster="assets/shots/create-dark.webp" aria-label="Recording: the sample installer Contoso Reader 4.2.0 is chosen, its details are read from the file, the package is generated and the deploy script opens.">
+            <source src="assets/shots/create-dark.webm" type="video/webm">
+            <source src="assets/shots/create-dark.mp4" type="video/mp4">
+          </video>
+        </div>
+      </figure>
+    </article>
+
+    <article class="howto" id="howto-edit">
+      <div class="row-copy reveal">
+        <h3>3. Edit the deploy script</h3>
+        <p>An MSI package usually runs as generated. An EXE package needs its silent switches, unless you added them in the previous step.</p>
+        <ol class="howto-steps">
+          <li>After generating, press <strong>Edit script</strong> under <strong>Package actions</strong>. <code>Invoke-AppDeployToolkit.ps1</code> opens; the other package files are in the tree on the left.</li>
+          <li>For an EXE, replace the <code>&lt;silent flags&gt;</code> and <code>&lt;uninstall flags&gt;</code> placeholders with the real switches. Publishing stays disabled while a placeholder is left.</li>
+          <li>To add a step, type the start of a PSADT function, for example <code>Show-ADT</code>, and pick from the list. Type <code>-</code> after the function name to list its parameters with their documentation.</li>
+          <li>Or press <strong>Functions</strong> (Ctrl+Shift+I), search the full list, for example for <code>registry</code>, and press <strong>Insert</strong> to put the call at the cursor.</li>
+          <li>Type <code>psadt-</code> for ready-made steps such as closing apps with a deferral, an MSI or EXE install, a registry value or a shortcut.</li>
+          <li>Watch the status bar: red underlines are syntax errors, yellow ones are advice such as a PSADT 3 function name. Ctrl+. offers a fix where there is one.</li>
+          <li>Save with <strong>Save</strong> or Ctrl+S. A dot on the tab means unsaved changes.</li>
+        </ol>
+        <p class="howto-note">The script is only parsed, never run, while you edit it. Without the WebView2 Runtime the editor is replaced by a note, and <strong>Open externally</strong> opens the script in your own editor.</p>
+        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#editing-the-deploy-script">Editing the deploy script in the manual</a></p>
+      </div>
+      <figure class="window reveal">
+        <div class="stage">
+          <video class="slide is-active" data-clip="editor" width="1440" height="860" muted loop playsinline controls preload="metadata" poster="assets/shots/editor-dark.webp" aria-label="Recording: typing Show-ADTInst lists the matching PSADT functions, the parameters of Show-ADTInstallationProgress appear with their documentation, and the Functions list is searched for registry and inserts the chosen function.">
             <source src="assets/shots/editor-dark.webm" type="video/webm">
             <source src="assets/shots/editor-dark.mp4" type="video/mp4">
           </video>
         </div>
       </figure>
-    </div>
+    </article>
 
-    <div class="row flip">
+    <article class="howto text-only" id="howto-test">
       <div class="row-copy reveal">
-        <p class="kicker">Remote test</p>
-        <h2>Prove the install before Intune sees it.</h2>
-        <p>Run the package with the same command line Intune uses, as <code>NT AUTHORITY\SYSTEM</code> or in the logged-on user's session, and watch the PSADT log stream back live.</p>
-        <ul class="ticks">
-          <li>A real machine over WinRM or PsExec, this computer, or a disposable Windows Sandbox</li>
-          <li>After a successful install, Packman proposes a detection rule from the executable that was actually installed</li>
-        </ul>
+        <h3>4. Test the install (recommended)</h3>
+        <p>Run the package on a test machine before it reaches Intune, with the same command line Intune uses.</p>
+        <ol class="howto-steps">
+          <li>Open <strong>Remote test</strong> from <strong>Package actions</strong> or the menu.</li>
+          <li>Enter the <strong>Computer</strong> name and press the ping icon. Enter <code>localhost</code> to test on this computer; that asks for an administrator once per run.</li>
+          <li>Choose the <strong>Context</strong> (<strong>System</strong> or <strong>User</strong>) that matches the install context, and the <strong>Deploy mode</strong> you will publish with. Use <strong>Silent</strong> for an unattended install.</li>
+          <li>Press <strong>Install</strong>. The package is staged on the target and the PSADT log is shown as it is written. <strong>Cancel</strong> stops a run.</li>
+          <li>After a successful install Packman proposes a detection rule from what was actually installed. Then run <strong>Uninstall</strong> to check that too.</li>
+        </ol>
+        <p class="howto-note">A remote machine needs WinRM and access to its admin share. Without WinRM, choose <strong>PsExec</strong> under <strong>Settings</strong> ▸ <strong>Testing</strong>; without a test machine, choose <strong>Windows Sandbox</strong> there.</p>
+        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#remote-testing">Remote testing in the manual</a></p>
       </div>
-      <figure class="panel reveal" data-remote>
-        <div class="panel-bar">
-          <div class="seg" role="group" aria-label="Test with">
-            <button type="button" class="is-on" data-mode="winrm">WinRM</button>
-            <button type="button" data-mode="psexec">PsExec</button>
-            <button type="button" data-mode="sandbox">Sandbox</button>
-          </div>
-          <span class="tag">Illustration</span>
+    </article>
+
+    <article class="howto" id="howto-publish">
+      <div class="row-copy reveal">
+        <h3>5. Configure and publish</h3>
+        <p>Nothing is sent to Intune until you press Publish on the last step.</p>
+        <ol class="howto-steps">
+          <li>Press <strong>Continue to configure</strong>.</li>
+          <li>Check the <strong>Name in Intune</strong>. It is built from the app title template in Settings and can be edited freely.</li>
+          <li>Check the <strong>Detection rule</strong>. An MSI package uses its product code. For anything else pick <strong>File</strong>, <strong>Registry</strong> or <strong>Script</strong> and fill it in; the rule is read back as a sentence, and <strong>Check on this computer</strong> tests it without changing anything.</li>
+          <li>Pick the <strong>PSADT deploy mode</strong>. Use <strong>Silent</strong> for unattended deployment.</li>
+          <li>Under <strong>Assignments</strong>, choose an intent (<strong>Required</strong>, <strong>Available</strong> or <strong>Uninstall</strong>), search for a group and click it to add it. Each group keeps its own intent. Searching groups needs a sign-in.</li>
+          <li>Requirements and return codes come from Settings; press <strong>Override for this app</strong> to change them for this package only. Notifications, schedule, app information and supersedence are folded sections you can open when you need them.</li>
+          <li>Press <strong>Continue to review</strong> and read the summary. <strong>Publish readiness</strong> on the right lists what is ready and what is missing.</li>
+          <li>Press <strong>Publish to Intune</strong>. Packman builds the <code>.intunewin</code>, creates the app, uploads the content and assigns the groups. The upload can be cancelled.</li>
+        </ol>
+        <p class="howto-note">The first publish downloads Microsoft's <code>IntuneWinAppUtil.exe</code> and checks its SHA-256. The recording stops before publishing because it was made without a tenant.</p>
+        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#publishing-to-intune">Publishing to Intune in the manual</a></p>
+      </div>
+      <figure class="window reveal">
+        <div class="stage">
+          <video class="slide is-active" data-clip="configure" width="1440" height="860" muted loop playsinline controls preload="metadata" poster="assets/shots/configure-dark.webp" aria-label="Recording: the Configure step with install behavior, an MSI product code detection rule, assignments, requirements and return codes, then the Review page with its readiness list.">
+            <source src="assets/shots/configure-dark.webm" type="video/webm">
+            <source src="assets/shots/configure-dark.mp4" type="video/mp4">
+          </video>
         </div>
-        <pre class="log" data-log aria-label="Animated example of a remote test log"></pre>
-        <div class="panel-foot"><span class="status" data-log-status>Status: not checked</span><span>Tests run on the device only. Nothing is uploaded to Intune.</span></div>
       </figure>
-    </div>
+    </article>
+
+    <article class="howto" id="howto-upgrade">
+      <div class="row-copy reveal">
+        <h3>Upgrade a package to a new version</h3>
+        <p>A new version reuses the existing package, so your script edits and extra files are kept.</p>
+        <ol class="howto-steps">
+          <li>Open <strong>Create</strong> and switch the toggle to <strong>Upgrade existing</strong>.</li>
+          <li>Press <strong>Browse…</strong> next to <strong>Existing package folder</strong> and pick the version folder of the package you have, for example <code>Contoso_Reader\4.2.0</code>. Its vendor, name, version and install context are read back from the script.</li>
+          <li>Press <strong>Browse…</strong> next to <strong>New source file</strong> and pick the new MSI or EXE. <strong>New version</strong> is filled from the file; change it if you disagree.</li>
+          <li>Press <strong>Upgrade package</strong>. The old package is copied to a new version folder, the installer is replaced, and the version and MSI product code in the script are updated.</li>
+          <li>Open <strong>Edit script</strong> to check the result, then test, configure and publish as for a new package.</li>
+        </ol>
+        <p class="howto-note">The upgrade stops instead of overwriting when the new version folder already exists. Nothing is superseded automatically: if the old version was published from Packman, the Configure step offers <strong>Supersede the previous version</strong>.</p>
+        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#upgrading-a-package-to-a-new-version">Upgrading a package in the manual</a></p>
+      </div>
+      <figure class="window reveal">
+        <div class="stage">
+          <video class="slide is-active" data-clip="upgrade" width="1440" height="860" muted loop playsinline controls preload="metadata" poster="assets/shots/upgrade-dark.webp" aria-label="Recording: Upgrade existing is chosen, the Contoso Reader 4.2.0 package folder and the 4.3.0 installer are selected, the package is upgraded and its script opens with the earlier edit still in place.">
+            <source src="assets/shots/upgrade-dark.webm" type="video/webm">
+            <source src="assets/shots/upgrade-dark.mp4" type="video/mp4">
+          </video>
+        </div>
+      </figure>
+    </article>
+  </div>
+</section>
+
+<!-- ───────────── Features ───────────── -->
+<section class="section" id="features">
+  <div class="wrap">
 
     <div class="row">
       <div class="row-copy reveal">
-        <p class="kicker">Tenant management</p>
-        <h2>See how every app is landing.</h2>
+        <h2>Applications in your tenant</h2>
         <p>Browse the Win32 apps in your tenant with search, filters and sorting, then open one to see its deployment status, devices and command lines.</p>
-        <div class="meter" data-meter aria-label="Sample install status: 104 installed, 8 pending, 3 failed, 3 not installed, 2 not applicable">
-          <div class="meter-bar"><i class="ok" style="--w:104"></i><i class="warn" style="--w:8"></i><i class="bad" style="--w:3"></i><i class="idle" style="--w:5"></i></div>
-          <dl>
-            <div><dt><span class="sw ok"></span>Installed</dt><dd data-count="104">104</dd></div>
-            <div><dt><span class="sw warn"></span>Pending</dt><dd data-count="8">8</dd></div>
-            <div><dt><span class="sw bad"></span>Failed</dt><dd data-count="3">3</dd></div>
-            <div><dt><span class="sw idle"></span>Other</dt><dd data-count="5">5</dd></div>
-          </dl>
-          <p class="fine">Sample data, as shown in the screenshot.</p>
-        </div>
         <ul class="ticks">
           <li>Edit detection rules and assignments on a published app</li>
           <li>Manage group members and export device status to CSV</li>
         </ul>
       </div>
-      <figure class="window reveal" data-tilt>
+      <figure class="window reveal">
         <div class="stage short">
           <img class="slide is-active" data-shot="detail-deployment" src="assets/shots/detail-deployment-dark.webp" width="1440" height="1200" loading="lazy" alt="Deployment tab of a published app: install and uninstall command lines, an MSI detection rule, requirements and assignment groups.">
         </div>
       </figure>
     </div>
 
-    <div class="row flip">
-      <div class="row-copy reveal">
-        <p class="kicker">Upgrades</p>
-        <h2>The next version takes a minute.</h2>
-        <p>Point Packman at an existing package and the new installer. The old package is copied forward with your script edits, the installer is swapped in and the metadata refreshed.</p>
-        <ul class="ticks">
-          <li>Your install logic, files and edits carry over</li>
-          <li>Opt-in supersedence when you publish the new version</li>
-        </ul>
-      </div>
-      <figure class="window reveal" data-tilt>
-        <div class="stage">
-          <img class="slide is-active" data-shot="upgrade" src="assets/shots/upgrade-dark.webp" width="1440" height="860" loading="lazy" alt="Upgrade existing package: the existing package folder, the new source file and the new version 4.3.0.">
-        </div>
-      </figure>
-    </div>
 
-    <h2 class="grid-title reveal">And the rest of the job.</h2>
+    <h2 class="grid-title reveal">Other features</h2>
     <div class="grid">
+      <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg><h3>Remote test</h3><p>Run the package on a test machine over WinRM or PsExec, on this computer or in Windows Sandbox, with the same command line Intune uses. A successful install proposes a detection rule.</p></article>
       <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.500 4.500L19 7"/><circle cx="12" cy="12" r="9.500"/></svg><h3>Detection rules</h3><p>File, version, date, registry, MSI product code or a PowerShell script, each read back as a plain sentence and checkable on this computer.</p></article>
       <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.500 3 8.500 7 10 4-1.500 7-5.500 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><h3>Code signing</h3><p>Optionally Authenticode-sign the PowerShell scripts with a certificate from the Windows store before the package is built.</p></article>
       <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 7M18 14.500a6.500 6.500 0 0 1 3.500 5.500"/></svg><h3>Assignments</h3><p>Per-group intent, optional per-package install and uninstall groups, notifications, an available-from time and a deadline.</p></article>
-      <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/></svg><h3>Sign-in that asks for little</h3><p>Interactive sign-in or an app registration with a certificate, both through MSAL. Read access first; write permission only when you publish.</p></article>
+      <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/></svg><h3>Sign-in</h3><p>Interactive sign-in or an app registration with a certificate, both through MSAL. Write permission is only needed to publish.</p></article>
       <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><h3>Directory tools</h3><p>Bulk-add PCs to a group, list a PC's groups, and list every app targeting a group.</p></article>
-      <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" class="fill"/></svg><h3>Dark, light or system</h3><p>The theme you are looking at now. Use the toggle at the top of this page to see the other one.</p></article>
+      <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" class="fill"/></svg><h3>Themes</h3><p>Dark, light, or follow the Windows setting.</p></article>
     </div>
   </div>
 </section>
@@ -230,8 +254,7 @@
   <div class="wrap">
     <div class="dl-card reveal">
       <div class="dl-main">
-        <p class="kicker">Download</p>
-        <h2>Get Packman.</h2>
+        <h2>Download</h2>
         <p>Free and open source under the Apache 2.0 license.</p>
         <div class="cta">
           <a class="btn btn-primary" data-download href="https://github.com/rsx7dev/Packman/releases/latest">
@@ -283,7 +306,7 @@ dotnet run --project Packman/Packman.csproj</pre>
     <div>
       <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="22" height="22"><span>Packman</span></a>
       <p class="fine">Apache License 2.0. Copyright 2026 <a href="https://github.com/rsx7dev">rsx7dev</a>. Bundled components keep their own terms.</p>
-      <p class="fine">The demo and the screenshots show sample data, not a live tenant. The demo is a simplified copy of the app, and panels marked "Illustration" are animations drawn for this page.</p>
+      <p class="fine">The recordings and screenshots show the app with sample data, not a live tenant.</p>
       <p class="fine">Packman is an independent project and is not affiliated with Microsoft or PSAppDeployToolkit. Microsoft Intune and Windows are trademarks of the Microsoft group of companies.</p>
     </div>
     <nav aria-label="Project links">
@@ -297,6 +320,5 @@ dotnet run --project Packman/Packman.csproj</pre>
 </footer>
 
 <script src="script.js" defer></script>
-<script src="demo.js" defer></script>
 </body>
 </html>

@@ -120,7 +120,7 @@ public sealed class UploadToIntuneViewModel : PublishFormViewModel
     private string _sizeText = "";
     public string SizeText { get => _sizeText; private set => Set(ref _sizeText, value); }
 
-    public string DisplayTitle => $"{Manufacturer} {AppName}".Trim();
+    public string DisplayTitle => GroupAssignmentNamer.VendorAndName(Manufacturer, AppName);
 
     private string _intuneDisplayName = "";
     /// <summary>Title in Intune. Seeded from the package metadata, editable before upload.</summary>
@@ -167,7 +167,7 @@ public sealed class UploadToIntuneViewModel : PublishFormViewModel
                 SelectedDeployMode = PsadtLayout.DeployModeDefault;
             }
 
-            IntuneDisplayName = GroupAssignmentNamer.Build(
+            IntuneDisplayName = GroupAssignmentNamer.BuildDisplayName(
                 Settings.IntuneDefaults.DisplayNameTemplate, Manufacturer, AppName, Version);
 
             PackageRoot = root;

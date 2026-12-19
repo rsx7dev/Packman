@@ -105,7 +105,7 @@ public class UpgradePackageViewModel : ObservableObject
             InstallContext = installContext
         };
 
-        PackageDisplayName = $"{manufacturer} {appName}".Trim();
+        PackageDisplayName = GroupAssignmentNamer.VendorAndName(manufacturer, appName);
         PackageDisplayVersion = string.IsNullOrEmpty(version) ? "Version unknown" : $"Version {version}";
         PackageDisplayContext = $"{installContext} Install";
         StatusText = "";
