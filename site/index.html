@@ -77,17 +77,37 @@
 <section class="section" id="howto">
   <div class="wrap">
     <h2 class="reveal">How to</h2>
-    <p class="section-intro reveal">Short recordings of the app with a sample installer. The <a href="https://github.com/rsx7dev/Packman/blob/main/docs/HOWTO.md">quick start</a> covers the same steps in text, including testing on a real machine.</p>
+    <p class="section-intro reveal">From installer to published app, step by step. The recordings show the app with a sample installer and no tenant.</p>
 
-    <div class="row">
+    <article class="howto text-only" id="howto-setup">
       <div class="row-copy reveal">
-        <h3>Create a package</h3>
+        <h3>1. Set it up once</h3>
+        <p>On first launch Packman asks where your package folders live. Everything else has a default.</p>
+        <ol class="howto-steps">
+          <li>Install Packman and start it from the Start menu.</li>
+          <li>Choose the folder or share that packages are written to. Each package gets its own folder there, <code>Vendor_AppName\Version</code> by default.</li>
+          <li>To publish, open <strong>Settings</strong> ▸ <strong>Connection</strong> and sign in: interactive sign-in in your browser, or an app registration with a certificate. Press <strong>Test connection</strong> to check the permissions.</li>
+          <li>Optional: under <strong>Settings</strong> ▸ <strong>Intune</strong>, set the defaults every new package starts with, such as assignment groups, requirements, return codes and the app title template.</li>
+        </ol>
+        <p class="howto-note">Creating, editing and testing a package work without signing in. Only publishing and the Applications page need a tenant.</p>
+        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#first-run-setup--the-settings-page">First-run setup and authentication in the manual</a></p>
+      </div>
+    </article>
+
+    <article class="howto" id="howto-create">
+      <div class="row-copy reveal">
+        <h3>2. Create a package</h3>
         <p>Start from an MSI or EXE. A zip or a whole folder works too.</p>
         <ol class="howto-steps">
-          <li>Open <strong>Create</strong> and drop the installer on <strong>Source</strong>, or press <strong>Browse</strong>.</li>
-          <li>Check the name, manufacturer and version read from the installer, and pick the architecture and install context.</li>
-          <li>Press <strong>Generate package</strong>. The PSADT v4 package is written to your packages folder and the deploy script opens.</li>
+          <li>Open <strong>Create</strong> and leave the toggle on <strong>Create new</strong>.</li>
+          <li>Drop the installer on <strong>Source</strong>, or press <strong>Browse…</strong>. To start from a public package instead, use <strong>Get the installer from WinGet</strong>.</li>
+          <li>Wait for <strong>Reading installer…</strong> to finish. <strong>Manufacturer</strong>, <strong>Application name</strong>, <strong>Version</strong> and the icon are filled from the file; an MSI also gives its product code. Correct anything that is wrong: these values go into the script, the folder name and the name in Intune.</li>
+          <li>Pick the <strong>Architecture</strong> (x64 or x86) and the <strong>Install context</strong>: <strong>System</strong> for all users, <strong>User</strong> for the current user only.</li>
+          <li>If the install needs more than the installer, add a transform, config file or second installer under <strong>Additional files</strong>.</li>
+          <li>For an EXE, look at the installer panel on the right. It names the installer type and lists its silent switches; press <strong>Add</strong> to put them into <strong>Install arguments</strong> and <strong>Uninstall arguments</strong>.</li>
+          <li>Press <strong>Generate package</strong>. The button stays disabled until the source, name, manufacturer and version are set; its tooltip says what is missing.</li>
         </ol>
+        <p class="howto-note">The package is written to <code>&lt;packages folder&gt;\Vendor_AppName\Version</code> with the PSADT template in <code>Application</code> and your installer in <code>Application\Files</code>. If that version folder already exists, Packman asks before replacing it.</p>
         <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#creating-a-package">Creating a package in the manual</a></p>
       </div>
       <figure class="window reveal">
@@ -98,17 +118,22 @@
           </video>
         </div>
       </figure>
-    </div>
+    </article>
 
-    <div class="row flip">
+    <article class="howto" id="howto-edit">
       <div class="row-copy reveal">
-        <h3>Edit the deploy script</h3>
-        <p>The script opens in the built-in editor. An MSI package usually runs as generated; an EXE needs its silent switches.</p>
+        <h3>3. Edit the deploy script</h3>
+        <p>An MSI package usually runs as generated. An EXE package needs its silent switches, unless you added them in the previous step.</p>
         <ol class="howto-steps">
-          <li>Type a PSADT function name to get completions, its parameters and their documentation.</li>
-          <li>Press <strong>Functions</strong> to search the full function list and insert the one you pick.</li>
-          <li>Save with Ctrl+S. Warnings appear as you type; the script is never run while you edit it.</li>
+          <li>After generating, press <strong>Edit script</strong> under <strong>Package actions</strong>. <code>Invoke-AppDeployToolkit.ps1</code> opens; the other package files are in the tree on the left.</li>
+          <li>For an EXE, replace the <code>&lt;silent flags&gt;</code> and <code>&lt;uninstall flags&gt;</code> placeholders with the real switches. Publishing stays disabled while a placeholder is left.</li>
+          <li>To add a step, type the start of a PSADT function, for example <code>Show-ADT</code>, and pick from the list. Type <code>-</code> after the function name to list its parameters with their documentation.</li>
+          <li>Or press <strong>Functions</strong> (Ctrl+Shift+I), search the full list, for example for <code>registry</code>, and press <strong>Insert</strong> to put the call at the cursor.</li>
+          <li>Type <code>psadt-</code> for ready-made steps such as closing apps with a deferral, an MSI or EXE install, a registry value or a shortcut.</li>
+          <li>Watch the status bar: red underlines are syntax errors, yellow ones are advice such as a PSADT 3 function name. Ctrl+. offers a fix where there is one.</li>
+          <li>Save with <strong>Save</strong> or Ctrl+S. A dot on the tab means unsaved changes.</li>
         </ol>
+        <p class="howto-note">The script is only parsed, never run, while you edit it. Without the WebView2 Runtime the editor is replaced by a note, and <strong>Open externally</strong> opens the script in your own editor.</p>
         <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#editing-the-deploy-script">Editing the deploy script in the manual</a></p>
       </div>
       <figure class="window reveal">
@@ -119,17 +144,39 @@
           </video>
         </div>
       </figure>
-    </div>
+    </article>
 
-    <div class="row">
+    <article class="howto text-only" id="howto-test">
       <div class="row-copy reveal">
-        <h3>Configure and publish</h3>
-        <p>Detection rule, requirements, return codes and assignments are on one page, pre-filled from the installer and your Settings.</p>
+        <h3>4. Test the install (recommended)</h3>
+        <p>Run the package on a test machine before it reaches Intune, with the same command line Intune uses.</p>
         <ol class="howto-steps">
-          <li>Press <strong>Continue to configure</strong> and check the <strong>Name in Intune</strong> and the detection rule. An MSI uses its product code.</li>
-          <li>Add groups under <strong>Assignments</strong>, each with its own intent.</li>
-          <li>Press <strong>Continue to review</strong>, check what is ready, then <strong>Publish to Intune</strong>. Publishing needs a sign-in.</li>
+          <li>Open <strong>Remote test</strong> from <strong>Package actions</strong> or the menu.</li>
+          <li>Enter the <strong>Computer</strong> name and press the ping icon. Enter <code>localhost</code> to test on this computer; that asks for an administrator once per run.</li>
+          <li>Choose the <strong>Context</strong> (<strong>System</strong> or <strong>User</strong>) that matches the install context, and the <strong>Deploy mode</strong> you will publish with. Use <strong>Silent</strong> for an unattended install.</li>
+          <li>Press <strong>Install</strong>. The package is staged on the target and the PSADT log is shown as it is written. <strong>Cancel</strong> stops a run.</li>
+          <li>After a successful install Packman proposes a detection rule from what was actually installed. Then run <strong>Uninstall</strong> to check that too.</li>
         </ol>
+        <p class="howto-note">A remote machine needs WinRM and access to its admin share. Without WinRM, choose <strong>PsExec</strong> under <strong>Settings</strong> ▸ <strong>Testing</strong>; without a test machine, choose <strong>Windows Sandbox</strong> there.</p>
+        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#remote-testing">Remote testing in the manual</a></p>
+      </div>
+    </article>
+
+    <article class="howto" id="howto-publish">
+      <div class="row-copy reveal">
+        <h3>5. Configure and publish</h3>
+        <p>Nothing is sent to Intune until you press Publish on the last step.</p>
+        <ol class="howto-steps">
+          <li>Press <strong>Continue to configure</strong>.</li>
+          <li>Check the <strong>Name in Intune</strong>. It is built from the app title template in Settings and can be edited freely.</li>
+          <li>Check the <strong>Detection rule</strong>. An MSI package uses its product code. For anything else pick <strong>File</strong>, <strong>Registry</strong> or <strong>Script</strong> and fill it in; the rule is read back as a sentence, and <strong>Check on this computer</strong> tests it without changing anything.</li>
+          <li>Pick the <strong>PSADT deploy mode</strong>. Use <strong>Silent</strong> for unattended deployment.</li>
+          <li>Under <strong>Assignments</strong>, choose an intent (<strong>Required</strong>, <strong>Available</strong> or <strong>Uninstall</strong>), search for a group and click it to add it. Each group keeps its own intent. Searching groups needs a sign-in.</li>
+          <li>Requirements and return codes come from Settings; press <strong>Override for this app</strong> to change them for this package only. Notifications, schedule, app information and supersedence are folded sections you can open when you need them.</li>
+          <li>Press <strong>Continue to review</strong> and read the summary. <strong>Publish readiness</strong> on the right lists what is ready and what is missing.</li>
+          <li>Press <strong>Publish to Intune</strong>. Packman builds the <code>.intunewin</code>, creates the app, uploads the content and assigns the groups. The upload can be cancelled.</li>
+        </ol>
+        <p class="howto-note">The first publish downloads Microsoft's <code>IntuneWinAppUtil.exe</code> and checks its SHA-256. The recording stops before publishing because it was made without a tenant.</p>
         <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#publishing-to-intune">Publishing to Intune in the manual</a></p>
       </div>
       <figure class="window reveal">
@@ -140,17 +187,20 @@
           </video>
         </div>
       </figure>
-    </div>
+    </article>
 
-    <div class="row flip">
+    <article class="howto" id="howto-upgrade">
       <div class="row-copy reveal">
-        <h3>Upgrade a package</h3>
+        <h3>Upgrade a package to a new version</h3>
         <p>A new version reuses the existing package, so your script edits and extra files are kept.</p>
         <ol class="howto-steps">
-          <li>On <strong>Create</strong>, switch to <strong>Upgrade existing</strong> and choose the existing package folder.</li>
-          <li>Select the new installer. The new version is read from it.</li>
-          <li>Press <strong>Upgrade package</strong>. The old package is copied forward with the new installer, and the script opens for review.</li>
+          <li>Open <strong>Create</strong> and switch the toggle to <strong>Upgrade existing</strong>.</li>
+          <li>Press <strong>Browse…</strong> next to <strong>Existing package folder</strong> and pick the version folder of the package you have, for example <code>Contoso_Reader\4.2.0</code>. Its vendor, name, version and install context are read back from the script.</li>
+          <li>Press <strong>Browse…</strong> next to <strong>New source file</strong> and pick the new MSI or EXE. <strong>New version</strong> is filled from the file; change it if you disagree.</li>
+          <li>Press <strong>Upgrade package</strong>. The old package is copied to a new version folder, the installer is replaced, and the version and MSI product code in the script are updated.</li>
+          <li>Open <strong>Edit script</strong> to check the result, then test, configure and publish as for a new package.</li>
         </ol>
+        <p class="howto-note">The upgrade stops instead of overwriting when the new version folder already exists. Nothing is superseded automatically: if the old version was published from Packman, the Configure step offers <strong>Supersede the previous version</strong>.</p>
         <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#upgrading-a-package-to-a-new-version">Upgrading a package in the manual</a></p>
       </div>
       <figure class="window reveal">
@@ -161,7 +211,7 @@
           </video>
         </div>
       </figure>
-    </div>
+    </article>
   </div>
 </section>
 
