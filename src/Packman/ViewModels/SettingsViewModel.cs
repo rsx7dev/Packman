@@ -903,10 +903,10 @@ public sealed class SettingsViewModel : ObservableObject
             SaveStatus = $"Return code '{invalidCode.Code}' is not a number. Nothing was saved.";
             return;
         }
-        if (Layout.HasFolderNameProblem)
+        if (Layout.HasFolderNameProblem || Layout.HasVersionFolderProblem)
         {
             SaveStatusKind = "warn";
-            SaveStatus = $"Package folder name: {Layout.FolderNameProblem} Nothing was saved.";
+            SaveStatus = $"Package folder name: {(Layout.HasFolderNameProblem ? Layout.FolderNameProblem : Layout.VersionFolderProblem)} Nothing was saved.";
             return;
         }
         if (HasRemoteStagingProblem)

@@ -443,7 +443,7 @@ public sealed class MainViewModel : ObservableObject
             {
                 var app = CreatePackage.BuildApplicationInfo();
                 return PackagePaths.PackageFolder(_settingsService.Settings.NetworkPaths.IntuneApplications,
-                    _settingsService.Settings.PackageLayout.FolderNameTemplate, app.Manufacturer, app.Name, app.Version);
+                    _settingsService.Settings.PackageLayout.Naming, app.Manufacturer, app.Name, app.Version, app.Architecture);
             }
             catch (Exception)
             {

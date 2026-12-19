@@ -112,6 +112,15 @@ public class AppSettings
         // Same text as PackagePaths.DefaultFolderTemplate; a literal so this model compiles on its own.
         public string FolderNameTemplate { get; set; } = "%vendor%_%appName%";
 
+        /// <summary>Keep spaces in the vendor and app name ("Google - Chrome Enterprise"). Off turns them into underscores.</summary>
+        public bool KeepSpacesInFolderName { get; set; } = false;
+
+        /// <summary>How the version folder below it is named: %appVersion% and %arch%, e.g. "%appVersion%_%arch%".</summary>
+        public string VersionFolderTemplate { get; set; } = "%appVersion%";
+
+        [JsonIgnore]
+        public FolderNaming Naming => new(FolderNameTemplate, VersionFolderTemplate, KeepSpacesInFolderName);
+
         /// <summary>Written to AppScriptAuthor in new packages. Empty uses the Windows user name.</summary>
         public string ScriptAuthor { get; set; } = "";
 

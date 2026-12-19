@@ -67,12 +67,12 @@ public sealed class PackageLayoutViewModel : ObservableObject
         {
             // As Generate writes it: {app folder}\{version} under the Intune applications path.
             // A format that can't be used yet shows the default, so the tree never goes blank.
-            var appFolder = PackagePaths.AppFolder(HasFolderNameProblem ? null : FolderNameTemplate, SampleVendor, SampleApp);
+            var appFolder = PackagePaths.AppFolder(HasFolderNameProblem ? null : FolderNameTemplate, SampleVendor, SampleApp, KeepSpaces);
             var lines = appFolder.Split('\\').Select((level, depth) => new TreeLine(depth, level, "", true)).ToList();
             var d = lines.Count;
             lines.AddRange(
             [
-                new(d, "1.0", "version", true),
+                new(d, SampleVersionFolder, "version", true),
                 new(d + 1, PsadtLayout.ApplicationFolderName, "packed", true),
                 new(d + 2, PsadtLayout.FilesFolderName, "installer", true),
                 new(d + 2, PsadtLayout.ScriptName, "", false),
@@ -90,6 +90,10 @@ public sealed class PackageLayoutViewModel : ObservableObject
     private const string SampleVendor = "Contoso";
     private const string SampleApp = "Acme Reader";
 
+    // The sample version folder; a format that can't be used yet shows the default.
+    private string SampleVersionFolder =>
+        PackagePaths.VersionFolderName(HasVersionFolderProblem ? null : VersionFolderTemplate, "1.0", "x64");
+
     private string _folderNameTemplate = PackagePaths.DefaultFolderTemplate;
     /// <summary>How a new package's folder is named; see <see cref="PackagePaths.AppFolder"/>.</summary>
     public string FolderNameTemplate
@@ -99,16 +103,41 @@ public sealed class PackageLayoutViewModel : ObservableObject
             [nameof(FolderNameProblem), nameof(HasFolderNameProblem), nameof(FolderNamePreview), nameof(TreeLines)]);
     }
 
+    private string _versionFolderTemplate = PackagePaths.DefaultVersionTemplate;
+    /// <summary>How the version folder is named; see <see cref="PackagePaths.VersionFolderName"/>.</summary>
+    public string VersionFolderTemplate
+    {
+        get => _versionFolderTemplate;
+        set => Set(ref _versionFolderTemplate, value,
+            [nameof(VersionFolderProblem), nameof(HasVersionFolderProblem), nameof(FolderNamePreview), nameof(TreeLines)]);
+    }
+
+    public string VersionFolderProblem => PackagePaths.VersionTemplateProblem(_versionFolderTemplate) ?? "";
+    public bool HasVersionFolderProblem => VersionFolderProblem.Length > 0;
+
+    public IReadOnlyList<string> VersionFolderPresets { get; } =
+        [PackagePaths.DefaultVersionTemplate, "%appVersion%_%arch%"];
+
+    public RelayCommand<string> UseVersionFolderPresetCommand { get; }
+
+    private bool _keepSpaces;
+    /// <summary>Keep spaces in the vendor and app name instead of turning them into underscores.</summary>
+    public bool KeepSpaces
+    {
+        get => _keepSpaces;
+        set => Set(ref _keepSpaces, value, [nameof(FolderNamePreview), nameof(TreeLines)]);
+    }
+
     public string FolderNameProblem => PackagePaths.FolderTemplateProblem(_folderNameTemplate) ?? "";
     public bool HasFolderNameProblem => FolderNameProblem.Length > 0;
 
     /// <summary>The sample app's full relative folder, e.g. "Contoso_Acme_Reader\1.0".</summary>
-    public string FolderNamePreview => HasFolderNameProblem ? ""
-        : $@"{SampleVendor} {SampleApp} 1.0 is written to {PackagePaths.AppFolder(_folderNameTemplate, SampleVendor, SampleApp)}\1.0";
+    public string FolderNamePreview => HasFolderNameProblem || HasVersionFolderProblem ? ""
+        : $@"{SampleVendor} {SampleApp} 1.0 (x64) is written to {PackagePaths.AppFolder(_folderNameTemplate, SampleVendor, SampleApp, KeepSpaces)}\{SampleVersionFolder}";
 
-    /// <summary>Ready-made formats, one click each.</summary>
+    /// <summary>Ready-made formats, one click each. One written with spaces also keeps the spaces in names.</summary>
     public IReadOnlyList<string> FolderNamePresets { get; } =
-        [PackagePaths.DefaultFolderTemplate, "%appName%", @"%vendor%\%appName%"];
+        [PackagePaths.DefaultFolderTemplate, "%vendor% - %appName%", "%appName%", @"%vendor%\%appName%"];
 
     public RelayCommand<string> UseFolderNamePresetCommand { get; }
 
@@ -127,7 +156,12 @@ public sealed class PackageLayoutViewModel : ObservableObject
         {
             if (PsadtLayout.ExtraFolderProblem(name, ExtraFolders) == null) ExtraFolders.Add(name);
         });
-        UseFolderNamePresetCommand = new RelayCommand<string>(preset => FolderNameTemplate = preset);
+        UseFolderNamePresetCommand = new RelayCommand<string>(preset =>
+        {
+            FolderNameTemplate = preset;
+            if (preset.Contains(' ')) KeepSpaces = true;
+        });
+        UseVersionFolderPresetCommand = new RelayCommand<string>(preset => VersionFolderTemplate = preset);
         ExtraFolders.CollectionChanged += (_, _) =>
             RaiseAll(nameof(TreeLines), nameof(HasExtraFolders), nameof(Suggestions), nameof(HasSuggestions));
     }
@@ -153,6 +187,9 @@ public sealed class PackageLayoutViewModel : ObservableObject
         IconFolder = config.IconFolder;
         FolderNameTemplate = string.IsNullOrWhiteSpace(config.FolderNameTemplate)
             ? PackagePaths.DefaultFolderTemplate : config.FolderNameTemplate;
+        KeepSpaces = config.KeepSpacesInFolderName;
+        VersionFolderTemplate = string.IsNullOrWhiteSpace(config.VersionFolderTemplate)
+            ? PackagePaths.DefaultVersionTemplate : config.VersionFolderTemplate;
         ScriptAuthor = config.ScriptAuthor;
         ExtraFolders.Clear();
         foreach (var folder in config.ExtraFolders) ExtraFolders.Add(folder);
@@ -166,6 +203,9 @@ public sealed class PackageLayoutViewModel : ObservableObject
         ExtraFolders = ExtraFolders.ToList(),
         FolderNameTemplate = string.IsNullOrWhiteSpace(FolderNameTemplate)
             ? PackagePaths.DefaultFolderTemplate : FolderNameTemplate.Trim(),
+        KeepSpacesInFolderName = KeepSpaces,
+        VersionFolderTemplate = string.IsNullOrWhiteSpace(VersionFolderTemplate)
+            ? PackagePaths.DefaultVersionTemplate : VersionFolderTemplate.Trim(),
         ScriptAuthor = ScriptAuthor.Trim(),
     };
 }

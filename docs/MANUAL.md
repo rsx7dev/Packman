@@ -252,10 +252,12 @@ into the `.intunewin`) and `Intune` (the built `.intunewin` and `packman.id`). T
 
 - **Package folder name** — how the app's folder under the Intune applications path is named.
   The default is `%vendor%_%appName%`; `%appName%` drops the vendor and `%vendor%\%appName%`
-  gives each vendor a folder. Tokens are `%vendor%` and `%appName%`, with one `\` at most; spaces
-  in the names become underscores. The version is always its own subfolder below, so
-  `%appVersion%` is refused, as is a format without `%appName%`. Upgrade puts a new version
-  beside the existing one whatever the format is now.
+  gives each vendor a folder. Tokens are `%vendor%` and `%appName%`, with one `\` at most. Spaces
+  in the names become underscores unless **Keep spaces in names** is on; with it,
+  `%vendor% - %appName%` gives `Google - Chrome Enterprise`. A format without `%appName%` is refused.
+  The version folder below has its own format: `%appVersion%` by default, or
+  `%appVersion%_%arch%` for `131.0_x64`. It must include `%appVersion%`. Upgrade puts a new
+  version beside the existing one whatever the application folder format is now.
 - **Script author** — written to `AppScriptAuthor` in each new package's script. Empty uses your
   Windows user name. The Package step can set another author for one package, and Upgrade keeps
   the author the package already has.
