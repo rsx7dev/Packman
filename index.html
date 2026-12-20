@@ -155,7 +155,7 @@
           <li>Enter the <strong>Computer</strong> name and press the ping icon. Enter <code>localhost</code> to test on this computer; that asks for an administrator once per run.</li>
           <li>Choose the <strong>Context</strong> (<strong>System</strong> or <strong>User</strong>) that matches the install context, and the <strong>Deploy mode</strong> you will publish with. Use <strong>Silent</strong> for an unattended install.</li>
           <li>Press <strong>Install</strong>. The package is staged on the target and the PSADT log is shown as it is written. <strong>Cancel</strong> stops a run.</li>
-          <li>After a successful install Packman proposes a detection rule from what was actually installed. Then run <strong>Uninstall</strong> to check that too.</li>
+          <li>After a successful install, run <strong>Uninstall</strong> to check that too.</li>
         </ol>
         <p class="howto-note">A remote machine needs WinRM and access to its admin share. Without WinRM, choose <strong>PsExec</strong> under <strong>Settings</strong> ▸ <strong>Testing</strong>; without a test machine, choose <strong>Windows Sandbox</strong> there.</p>
         <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#remote-testing">Remote testing in the manual</a></p>
@@ -224,7 +224,7 @@
         <h2>Applications in your tenant</h2>
         <p>Browse the Win32 apps in your tenant with search, filters and sorting, then open one to see its deployment status, devices and command lines.</p>
         <ul class="ticks">
-          <li>Edit detection rules and assignments on a published app</li>
+          <li>Edit the app information, detection rules and assignments of a published app</li>
           <li>Manage group members and export device status to CSV</li>
         </ul>
       </div>
@@ -236,15 +236,169 @@
     </div>
 
 
-    <h2 class="grid-title reveal">Other features</h2>
-    <div class="grid">
-      <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg><h3>Remote test</h3><p>Run the package on a test machine over WinRM or PsExec, on this computer or in Windows Sandbox, with the same command line Intune uses. A successful install proposes a detection rule.</p></article>
-      <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.500 4.500L19 7"/><circle cx="12" cy="12" r="9.500"/></svg><h3>Detection rules</h3><p>File, version, date, registry, MSI product code or a PowerShell script, each read back as a plain sentence and checkable on this computer.</p></article>
-      <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.500 3 8.500 7 10 4-1.500 7-5.500 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><h3>Code signing</h3><p>Optionally Authenticode-sign the PowerShell scripts with a certificate from the Windows store before the package is built.</p></article>
-      <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 7M18 14.500a6.500 6.500 0 0 1 3.500 5.500"/></svg><h3>Assignments</h3><p>Per-group intent, optional per-package install and uninstall groups, notifications, an available-from time and a deadline.</p></article>
-      <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/></svg><h3>Sign-in</h3><p>Interactive sign-in or an app registration with a certificate, both through MSAL. Write permission is only needed to publish.</p></article>
-      <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><h3>Directory tools</h3><p>Bulk-add PCs to a group, list a PC's groups, and list every app targeting a group.</p></article>
-      <article class="card reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" class="fill"/></svg><h3>Themes</h3><p>Dark, light, or follow the Windows setting.</p></article>
+    <h2 class="grid-title reveal" id="all-features">All features</h2>
+    <p class="feat-intro reveal">Everything Packman does, by area. The <a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md">manual</a> explains each one.</p>
+    <nav class="feat-index reveal" aria-label="Feature areas">
+      <a href="#f-create">Create a package</a>
+      <a href="#f-layout">Package layout and naming</a>
+      <a href="#f-editor">Script editor</a>
+      <a href="#f-test">Test before publishing</a>
+      <a href="#f-publish">Publish to Intune</a>
+      <a href="#f-upgrade">Upgrade to a new version</a>
+      <a href="#f-signing">Code signing</a>
+      <a href="#f-apps">Manage apps already in Intune</a>
+      <a href="#f-directory">Directory tools</a>
+      <a href="#f-signin">Sign-in and security</a>
+      <a href="#f-app">App, install and logs</a>
+    </nav>
+    <div class="feat-groups">
+      <article class="feat-group" id="f-create">
+        <h3>Create a package</h3>
+        <ul class="ticks">
+          <li>Wraps an <b>MSI, EXE, whole folder or zip</b> in a PSADT v4 package. A zip can be unpacked into <code>Files</code> or copied as it is.</li>
+          <li><b>Drag and drop</b> the source onto the page, or browse for it.</li>
+          <li><b>Installer to run</b> picks which MSI or EXE inside a folder or zip is read and named in the install command.</li>
+          <li><b>Additional files</b>: transforms, config files, second installers, folders or zips placed beside the source.</li>
+          <li><b>WinGet import</b> searches the WinGet community repository and downloads the installer for the chosen architecture with the winget client, which checks the hash. Nothing is installed on your computer.</li>
+          <li><b>Reads the metadata</b>: name, vendor, version, product code and upgrade code from an MSI, the version resource from an EXE, and the icon from either.</li>
+          <li>Tidies what it reads: drops a version repeated in the name, strips email and web addresses from the vendor, and corrects an EXE version from the file name.</li>
+          <li><b>EXE installer recognition</b>: Inno Setup, NSIS, WiX Burn, InstallShield, Advanced Installer, InstallAware, Wise, Setup Factory, Squirrel/Velopack, ClickOnce, 7-Zip and WinRAR SFX, and MSIX/AppX bundles, with a confidence level, the setup's architecture and whether it is signed.</li>
+          <li><b>Silent switches</b>: the documented install and uninstall switches for a recognised type, with one-click <b>Add</b>. A certain match on Inno Setup, NSIS or Burn fills them in for you.</li>
+          <li><b>MSI inspector</b>: the properties its dialogs set, the feature list (added to <code>ADDLOCAL</code>), key properties, a searchable full property table, transforms found beside it, and a warning when the MSI disagrees with the chosen architecture or context.</li>
+          <li><b>x64 or x86</b>, and <b>System or User</b> install context.</li>
+          <li><b>Generates the script</b>: fills <code>AppVendor</code>, <code>AppName</code>, <code>AppVersion</code>, <code>AppArch</code>, the script date, author and <code>RequireAdmin</code>, and adds the <code>Start-ADTMsiProcess</code> or <code>Start-ADTProcess</code> install and uninstall calls. An EXE uninstall goes through <code>Uninstall-ADTApplication</code>.</li>
+          <li>Works with <b>PSADT 4.0, 4.1 and 4.2</b> templates. PSADT 4.1.8 is included, or bring your own template as a folder or zip.</li>
+          <li><b>Replace package</b> builds the new one beside the old and swaps it in only when it is complete, so a cancel leaves the old one intact.</li>
+          <li>Checks that you can write to the packages folder before it starts.</li>
+          <li>Change the package icon at any time.</li>
+        </ul>
+      </article>
+      <article class="feat-group" id="f-layout">
+        <h3>Package layout and naming</h3>
+        <ul class="ticks">
+          <li>Package folder format with <code>%vendor%</code> and <code>%appName%</code>, including a vendor subfolder.</li>
+          <li><b>Keep spaces in names</b>, for example <code>Google - Chrome Enterprise</code>.</li>
+          <li>Version folder format, which can carry the architecture, for example <code>131.0_x64</code>.</li>
+          <li>Extra empty folders in every package, such as Documentation, Source or Detection, carried forward on upgrade.</li>
+          <li>A default script author, with an override per package.</li>
+          <li>Keep or skip the archived icon.</li>
+        </ul>
+      </article>
+      <article class="feat-group" id="f-editor">
+        <h3>Script editor</h3>
+        <ul class="ticks">
+          <li>Built-in <b>Monaco editor</b> with a file tree, tabs, unsaved markers and search across file names and contents.</li>
+          <li><b>PSADT v4 IntelliSense</b>: completions, hover documentation with examples and signature help. Functions the package's PSADT version does not have are hidden.</li>
+          <li><b>PowerShell IntelliSense</b>: built-in commands, parameters, parameter values, variables and <code>$adtSession</code> properties.</li>
+          <li><b>Function picker</b>, grouped by verb, that inserts the call at the cursor.</li>
+          <li><b><code>psadt-</code> snippets</b> for closing apps with a deferral, MSI and EXE installs, registry values, shortcuts and prompts.</li>
+          <li><b>Syntax errors</b> underlined in red. The script is parsed, never run.</li>
+          <li><b>Advice</b> in yellow with quick fixes: PSADT 3 names, unknown functions and parameters, <code>-ArgumentList</code> on an MSI install, <code>msiexec</code> through <code>Start-ADTProcess</code>, <code>Start-Process</code> without <code>-Wait</code>, and a deferral without <code>-DeferRunInterval</code>.</li>
+          <li>Outline, go to definition, re-indent, command palette, multi-cursor, find and replace, word wrap and zoom.</li>
+          <li>Saves with the file's original encoding and line endings, and notices changes made on disk.</li>
+          <li><b>Open externally</b> in VS Code or PowerShell ISE.</li>
+        </ul>
+      </article>
+      <article class="feat-group" id="f-test">
+        <h3>Test before publishing</h3>
+        <ul class="ticks">
+          <li>Runs the package through a <b>scheduled task with the same command line Intune uses</b>, as <b>SYSTEM</b> or in the <b>logged-on user's</b> session.</li>
+          <li>Four ways to reach a test machine: <b>WinRM</b>, <b>PsExec</b> (your own copy), <b>Windows Sandbox</b>, or <b>this computer</b> (<code>localhost</code>, one administrator prompt).</li>
+          <li><b>Install</b> and <b>Uninstall</b> runs, with the deploy mode you plan to publish with.</li>
+          <li><b>Live PSADT log</b> streamed into the console, colour-coded by severity.</li>
+          <li>Ping check, a list of recent computers, and cancel, which also removes the task from the target.</li>
+          <li>Optional cleanup of the staged copy after the run.</li>
+          <li>Sandbox options: close after the run, and network on or off (off by default).</li>
+          <li>Exit codes explained. 0, 3010 and 1641 count as success.</li>
+          <li>The staging folder is restricted to SYSTEM and Administrators, and PsExec is only run when it carries a valid Microsoft signature.</li>
+        </ul>
+      </article>
+      <article class="feat-group" id="f-publish">
+        <h3>Publish to Intune</h3>
+        <ul class="ticks">
+          <li><b>Builds the <code>.intunewin</code></b> with Microsoft's content prep tool, which is downloaded once and hash-checked before every publish.</li>
+          <li><b>Creates the Win32 app</b>, uploads the encrypted content, commits it, waits for publication and assigns the groups, with a five-stage progress panel and cancel.</li>
+          <li><b>Detection rules</b>: file (exists, version, date modified, date created), registry (exists, or compared as version, text or number), MSI product code, or a PowerShell script with 32-bit and signature-check options.</li>
+          <li>The detection editor reads the rule back as a sentence, has a time zone picker for dates, and can <b>check the rule on this computer</b> and copy what it finds into the rule.</li>
+          <li><b>Requirements</b>: minimum Windows version, disk space, memory, processors and CPU speed.</li>
+          <li><b>Return codes</b> table, with one click to map the PSADT deferral code to Retry.</li>
+          <li><b>Deploy mode</b> per package (Auto, Interactive, NonInteractive, Silent). Restart behavior and maximum install time come from Settings.</li>
+          <li><b>Assignments</b>: Required, Available and Uninstall, several groups per package, each with its own intent.</li>
+          <li>End-user notifications, an available-from time and a deadline, in device local time if you want.</li>
+          <li><b>Per-package Entra groups</b>: creates or reuses an install group and an uninstall group from a name template.</li>
+          <li>Default groups from Settings, applied to every new package.</li>
+          <li><b>Supersedence</b>: pick the apps this one supersedes, each as Update or Replace.</li>
+          <li><b>App information</b>: description, owner, developer, notes, categories, privacy and information URLs, and the icon.</li>
+          <li><b>App title template</b> for the name in Intune.</li>
+          <li><b>Preflight</b> blocks publishing on a syntax error, a leftover placeholder, a missing installer or an empty install phase.</li>
+          <li>Asks before creating a second app for a folder already linked to one, and removes a half-created app when a publish fails.</li>
+          <li>Writes <code>packman.id</code> to link the folder to its Intune app.</li>
+          <li>A separate <b>Upload</b> page for a package already on disk, with several detection rules at once.</li>
+        </ul>
+      </article>
+      <article class="feat-group" id="f-upgrade">
+        <h3>Upgrade to a new version</h3>
+        <ul class="ticks">
+          <li>Copies the old package forward with your script edits and everything in <code>Files</code>, replaces only the installer, and updates the version and MSI product code.</li>
+          <li>Keeps the icon, extra folders and script author.</li>
+          <li>Stops instead of overwriting when the new version folder already exists.</li>
+          <li>One-click <b>Supersede the previous version</b> on the Configure step.</li>
+        </ul>
+      </article>
+      <article class="feat-group" id="f-signing">
+        <h3>Code signing</h3>
+        <ul class="ticks">
+          <li>Authenticode-signs the PowerShell files with a certificate from the Windows certificate store, with a timestamp server.</li>
+          <li>Scope: all scripts, the deploy script only, or the files, folders and wildcards you list.</li>
+          <li>Stops the publish if a signature does not verify or the certificate is not valid for code signing.</li>
+          <li>Signs and packs a private local copy, so a change on the share during a publish cannot reach the upload.</li>
+        </ul>
+      </article>
+      <article class="feat-group" id="f-apps">
+        <h3>Manage apps already in Intune</h3>
+        <ul class="ticks">
+          <li><b>Applications list</b> of the tenant's Win32 apps with icons, search, filters for category, publisher and date, sorting, paging and a notice on duplicate names.</li>
+          <li><b>Install status</b> per app: installed, pending, failed, not installed and not applicable.</li>
+          <li><b>Per-device report</b> with error codes in hex and decimal and their documented meaning, and <b>CSV export</b>.</li>
+          <li><b>Edit in Intune</b>: name, description, publisher, owner, developer, notes, categories and icon.</li>
+          <li><b>Edit detection rules</b>: add, change and delete.</li>
+          <li><b>Add or remove assignments</b>.</li>
+          <li><b>Manage group members</b>: add and remove users and devices in an assigned group.</li>
+          <li><b>Republish content</b> for the same app, <b>Delete from Intune</b>, <b>View in Intune</b>, open the package folder and edit its script.</li>
+          <li>Checks the package source against Intune: the script, the <code>.intunewin</code> size and the icon.</li>
+        </ul>
+      </article>
+      <article class="feat-group" id="f-directory">
+        <h3>Directory tools</h3>
+        <ul class="ticks">
+          <li><b>Bulk add PCs to a group</b> from a pasted list, with a result for each name.</li>
+          <li><b>PC group membership</b>: every group a device is in, marked Assigned or Dynamic.</li>
+          <li><b>Apps assigned to a group</b>, with intent and exclusions.</li>
+        </ul>
+      </article>
+      <article class="feat-group" id="f-signin">
+        <h3>Sign-in and security</h3>
+        <ul class="ticks">
+          <li><b>Interactive sign-in</b> with nothing to register, or your own <b>app registration with a certificate</b>.</li>
+          <li>Asks for read permissions at sign-in, and for write or directory permissions only when a feature first needs them.</li>
+          <li><b>Test connection</b> reports each read check and verifies write permission without writing anything.</li>
+          <li>Microsoft Graph calls are refused for any host other than <code>graph.microsoft.com</code>.</li>
+          <li>The token cache is encrypted for your Windows account.</li>
+          <li>No telemetry.</li>
+        </ul>
+      </article>
+      <article class="feat-group" id="f-app">
+        <h3>App, install and logs</h3>
+        <ul class="ticks">
+          <li>Dark, light and system themes, with a theme switch in the title bar.</li>
+          <li>Windows contrast themes, screen-reader names, and motion that follows the Windows setting.</li>
+          <li><b>Activity console</b>: resizable, collapsible, with an issues-only filter and a pop-out window.</li>
+          <li><b>Upload and update logs</b> per app, optionally on a share as a team audit trail naming the user and computer, with secrets redacted.</li>
+          <li><b>MSI installer</b> for one user (no administrator needed) or all users, with silent install and in-place upgrade. A portable zip is on the release page too, both with SHA-256 checksums.</li>
+          <li>One-question first-run setup, a setup checklist, and automatic cleanup of old logs and downloads.</li>
+          <li>Free and open source under the Apache 2.0 license.</li>
+        </ul>
+      </article>
     </div>
   </div>
 </section>
@@ -295,7 +449,7 @@ dotnet run --project src/Packman/Packman.csproj</pre>
 
     <div class="limits reveal">
       <h3>What it does not do</h3>
-      <p>Packman is Windows-only and handles Win32 line-of-business apps packaged with PSADT v4. It cannot upload a bare <code>.intunewin</code>, edits only detection rules and assignments on a published app, and has no CLI or background sync. <a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#what-packman-cannot-do">The full list is in the manual.</a></p>
+      <p>Packman is Windows-only and handles Win32 line-of-business apps packaged with PSADT v4. It cannot upload a bare <code>.intunewin</code>, cannot change the install commands, requirements or return codes of a published app, and has no CLI, batch import or background sync. <a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#what-packman-cannot-do">The full list is in the manual.</a></p>
     </div>
   </div>
 </section>
