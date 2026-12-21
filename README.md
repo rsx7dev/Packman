@@ -120,19 +120,6 @@ needs them), or an Entra app registration with a certificate.
 
 See [Authentication in the manual](docs/MANUAL.md#authentication) for setup steps and least-privilege notes.
 
-## How Packman compares
-
-An objective look at how Packman fits alongside other PSADT / Intune packaging tools:
-
-| Tool | License / Price | PSADT v4 native | Intune Win32 upload | Offline / Sandbox mode | Interface | Open source |
-|---|---|---|---|---|---|---|
-| **Packman** | Apache 2.0 (Free) | Yes (bundled 4.1.8) | Yes (direct via Graph) | Yes (offline packaging + Windows Sandbox test) | Windows desktop GUI (WPF) | Yes |
-| **Master Packager (Free / Pro)** | Freemium (Free Community / Paid Pro) | Yes (via Master Wrapper) | Via Master Packager Toolbox | Yes (desktop app) | Windows desktop GUI (MSI editor + wrapper) | No |
-| **Packwright** | Commercial | Yes (PSADT workflow) | Yes (Intune deployment) | Workspace / repository managed | Web / platform workspace | No |
-| **EZADT** | LGPL-3.0 (Free) | Yes (bundles PSADT) | No (generates `.intunewin` & commands to paste) | Yes (runs locally in browser, no tenant sign-in) | Browser web wizard (GUI) | Yes |
-
-*Choose Master Packager if you also need a full MSI/MST table editor or repackager; Packwright if you want a managed commercial package repository; EZADT if you want a zero-install browser wizard without Intune sign-in; Packman if you want a free, open-source Windows desktop app focused on PSADT v4 packaging, testing, and direct Intune publishing.*
-
 ## Build from source
 
 On Windows, with Git and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
