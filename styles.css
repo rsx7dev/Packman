@@ -93,6 +93,7 @@ svg.fill, svg .fill { fill: currentColor; stroke: none; }
 :root[data-theme="light"] .accent { color: #b9781c; }
 .lede { max-width: 660px; font-size: clamp(1.05rem, 1.6vw, 1.22rem); color: var(--muted); }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.trust-strip { font-size: .86rem; font-weight: 500; color: var(--muted); letter-spacing: .01em; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
 .cta-note { font-size: .88rem; color: var(--dim); max-width: 560px; }
 
 .js .hero-copy > * { opacity: 0; transform: translateY(14px); animation: rise .8s var(--ease) forwards; }
@@ -170,6 +171,14 @@ svg.fill, svg .fill { fill: currentColor; stroke: none; }
 .dl-main { padding: clamp(26px, 4vw, 48px); display: grid; gap: 16px; align-content: start; }
 .dl-main > p { color: var(--muted); }
 .dl-main .cta { justify-content: flex-start; margin-top: 6px; }
+.dl-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 4px; }
+.dl-option { display: grid; gap: 10px; align-content: start; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--rail); }
+.dl-option-primary { border-color: var(--edge); background: var(--surface); }
+.dl-option h3 { font-size: 1.05rem; margin: 0; }
+.dl-option p { color: var(--muted); font-size: .9rem; line-height: 1.5; margin: 0; }
+.dl-option .btn { justify-self: start; margin-top: 2px; }
+.dl-badge { justify-self: start; font: 600 .72rem/1 var(--label); text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+.dl-note { font-size: .82rem !important; color: var(--dim) !important; }
 .dl-side { padding: clamp(26px, 4vw, 44px); background: var(--rail); border-left: 1px solid var(--line); display: grid; gap: 18px; align-content: start; }
 .steps { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 12px; font-size: .96rem; }
 .steps li { counter-increment: s; position: relative; padding-left: 38px; }
@@ -227,7 +236,7 @@ svg.fill, svg .fill { fill: currentColor; stroke: none; }
   body { font-size: 16px; }
   .wrap { width: calc(100% - 32px); }
   .hero { padding-top: 48px; }
-  .grid { grid-template-columns: 1fr; }
+  .grid, .dl-options { grid-template-columns: 1fr; }
   .seg button { padding: 0 9px; }
   .btn-sm { display: none; }
   .footer nav { grid-template-columns: 1fr; }

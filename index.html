@@ -10,8 +10,38 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Packman: package Win32 apps with PSADT v4 and publish them to Intune">
 <meta property="og:description" content="Package Win32 apps with PSADT v4, test them on a real machine and publish them to Microsoft Intune. Free and open source, Apache 2.0.">
+<link rel="canonical" href="https://rsx7dev.github.io/Packman/">
+<meta property="og:url" content="https://rsx7dev.github.io/Packman/">
 <meta property="og:image" content="https://rsx7dev.github.io/Packman/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://rsx7dev.github.io/Packman/assets/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Packman",
+  "description": "Free Windows desktop app that wraps Win32 installers in PSADT v4 packages, tests them locally or in Windows Sandbox, and publishes them to Microsoft Intune.",
+  "operatingSystem": "Windows 10, Windows 11, Windows Server 2016 or later (x64)",
+  "applicationCategory": "DeveloperApplication",
+  "softwareVersion": "1.3.0",
+  "license": "https://www.apache.org/licenses/LICENSE-2.0",
+  "url": "https://rsx7dev.github.io/Packman/",
+  "downloadUrl": "https://github.com/rsx7dev/Packman/releases/latest/download/Packman-win-x64.msi",
+  "image": "https://rsx7dev.github.io/Packman/assets/og.png",
+  "author": {
+    "@type": "Person",
+    "name": "rsx7dev",
+    "url": "https://techlake.be"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+  }
+}
+</script>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/InstrumentSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -59,18 +89,30 @@
 <!-- ───────────── Hero ───────────── -->
 <section class="hero">
   <div class="wrap hero-copy">
-    <h1>Packman</h1>
-    <p class="lede">A Windows desktop app that packages Win32 applications with the PowerShell App Deployment Toolkit (PSADT) v4 and publishes them to Microsoft Intune. Free and open source under the Apache 2.0 license.</p>
+    <h1>Package Win32 apps with PSADT v4 and publish to Intune — in minutes</h1>
+    <p class="lede">Point Packman at an MSI or EXE. It generates a PSADT v4 package, lets you edit and test it locally or in Windows Sandbox, and publishes the <code>.intunewin</code> to Microsoft Intune.</p>
     <div class="cta">
-      <a class="btn btn-primary" data-download href="https://github.com/rsx7dev/Packman/releases/latest">
+      <a class="btn btn-primary" data-download href="https://github.com/rsx7dev/Packman/releases/latest/download/Packman-win-x64.msi">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
         <span data-download-label>Download for Windows</span>
       </a>
+      <a class="btn btn-ghost" href="#download">Portable ZIP &amp; SHA-256</a>
       <a class="btn btn-ghost" href="https://github.com/rsx7dev/Packman/blob/main/docs/HOWTO.md">Quick start</a>
     </div>
-    <p class="cta-note" data-release-note>Installer with a SHA-256 checksum, from GitHub Releases. Needs the .NET 10 Desktop Runtime.</p>
+    <p class="trust-strip">Apache 2.0 | Works offline without tenant sign-in | No telemetry | SHA-256 verified</p>
+    <p class="cta-note" data-release-note>Per-user MSI with a SHA-256 checksum, from GitHub Releases. Needs the .NET 10 Desktop Runtime.</p>
   </div>
 
+  <div class="wrap tour" id="tour">
+    <figure class="window">
+      <div class="stage">
+        <video class="slide is-active" data-clip="create" width="1440" height="860" autoplay muted loop playsinline preload="metadata" poster="assets/shots/create-dark.webp" aria-label="30-second demo: selecting a sample installer, reading its metadata, generating a PSADT v4 package and opening the deploy script.">
+          <source src="assets/shots/create-dark.webm" type="video/webm">
+          <source src="assets/shots/create-dark.mp4" type="video/mp4">
+        </video>
+      </div>
+    </figure>
+  </div>
 </section>
 
 <!-- ───────────── How to ───────────── -->
@@ -409,24 +451,39 @@
     <div class="dl-card reveal">
       <div class="dl-main">
         <h2>Download</h2>
-        <p>Free and open source under the Apache 2.0 license.</p>
-        <div class="cta">
-          <a class="btn btn-primary" data-download href="https://github.com/rsx7dev/Packman/releases/latest">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
-            <span data-download-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost" href="https://github.com/rsx7dev/Packman/releases">All releases</a>
+        <p>Free and open source under the Apache 2.0 license. Choose how you want to run Packman:</p>
+        <div class="dl-options">
+          <div class="dl-option">
+            <span class="dl-badge">Quick evaluation</span>
+            <h3>Portable ZIP</h3>
+            <p>Extract and run <code>Packman.exe</code> offline in Windows Sandbox or any folder — no installer and no admin rights required.</p>
+            <a class="btn btn-ghost" href="https://github.com/rsx7dev/Packman/releases/latest">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
+              <span>Download Portable ZIP</span>
+            </a>
+            <p class="dl-note">Pick <code>Packman-&lt;version&gt;-win-x64.zip</code> and its <code>.sha256</code> file on the latest release page.</p>
+          </div>
+          <div class="dl-option dl-option-primary">
+            <span class="dl-badge">Daily driver</span>
+            <h3>Per-user MSI installer</h3>
+            <p>Installs to <code>%LocalAppData%\Programs\Packman</code> with Start menu shortcut and in-place upgrades (or pass <code>ALLUSERS=1</code> for all users).</p>
+            <a class="btn btn-primary" href="https://github.com/rsx7dev/Packman/releases/latest/download/Packman-win-x64.msi">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
+              <span>Download MSI (x64)</span>
+            </a>
+            <p class="dl-note">Requires <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 Desktop Runtime (x64)</a>. Releases are not Authenticode-signed yet, so Windows SmartScreen may warn — verify the SHA-256 below before running.</p>
+          </div>
         </div>
-        <p class="cta-note" data-release-note>Installer with a SHA-256 checksum, from GitHub Releases. Needs the .NET 10 Desktop Runtime.</p>
+        <p class="cta-note" data-release-note>Installer and portable ZIP with SHA-256 checksums, from GitHub Releases. <a href="https://github.com/rsx7dev/Packman/releases">All releases</a>.</p>
         <ol class="steps">
           <li>Install the runtimes listed under "What you need", if you do not have them.</li>
-          <li>Download <code data-zip-name>Packman-&lt;version&gt;-win-x64.msi</code> and run it. Choose <em>Just for me</em> (no administrator needed) or <em>For all users</em>. A zip without an installer is on the release page too.</li>
-          <li>Start <strong>Packman</strong> from the Start menu. It asks one question: where your package folders live.</li>
+          <li>Run <code data-zip-name>Packman-win-x64.msi</code> (or extract the portable ZIP) and verify its SHA-256 checksum.</li>
+          <li>Start <strong>Packman</strong>. On first launch it asks one question: where your package folders live.</li>
         </ol>
         <div class="snippet">
-          <div class="snippet-bar"><span>Check the download (PowerShell)</span><button type="button" class="copy" data-copy="verify">Copy</button></div>
-          <pre id="verify">Get-FileHash -Algorithm SHA256 .\Packman-*-win-x64.msi
-Get-Content .\Packman-*-win-x64.msi.sha256</pre>
+          <div class="snippet-bar"><span>Verify download checksum (PowerShell)</span><button type="button" class="copy" data-copy="verify">Copy</button></div>
+          <pre id="verify">Get-FileHash -Algorithm SHA256 .\Packman-*win-x64.msi
+Get-Content .\Packman-*win-x64.msi.sha256</pre>
         </div>
       </div>
       <aside class="dl-side">
@@ -459,7 +516,7 @@ dotnet run --project src/Packman/Packman.csproj</pre>
   <div class="wrap footer-row">
     <div>
       <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="22" height="22"><span>Packman</span></a>
-      <p class="fine">Apache License 2.0. Copyright 2026 <a href="https://github.com/rsx7dev">rsx7dev</a>. Bundled components keep their own terms.</p>
+      <p class="fine">Built by <a href="https://techlake.be">Techlake</a>. Apache License 2.0. Copyright 2026 <a href="https://github.com/rsx7dev">rsx7dev</a>. Bundled components keep their own terms.</p>
       <p class="fine">The recordings and screenshots show the app with sample data, not a live tenant.</p>
       <p class="fine">Packman is an independent project and is not affiliated with Microsoft or PSAppDeployToolkit. Microsoft Intune and Windows are trademarks of the Microsoft group of companies.</p>
     </div>

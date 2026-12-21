@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rsx7dev.github.io/Packman/sitemap.xml
