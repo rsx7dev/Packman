@@ -145,12 +145,15 @@ jobs:
         shell: pwsh
         run: |
           $zip = "artifacts/Packman-$env:VERSION-win-x64.zip"
+          $msiLatest = "artifacts/installer/Packman-win-x64.msi"
+          Copy-Item -LiteralPath $env:MSI -Destination $msiLatest
           Compress-Archive -Path artifacts/Packman/* -DestinationPath $zip
-          foreach ($file in $zip, $env:MSI) {
+          foreach ($file in $zip, $env:MSI, $msiLatest) {
             $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $(Split-Path $file -Leaf)" | Set-Content -LiteralPath "$file.sha256"
           }
           "ZIP=$zip" >> $env:GITHUB_ENV
+          "MSI_LATEST=$msiLatest" >> $env:GITHUB_ENV
 
       # The runner's gh CLI, so no third-party action runs in a job that holds the signing secret.
       - name: Create GitHub Release
@@ -161,5 +164,5 @@ jobs:
         run: |
           $flags = @('--verify-tag', '--generate-notes', '--title', "Packman $env:VERSION")
           if ($env:VERSION.Contains('-')) { $flags += '--prerelease' }
-          gh release create $env:REF_NAME $env:MSI "$env:MSI.sha256" $env:ZIP "$env:ZIP.sha256" @flags
+          gh release create $env:REF_NAME $env:MSI "$env:MSI.sha256" $env:MSI_LATEST "$env:MSI_LATEST.sha256" $env:ZIP "$env:ZIP.sha256" @flags
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE" }
