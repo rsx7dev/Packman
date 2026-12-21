@@ -1,16 +1,21 @@
 # <img src="docs/images/logo.svg" alt="" width="32" height="32" align="top"> PACKMAN
 
+[![Latest Release](https://img.shields.io/github/v/release/rsx7dev/Packman?display_name=tag)](https://github.com/rsx7dev/Packman/releases/latest)
+[![Build](https://github.com/rsx7dev/Packman/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/rsx7dev/Packman/actions/workflows/build.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Platform: Windows x64 | .NET 10](https://img.shields.io/badge/Windows_x64-.NET_10-512BD4)](https://dotnet.microsoft.com/download/dotnet/10.0)
+
 A Windows desktop app that packages Win32 applications with the **PowerShell App Deployment
 Toolkit (PSADT) v4** and publishes them to **Microsoft Intune**.
 
 Point it at an MSI or EXE. Packman wraps it in a PSADT v4 package, lets you edit and test the
-install, builds the `.intunewin` and publishes it to your tenant.
+install locally or in Windows Sandbox, builds the `.intunewin` and publishes it to your tenant.
 
-**Free and open source · Apache 2.0 · Windows / .NET 10** · [Website](https://rsx7dev.github.io/Packman/) · [Quick start](docs/HOWTO.md) · [Manual](docs/MANUAL.md)
+**Apache 2.0 · Works offline without tenant sign-in · No telemetry · SHA-256 verified** · [Website](https://rsx7dev.github.io/Packman/) · [Quick start](docs/HOWTO.md) · [Manual](docs/MANUAL.md)
 
-![Create package page with the sample installer Contoso Reader 4.2.0 selected](docs/images/create-package-light.png)
+[![Packman workflow demo — Create a PSADT v4 package from an installer](https://rsx7dev.github.io/Packman/assets/shots/create-dark.webp)](https://rsx7dev.github.io/Packman/#tour)
 
-The screenshot shows sample data.
+*Click the preview above to watch the 30-second workflow recording on the [website](https://rsx7dev.github.io/Packman/#tour). Sample data shown; no live tenant.*
 
 ## Features
 
@@ -29,6 +34,52 @@ The screenshot shows sample data.
 The [manual](docs/MANUAL.md) explains every screen, and lists
 [what Packman cannot do](docs/MANUAL.md#what-packman-cannot-do).
 
+## Install
+
+### WinGet (manifest pending)
+
+```powershell
+winget install rsx7dev.Packman
+```
+
+> **Note:** The `microsoft/winget-pkgs` manifest for `rsx7dev.Packman` is prepared and pending
+> submission/merge. Until it is live in WinGet, install with the MSI or portable ZIP below.
+
+### Direct download (MSI or Portable ZIP)
+
+- **Daily driver (Per-user MSI):** Download [`Packman-win-x64.msi`](https://github.com/rsx7dev/Packman/releases/latest/download/Packman-win-x64.msi)
+  (or the versioned MSI from [GitHub Releases](https://github.com/rsx7dev/Packman/releases/latest)) and run it.
+  Choose **Just for me** (no administrator needed, installs to `%LocalAppData%\Programs\Packman`) or **For all users** (`C:\Program Files\Packman`).
+- **Quick evaluation (Portable ZIP):** Download `Packman-<version>-win-x64.zip` from
+  [GitHub Releases](https://github.com/rsx7dev/Packman/releases/latest), extract it, and run `Packman.exe`
+  offline in Windows Sandbox or any folder — no installer and no admin rights required.
+
+Silent MSI install:
+
+```powershell
+msiexec /i Packman-win-x64.msi /qn              # just for me
+msiexec /i Packman-win-x64.msi /qn ALLUSERS=1   # for all users
+```
+
+On first launch Packman asks one question: where your package folders live.
+Then follow the [quick start](docs/HOWTO.md). Upgrading, uninstalling and all-users details are in
+the [manual](docs/MANUAL.md#installing).
+
+### Why SmartScreen warns & verify with `Get-FileHash`
+
+Releases are not Authenticode code-signed yet, so Windows Defender SmartScreen may show an
+**"Unknown publisher"** warning when you first run the MSI or `Packman.exe`. Every release asset
+includes a matching `.sha256` checksum file built directly in GitHub Actions. Verify your download
+in PowerShell before running it:
+
+```powershell
+# Compare the downloaded file's SHA-256 hash against the published .sha256 file
+(Get-FileHash -Algorithm SHA256 .\Packman-1.3.0-win-x64.msi).Hash.ToLower()
+Get-Content .\Packman-1.3.0-win-x64.msi.sha256
+```
+
+If the two 64-character hashes match, the file is identical to the GitHub Actions release build.
+
 ## Requirements
 
 - 64-bit Windows 10, Windows 11 or Windows Server 2016 or later
@@ -36,28 +87,51 @@ The [manual](docs/MANUAL.md) explains every screen, and lists
 - [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for the script
   editor (included in Windows 11)
 - An Intune license and Microsoft Graph permissions, only to publish and manage apps. Packaging
-  works without signing in.
+  works completely offline without signing in.
 
 The PSADT v4 template is included. Microsoft's `IntuneWinAppUtil.exe` is downloaded from Microsoft
-on your first publish. The full list, with the network endpoints and what remote testing and
-WinGet search need, is in the [manual](docs/MANUAL.md#before-you-start).
+on your first publish (and its SHA-256 is verified). The full list, with network endpoints and what
+remote testing and WinGet search need, is in the [manual](docs/MANUAL.md#before-you-start).
 
-## Install
+## Microsoft Graph permissions
 
-Download `Packman-<version>-win-x64.msi` from the
-[releases page](https://github.com/rsx7dev/Packman/releases) and run it. Choose **Just for me**
-(no administrator needed) or **For all users**. Silent install:
+Packaging, script editing, and local/Sandbox testing require **no sign-in and no Graph permissions**.
+When you connect to Microsoft Intune, Packman uses progressive consent for interactive sign-in
+(requesting read-only access first, and write/directory scopes only when you use a feature that
+needs them), or an Entra app registration with a certificate.
 
-```powershell
-msiexec /i Packman-<version>-win-x64.msi /qn              # just for me
-msiexec /i Packman-<version>-win-x64.msi /qn ALLUSERS=1   # for all users
-```
+### Interactive sign-in (delegated, requested on demand)
 
-A zip that runs without installing is on the same page, and each download has a `.sha256`
-checksum beside it. Releases are not code-signed yet, so Windows SmartScreen may warn when you run
-the installer. On first launch Packman asks one question: where your package folders live.
-Then follow the [quick start](docs/HOWTO.md). Upgrading, uninstalling and the all-users details
-are in the [manual](docs/MANUAL.md#installing).
+| When requested | Microsoft Graph scope | Purpose |
+|---|---|---|
+| Sign-in | `User.Read`, `DeviceManagementApps.Read.All` | Identify the signed-in user and list Win32 apps in Intune (read-only) |
+| First publish or app edit | `DeviceManagementApps.ReadWrite.All` | Create/update Win32 apps, upload `.intunewin` content, edit detection rules and assignments |
+| Opening Advanced / directory tools | `Group.Read.All`, `GroupMember.ReadWrite.All`, `Device.Read.All`, `User.ReadBasic.All` | Inspect device group memberships, bulk add PCs to groups, and manage assigned group members |
+| Per-package group creation (optional) | `Group.ReadWrite.All` | Create a new Entra group per package at publish time (only requested if enabled in Settings) |
+
+### App registration (application permissions, granted up front)
+
+| Microsoft Graph permission | Purpose |
+|---|---|
+| `DeviceManagementApps.ReadWrite.All` | List, publish, update and manage Intune Win32 apps and assignments |
+| `Group.Create` | Create per-package Entra groups (narrower than `Group.ReadWrite.All`; manages only groups it created) |
+| `Group.Read.All`, `GroupMember.ReadWrite.All` | Resolve groups and manage group membership |
+| `Device.Read.All`, `User.ReadBasic.All` | Resolve devices and users in directory tools and deployment reports |
+
+See [Authentication in the manual](docs/MANUAL.md#authentication) for setup steps and least-privilege notes.
+
+## How Packman compares
+
+An objective look at how Packman fits alongside other PSADT / Intune packaging tools:
+
+| Tool | License / Price | PSADT v4 native | Intune Win32 upload | Offline / Sandbox mode | Interface | Open source |
+|---|---|---|---|---|---|---|
+| **Packman** | Apache 2.0 (Free) | Yes (bundled 4.1.8) | Yes (direct via Graph) | Yes (offline packaging + Windows Sandbox test) | Windows desktop GUI (WPF) | Yes |
+| **Master Packager (Free / Pro)** | Freemium (Free Community / Paid Pro) | Yes (via Master Wrapper) | Via Master Packager Toolbox | Yes (desktop app) | Windows desktop GUI (MSI editor + wrapper) | No |
+| **Packwright** | Commercial | Yes (PSADT workflow) | Yes (Intune deployment) | Workspace / repository managed | Web / platform workspace | No |
+| **EZADT** | LGPL-3.0 (Free) | Yes (bundles PSADT) | No (generates `.intunewin` & commands to paste) | Yes (runs locally in browser, no tenant sign-in) | Browser web wizard (GUI) | Yes |
+
+*Choose Master Packager if you also need a full MSI/MST table editor or repackager; Packwright if you want a managed commercial package repository; EZADT if you want a zero-install browser wizard without Intune sign-in; Packman if you want a free, open-source Windows desktop app focused on PSADT v4 packaging, testing, and direct Intune publishing.*
 
 ## Build from source
 
