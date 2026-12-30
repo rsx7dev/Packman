@@ -45,7 +45,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/InstrumentSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=327ef46f">
+<link rel="stylesheet" href="styles.css?v=8934a316">
 <script>
   // Set the theme before first paint so the page never flashes the wrong one.
   (function () {
@@ -69,7 +69,7 @@
       <a href="#howto">How to</a>
       <a href="#features">Features</a>
       <a href="#download">Download</a>
-      <a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md">Manual</a>
+      <a href="docs.html">Docs</a>
     </nav>
     <div class="nav-actions">
       <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between dark and light theme" title="Switch theme">
@@ -132,7 +132,7 @@
           <li>Optional: under <strong>Settings</strong> ▸ <strong>Intune</strong>, set the defaults every new package starts with, such as assignment groups, requirements, return codes and the app title template.</li>
         </ol>
         <p class="howto-note">Creating, editing and testing a package work without signing in. Only publishing and the Applications page need a tenant.</p>
-        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#first-run-setup--the-settings-page">First-run setup and authentication in the manual</a></p>
+        <p class="fine"><a href="docs.html#first-run-setup--the-settings-page">First-run setup and authentication in the documentation</a></p>
       </div>
     </article>
 
@@ -150,7 +150,7 @@
           <li>Press <strong>Generate package</strong>. The button stays disabled until the source, name, manufacturer and version are set; its tooltip says what is missing.</li>
         </ol>
         <p class="howto-note">The package is written to <code>&lt;packages folder&gt;\Vendor_AppName\Version</code> with the PSADT template in <code>Application</code> and your installer in <code>Application\Files</code>. If that version folder already exists, Packman asks before replacing it.</p>
-        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#creating-a-package">Creating a package in the manual</a></p>
+        <p class="fine"><a href="docs.html#creating-a-package">Creating a package in the documentation</a></p>
       </div>
       <figure class="window reveal">
         <div class="stage">
@@ -176,7 +176,7 @@
           <li>Save with <strong>Save</strong> or Ctrl+S. A dot on the tab means unsaved changes.</li>
         </ol>
         <p class="howto-note">The script is only parsed, never run, while you edit it. Without the WebView2 Runtime the editor is replaced by a note, and <strong>Open externally</strong> opens the script in your own editor.</p>
-        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#editing-the-deploy-script">Editing the deploy script in the manual</a></p>
+        <p class="fine"><a href="docs.html#editing-the-deploy-script">Editing the deploy script in the documentation</a></p>
       </div>
       <figure class="window reveal">
         <div class="stage">
@@ -200,7 +200,8 @@
           <li>After a successful install, run <strong>Uninstall</strong> to check that too.</li>
         </ol>
         <p class="howto-note">A remote machine needs WinRM and access to its admin share. Without WinRM, choose <strong>PsExec</strong> under <strong>Settings</strong> ▸ <strong>Testing</strong>; without a test machine, choose <strong>Windows Sandbox</strong> there.</p>
-        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#remote-testing">Remote testing in the manual</a></p>
+        <p class="howto-note">Test on a managed machine to see how the package behaves with your policies, security software and earlier versions; use the sandbox for a clean Windows with nothing to clean up afterwards. <a href="docs.html#choosing-where-to-test">Choosing where to test</a> compares them.</p>
+        <p class="fine"><a href="docs.html#remote-testing">Remote testing in the documentation</a></p>
       </div>
     </article>
 
@@ -219,7 +220,7 @@
           <li>Press <strong>Publish to Intune</strong>. Packman builds the <code>.intunewin</code>, creates the app, uploads the content and assigns the groups. The upload can be cancelled.</li>
         </ol>
         <p class="howto-note">The first publish downloads Microsoft's <code>IntuneWinAppUtil.exe</code> and checks its SHA-256. The recording stops before publishing because it was made without a tenant.</p>
-        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#publishing-to-intune">Publishing to Intune in the manual</a></p>
+        <p class="fine"><a href="docs.html#publishing-to-intune">Publishing to Intune in the documentation</a></p>
       </div>
       <figure class="window reveal">
         <div class="stage">
@@ -243,7 +244,7 @@
           <li>Open <strong>Edit script</strong> to check the result, then test, configure and publish as for a new package.</li>
         </ol>
         <p class="howto-note">The upgrade stops instead of overwriting when the new version folder already exists. Nothing is superseded automatically: if the old version was published from Packman, the Configure step offers <strong>Supersede the previous version</strong>.</p>
-        <p class="fine"><a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#upgrading-a-package-to-a-new-version">Upgrading a package in the manual</a></p>
+        <p class="fine"><a href="docs.html#upgrading-a-package-to-a-new-version">Upgrading a package in the documentation</a></p>
       </div>
       <figure class="window reveal">
         <div class="stage">
@@ -279,7 +280,7 @@
 
 
     <h2 class="grid-title reveal" id="all-features">All features</h2>
-    <p class="feat-intro reveal">Everything Packman does, by area. The <a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md">manual</a> explains each one.</p>
+    <p class="feat-intro reveal">Everything Packman does, by area. The <a href="docs.html">documentation</a> explains each one.</p>
     <nav class="feat-index reveal" aria-label="Feature areas">
       <a href="#f-create">Create a package</a>
       <a href="#f-layout">Package layout and naming</a>
@@ -332,7 +333,7 @@
           <li>Built-in <b>Monaco editor</b> with a file tree, tabs, unsaved markers and search across file names and contents.</li>
           <li><b>PSADT v4 IntelliSense</b>: completions, hover documentation with examples and signature help. Functions the package's PSADT version does not have are hidden.</li>
           <li><b>PowerShell IntelliSense</b>: built-in commands, parameters, parameter values, variables and <code>$adtSession</code> properties.</li>
-          <li><b>Function picker</b>, grouped by verb, that inserts the call at the cursor.</li>
+          <li><b>Functions picker</b>: every PSADT function grouped by verb, searchable by name or by what it does, with its parameters, an example and a link to the PSADT docs. Insert writes the call with its required parameters.</li>
           <li><b><code>psadt-</code> snippets</b> for closing apps with a deferral, MSI and EXE installs, registry values, shortcuts and prompts.</li>
           <li><b>Syntax errors</b> underlined in red. The script is parsed, never run.</li>
           <li><b>Advice</b> in yellow with quick fixes: PSADT 3 names, unknown functions and parameters, <code>-ArgumentList</code> on an MSI install, <code>msiexec</code> through <code>Start-ADTProcess</code>, <code>Start-Process</code> without <code>-Wait</code>, and a deferral without <code>-DeferRunInterval</code>.</li>
@@ -374,6 +375,7 @@
           <li><b>App title template</b> for the name in Intune.</li>
           <li><b>Preflight</b> blocks publishing on a syntax error, a leftover placeholder, a missing installer or an empty install phase.</li>
           <li>Asks before creating a second app for a folder already linked to one, and removes a half-created app when a publish fails.</li>
+          <li><b>Small and large packages</b>: content is streamed in blocks with constant memory use, a failed block is retried on its own, and the upload address is renewed so a long upload does not expire. The wait for Intune processing is adjustable.</li>
           <li>Writes <code>packman.id</code> to link the folder to its Intune app.</li>
           <li>A separate <b>Upload</b> page for a package already on disk, with several detection rules at once.</li>
         </ul>
@@ -390,7 +392,9 @@
       <article class="feat-group" id="f-signing">
         <h3>Code signing</h3>
         <ul class="ticks">
-          <li>Authenticode-signs the PowerShell files with a certificate from the Windows certificate store, with a timestamp server.</li>
+          <li>Authenticode-signs the PowerShell files with <b>your own certificate</b> from the Windows certificate store: one from your internal CA, a public CA (including a hardware token) or a self-signed one for a lab.</li>
+          <li>Always timestamped (RFC 3161, SHA-256), so signatures outlive the certificate. The key and the scripts never leave the computer.</li>
+          <li>Checks the certificate first: private key present, not expired, issued for code signing.</li>
           <li>Scope: all scripts, the deploy script only, or the files, folders and wildcards you list.</li>
           <li>Stops the publish if a signature does not verify or the certificate is not valid for code signing.</li>
           <li>Signs and packs a private local copy, so a change on the share during a publish cannot reach the upload.</li>
@@ -506,7 +510,7 @@ dotnet run --project src/Packman/Packman.csproj</pre>
 
     <div class="limits reveal">
       <h3>What it does not do</h3>
-      <p>Packman is Windows-only and handles Win32 line-of-business apps packaged with PSADT v4. It cannot upload a bare <code>.intunewin</code>, cannot change the install commands, requirements or return codes of a published app, and has no CLI, batch import or background sync. <a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md#what-packman-cannot-do">The full list is in the manual.</a></p>
+      <p>Packman is Windows-only and handles Win32 line-of-business apps packaged with PSADT v4. It cannot upload a bare <code>.intunewin</code>, cannot change the install commands, requirements or return codes of a published app, and has no CLI, batch import or background sync. <a href="docs.html#what-packman-cannot-do">The full list is in the documentation.</a></p>
     </div>
   </div>
 </section>
@@ -522,7 +526,7 @@ dotnet run --project src/Packman/Packman.csproj</pre>
     </div>
     <nav aria-label="Project links">
       <a href="https://github.com/rsx7dev/Packman/blob/main/docs/HOWTO.md">Quick start</a>
-      <a href="https://github.com/rsx7dev/Packman/blob/main/docs/MANUAL.md">Manual</a>
+      <a href="docs.html">Documentation</a>
       <a href="https://github.com/rsx7dev/Packman/blob/main/CHANGELOG.md">Changelog</a>
       <a href="https://github.com/rsx7dev/Packman/blob/main/.github/SECURITY.md">Security</a>
       <a href="https://github.com/rsx7dev/Packman/blob/main/THIRD-PARTY-NOTICES.md">Third-party notices</a>
