@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Packman documentation: setup, packaging, testing, signing and publishing to Intune</title>
+<meta name="description" content="The complete Packman manual: first-run setup, sign-in, code signing with your own certificate, creating and editing PSADT v4 packages, testing over WinRM, PsExec or Windows Sandbox, and publishing small and large packages to Microsoft Intune.">
+<meta name="author" content="rsx7dev">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Packman documentation">
+<meta property="og:description" content="Package Win32 apps with PSADT v4, test them on a real machine and publish them to Microsoft Intune. Free and open source, Apache 2.0.">
+<link rel="canonical" href="https://rsx7dev.github.io/Packman/docs.html">
+<meta property="og:url" content="https://rsx7dev.github.io/Packman/docs.html">
+<meta property="og:image" content="https://rsx7dev.github.io/Packman/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://rsx7dev.github.io/Packman/assets/og.png">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/InstrumentSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=8934a316">
+<script>
+  // Set the theme before first paint so the page never flashes the wrong one.
+  (function () {
+    var root = document.documentElement, saved = null;
+    try { saved = localStorage.getItem('packman-theme'); } catch (e) {}
+    root.dataset.theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    root.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="top">
+  <div class="wrap nav-row">
+    <a class="brand" href="./" aria-label="Packman home">
+      <img src="assets/logo.svg" alt="" width="26" height="26">
+      <span>Packman</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="./#howto">How to</a>
+      <a href="./#features">Features</a>
+      <a href="./#download">Download</a>
+      <a href="docs.html" aria-current="page">Docs</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between dark and light theme" title="Switch theme">
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+      </button>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/rsx7dev/Packman">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.700c-2.800.6-3.400-1.200-3.400-1.200-.5-1.200-1.100-1.500-1.100-1.500-.9-.6.1-.6.1-.6 1 .1 1.500 1 1.500 1 .9 1.500 2.300 1.100 2.900.8.1-.6.3-1.100.6-1.300-2.200-.3-4.600-1.100-4.600-5a3.900 3.900 0 0 1 1-2.700c-.1-.3-.4-1.300.1-2.700 0 0 .8-.3 2.700 1a9.400 9.400 0 0 1 5 0c1.900-1.300 2.700-1 2.700-1 .5 1.400.2 2.400.1 2.700a3.900 3.900 0 0 1 1 2.700c0 3.900-2.300 4.700-4.600 5 .4.300.7.9.7 1.900V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="doc-page">
+  <div class="wrap doc-layout">
+    <aside class="doc-side">
+      <details class="doc-toc" open>
+        <summary>On this page</summary>
+        <input class="doc-filter" id="doc-filter" type="search" placeholder="Filter sections" aria-label="Filter the list of sections">
+        <ul>
+<!-- contents:start -->
+<li><a href="#before-you-start">Before you start</a>
+<ul>
+<li><a href="#installing">Installing</a></li>
+</ul></li>
+<li><a href="#first-run-setup--the-settings-page">First-run setup — the Settings page</a>
+<ul>
+<li><a href="#authentication">Authentication</a></li>
+<li class="deep"><a href="#dedicated-app-registration">Dedicated app registration</a></li>
+<li><a href="#code-signing-optional">Code signing (optional)</a></li>
+<li class="deep"><a href="#which-certificate-to-use">Which certificate to use</a></li>
+<li class="deep"><a href="#choosing-it-in-settings">Choosing it in Settings</a></li>
+<li class="deep"><a href="#what-happens-during-a-publish">What happens during a publish</a></li>
+<li class="deep"><a href="#making-devices-trust-the-signature">Making devices trust the signature</a></li>
+<li><a href="#paths">Paths</a></li>
+<li><a href="#remote-test">Remote test</a></li>
+<li><a href="#logs">Logs</a></li>
+<li><a href="#package-layout">Package layout</a></li>
+<li><a href="#group-assignment">Group assignment</a></li>
+<li><a href="#intune-defaults">Intune defaults</a></li>
+<li><a href="#appearance">Appearance</a></li>
+<li><a href="#about">About</a></li>
+</ul></li>
+<li><a href="#creating-a-package">Creating a package</a>
+<ul>
+<li><a href="#step-1--package">Package</a></li>
+</ul></li>
+<li><a href="#editing-the-deploy-script">Editing the deploy script</a>
+<ul>
+<li><a href="#the-functions-picker">The Functions picker</a></li>
+</ul></li>
+<li><a href="#remote-testing">Remote testing</a>
+<ul>
+<li><a href="#choosing-where-to-test">Choosing where to test</a></li>
+</ul></li>
+<li><a href="#publishing-to-intune">Publishing to Intune</a>
+<ul>
+<li><a href="#step-2--configure">Configure</a></li>
+<li><a href="#step-3--review--publish">Review &amp; publish</a></li>
+<li class="deep"><a href="#how-the-content-upload-works-for-small-and-large-packages">How the content upload works, for small and large packages</a></li>
+</ul></li>
+<li><a href="#upgrading-a-package-to-a-new-version">Upgrading a package to a new version</a>
+</li>
+<li><a href="#upload-to-intune-standalone">Upload to Intune (standalone)</a>
+</li>
+<li><a href="#applications--browsing-your-tenant">Applications — browsing your tenant</a>
+<ul>
+<li><a href="#navigating-the-list">Navigating the list</a></li>
+<li><a href="#application-detail">Application detail</a></li>
+</ul></li>
+<li><a href="#advanced--directory-tools">Advanced — directory tools</a>
+</li>
+<li><a href="#where-things-live-on-disk">Where things live on disk</a>
+</li>
+<li><a href="#what-packman-cannot-do">What Packman cannot do</a>
+<ul>
+<li><a href="#scope">Scope</a></li>
+<li><a href="#editing-published-apps">Editing published apps</a></li>
+<li><a href="#assignments">Assignments</a></li>
+<li><a href="#wizard-and-testing">Wizard and testing</a></li>
+<li><a href="#performance-and-scale">Performance and scale</a></li>
+</ul></li>
+<li><a href="#troubleshooting">Troubleshooting</a>
+</li>
+<li><a href="#license-and-security-reporting">License and security reporting</a>
+</li>
+<!-- contents:end -->
+        </ul>
+      </details>
+    </aside>
+    <article class="doc">
+      <h1>Packman documentation</h1>
+<!-- manual:start -->
+
+<p>The complete guide to setting up Packman, packaging an installer, testing the package on a real machine and publishing it to Microsoft Intune. For the shortest path, start with the <a href="https://github.com/rsx7dev/Packman/blob/main/docs/HOWTO.md">quick start</a>.</p>
+<p>Screenshots in this manual are native Windows renders with sample data (Contoso Reader, TEST-PC-01); they do not show a live tenant or a real deployment.</p>
+<h2 id="before-you-start">Before you start</h2>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Requirement</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>OS</strong></td>
+<td>64-bit (x64) Windows that .NET 10 supports: Windows 10, Windows 11, or Windows Server 2016 or later</td>
+</tr>
+<tr class="even">
+<td><strong>Runtime</strong></td>
+<td><a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 Desktop Runtime</a>, x64. The installer checks for it and stops with a message when it is missing. To build from source, the .NET 10 SDK instead</td>
+</tr>
+<tr class="odd">
+<td><strong>Editor host</strong></td>
+<td>Microsoft Edge <a href="https://developer.microsoft.com/microsoft-edge/webview2/">WebView2 Runtime</a>, for the in-app script editor. Windows 11 includes it; on Windows 10 or Windows Server it may need installing. Without it the editor falls back to opening the script in your own editor</td>
+</tr>
+<tr class="even">
+<td><strong>PSADT v4 template</strong></td>
+<td>Included: PSADT 4.1.8 with its runtime, in <code>PSADT/</code> beside <code>Packman.exe</code>. Set a path in Settings only to use your own (PSADT 4.0 to 4.2)</td>
+</tr>
+<tr class="odd">
+<td><strong>Content prep tool</strong></td>
+<td><code>IntuneWinAppUtil.exe</code> 1.8.7 (Microsoft Win32 Content Prep Tool). Not included, because Microsoft's terms do not allow redistributing it: Packman downloads it from Microsoft's repository on your first publish and checks its SHA-256. Set a path in Settings only to use your own</td>
+</tr>
+<tr class="even">
+<td><strong>Tenant</strong></td>
+<td>An active Microsoft Intune license and Microsoft Graph permissions for the selected <a href="#authentication">authentication mode</a>. Needed to publish and manage apps; packaging works without signing in</td>
+</tr>
+<tr class="odd">
+<td><strong>Network</strong></td>
+<td><code>login.microsoftonline.com</code> and <code>graph.microsoft.com</code> to sign in and publish, Azure Blob Storage (<code>*.blob.core.windows.net</code>) for the content upload, and <code>raw.githubusercontent.com</code> once, for the content prep tool download</td>
+</tr>
+<tr class="even">
+<td><strong>WinGet search (optional)</strong></td>
+<td>The <code>winget</code> client (App Installer). Windows 10 and 11 include it; on Windows Server it may need installing. Only <strong>Get the installer from WinGet</strong> uses it</td>
+</tr>
+<tr class="odd">
+<td><strong>Remote test (optional)</strong></td>
+<td>A test machine with WinRM enabled and reachable, and administrative rights on it (the package is staged over the <code>C$</code> admin share). Or this computer: enter <code>localhost</code>, no WinRM, one administrator prompt per run. Without WinRM on the target, use your own Sysinternals PsExec (not included). Without a test machine, use Windows Sandbox (Windows Pro, Enterprise or Education)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="installing">Installing</h3>
+<p>Install the runtimes listed above, then download <code>Packman-&lt;version&gt;-win-x64.msi</code> from the newest release on the <a href="https://github.com/rsx7dev/Packman/releases">releases page</a> and run it. Setup asks who Packman is for:</p>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Choice</th>
+<th>Installs to</th>
+<th>Administrator</th>
+<th>Silent install</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Just for me</strong> (default)</td>
+<td><code>%LocalAppData%\Programs\Packman</code></td>
+<td>Not needed</td>
+<td><code>msiexec /i Packman-&lt;version&gt;-win-x64.msi /qn</code></td>
+</tr>
+<tr class="even">
+<td><strong>For all users</strong>, for a shared server or packaging computer</td>
+<td><code>C:\Program Files\Packman</code></td>
+<td>Needed</td>
+<td><code>msiexec /i Packman-&lt;version&gt;-win-x64.msi /qn ALLUSERS=1</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Either way each person keeps their own settings, sign-in and logs under <code>%LocalAppData%\Packman</code>; uninstalling leaves that folder alone. A newer installer upgrades in place and stays where the earlier one was installed; a silent upgrade of an all-users install needs <code>ALLUSERS=1</code> again, and setup stops with a message instead of installing a second copy the other way. Remove Packman under <strong>Settings ▸ Apps ▸ Installed apps</strong> in Windows, or with <code>msiexec /x Packman-&lt;version&gt;-win-x64.msi /qn</code>. See <a href="#where-things-live-on-disk">Where things live on disk</a>.</p>
+<p>The same release has <code>Packman-&lt;version&gt;-win-x64.zip</code> for running without installing: extract the entire archive and launch <code>Packman.exe</code>. A <code>.sha256</code> file beside each download holds its checksum. Releases are not Authenticode-signed yet, so Windows SmartScreen may warn when you run the installer: compare <code>Get-FileHash -Algorithm SHA256</code> of the download with that file first. On first launch Packman asks only for the folder to write packages to; the PSADT template is included, and <code>IntuneWinAppUtil.exe</code> is downloaded from Microsoft on your first publish.</p>
+<p>Successful <a href="https://github.com/rsx7dev/Packman/actions/workflows/build.yml">Windows CI runs</a> also provide <strong>Packman-community-windows</strong> and <strong>Packman-installer-windows</strong> artifacts. Those are development builds, not releases.</p>
+<p>To build and run from source, see the <a href="https://github.com/rsx7dev/Packman/blob/main/README.md#build-from-source">README</a>. <a href="https://github.com/rsx7dev/Packman/blob/main/docs/HOWTO.md">HOWTO.md</a> walks through the first package.</p>
+<hr />
+<h2 id="first-run-setup--the-settings-page">First-run setup — the Settings page</h2>
+<p>On first launch, until the packages folder is set, Packman opens a short setup instead of the main window: <strong>Packages folder</strong>, the folder every package is written to (a network share or a local folder). <strong>Get started</strong> checks it: the folder must exist (a write test creates and deletes a temp folder with a file in it; a folder you cannot write to only warns that packages cannot be built there). It is saved, the main window opens, and setup is not shown again. Closing it unfinished ends the app.</p>
+<p><strong>PSADT template</strong> is optional. <strong>Built-in</strong> uses the template that comes with Packman. <strong>My own</strong> takes a PSADT v4 template with your own config, branding or strings: its folder, or a zip, which Packman unpacks into <code>%LocalAppData%\Packman\Templates</code>. A v3 template or a zip without <code>Invoke-AppDeployToolkit.ps1</code> is refused. The choice is saved as <strong>PSADT template path</strong> in Settings.</p>
+<p>Nothing else is asked. The built-in PSADT v4 template (PSADT 4.1.8 with its runtime, in <code>PSADT\Application</code> beside <code>Packman.exe</code>) is included. <code>IntuneWinAppUtil.exe</code> 1.8.7 is not, because Microsoft's license terms do not allow redistributing it: Packman downloads it from Microsoft's repository on your first publish, checks its SHA-256 and keeps it in <code>%LocalAppData%\Packman\Tools</code>. Both are used while <strong>PSADT template path</strong> and <strong>IntuneWinAppUtil path</strong> are empty. Connect to Intune, choose package folders and change any path in Settings when you need to.</p>
+<p>Until you dismiss it, the <strong>Create</strong> page opens with a <strong>Before your first package</strong> card that checks the output share, PSADT template, <code>IntuneWinAppUtil.exe</code> and Intune sign-in, each with an <strong>Open settings</strong> link, and explains the EXE switches step. <strong>Got it</strong> hides the card for good (saved in settings); it comes back while the share, template or converter is missing or broken.</p>
+<p>Settings has six tabs: <strong>Connection</strong> (Authentication), <strong>Packaging</strong> (Paths, Package layout, Code signing), <strong>Intune</strong> (Intune defaults, Group assignment), <strong>Testing</strong> (Remote test, Logs), <strong>Appearance</strong> and <strong>About</strong>. A tab shows its sections one under another; small hints sit behind the ⓘ icon next to a heading. The sections below describe each one. <strong>Authentication</strong> is needed to publish and <strong>Paths</strong> only for the packages folder; the rest have working defaults. Press <strong>Save settings</strong> when done — except Appearance, which applies and saves immediately. While the form has edits that are not saved, the footer shows <strong>Unsaved changes</strong>; <strong>Discard changes</strong> puts the form back to the last saved settings.</p>
+<h3 id="authentication">Authentication</h3>
+<p>Two modes:</p>
+<ul>
+<li><strong>Interactive sign-in</strong> (default) — press <strong>Sign in</strong> and complete the Microsoft prompt. With no <strong>Application (Client) ID</strong>, Packman uses the public <em>Microsoft Graph Command Line Tools</em> client, which exists in virtually every tenant, so there is nothing to register; an administrator still consents to its Intune and group permissions once for the tenant. That client is shared with every Graph script in the tenant, so Settings recommends a dedicated registration while it is in use (see <a href="#dedicated-app-registration">Dedicated app registration</a>). There is no Tenant ID to enter: Packman signs in through <code>organizations</code> and reads the tenant from your account. To pin sign-in to one tenant (a guest account in another tenant, or a client ID registered for a single tenant), choose <strong>Sign in to a specific tenant</strong> and enter its ID.</li>
+<li><strong>App registration</strong> — enter <strong>Tenant ID</strong> and <strong>Application (Client) ID</strong>, then under <strong>Certificate</strong> choose <strong>Select from store</strong> or <strong>Enter thumbprint</strong> (the <code>CurrentUser\My</code> store or a pasted thumbprint). The registration needs application permissions and admin consent as listed below.</li>
+</ul>
+<p>Graph permissions for the available features:</p>
+<ul>
+<li><p><em>Interactive sign-in (delegated)</em>, requested when first needed rather than at sign-in:</p>
+<ul>
+<li>Sign-in asks for read access only: <code>User.Read</code> and <code>DeviceManagementApps.Read.All</code> (browsing apps).</li>
+<li>Publishing, and changing an app on its detail page (republish, detection rules, assignments), asks for <code>DeviceManagementApps.ReadWrite.All</code> the first time. <strong>Test connection</strong> asks for it too, because it verifies publishing.</li>
+<li><strong>Advanced</strong> asks for <code>Group.Read.All</code>, <code>GroupMember.ReadWrite.All</code>, <code>Device.Read.All</code> and <code>User.ReadBasic.All</code> when opened. Group and device access is asked for nowhere else: group search on the Upload step and app pages and the group members panel point you to Advanced until it has been granted.</li>
+<li><strong>Create an install group for each package</strong> and <strong>Create an uninstall group for each package</strong> need <code>Group.ReadWrite.All</code>, because a signed-in user has no narrower permission to create groups. It is asked for when you publish (or test the connection) with one of them on, and never otherwise.</li>
+</ul>
+<p>Each request is a normal consent prompt; nothing prompts again once granted. Declining it cancels that action only, and nothing is sent. A tenant that already consented to the full set for the shared client keeps that consent; to narrow it, remove the grant under <em>Enterprise applications ▸ Microsoft Graph Command Line Tools ▸ Permissions</em>, or move to a dedicated registration.</p></li>
+<li><p><em>App registration (application):</em> <code>DeviceManagementApps.ReadWrite.All</code>, <code>Group.Create</code>, <code>Group.Read.All</code>, <code>User.ReadBasic.All</code>, and <code>GroupMember.ReadWrite.All</code>. <code>Group.Create</code> lets the app create the per-package groups and manage only the groups it created; <code>Group.ReadWrite.All</code> also works but lets the app change almost any group in the tenant. The certificate's private key can publish an app that runs as SYSTEM on every managed device, so protect it like a tier-0 credential: a non-exportable (ideally TPM-backed) key, a short lifetime, Conditional Access for workload identities limited to your network, and Intune multi admin approval for apps. Use <code>Device.ReadWrite.All</code> to add devices to groups; <code>Device.Read.All</code> suffices for device lookup if device membership changes are not used. <code>User.Read</code> is a delegated permission.</p></li>
+</ul>
+<p>Group changes in interactive mode also require a supported Entra role or group ownership; Intune operations remain subject to tenant permissions. Microsoft's <a href="https://learn.microsoft.com/en-us/graph/api/group-post-members?view=graph-rest-beta">add-member contract</a> lists the different delegated and application permissions and supported roles.</p>
+<p><strong>Test connection</strong> reads apps, groups, devices and users and reports each read check separately. The device and user checks run only once the sign-in holds <code>Device.Read.All</code> and <code>User.ReadBasic.All</code>; before that they read <em>Requested when Advanced opens</em>.</p>
+<p>It then checks write permission without writing anything. Packman reads the permissions listed in the access token (<code>scp</code> for a signed-in user, <code>roles</code> for an app registration) and requires <code>DeviceManagementApps.ReadWrite.All</code> for publishing, plus <code>Group.ReadWrite.All</code> (or <code>Group.Create</code>) when <strong>Create an install group for each package</strong> or <strong>Create an uninstall group for each package</strong> is on. The summary reads <em>Read and write verified</em>, <em>Read only: publishing will fail</em>, <em>Group creation not permitted</em> or <em>Read checks failed</em>. A signed-in user's Entra role can still narrow what a granted permission allows, so a pass means the token carries the permissions, not that every change will succeed.</p>
+<h4 id="dedicated-app-registration">Dedicated app registration</h4>
+<p>For interactive sign-in through your own registration instead of the shared client:</p>
+<ol type="1">
+<li>In <em>Entra admin center ▸ App registrations ▸ New registration</em>, name it (e.g. <em>Packman</em>), choose <em>Accounts in this organizational directory only</em> and register.</li>
+<li>Under <em>Authentication ▸ Add a platform ▸ Mobile and desktop applications</em>, add <code>https://login.microsoftonline.com/common/oauth2/nativeclient</code> and the broker redirect URI <code>ms-appx-web://microsoft.aad.brokerplugin/&lt;application-client-id&gt;</code>. Set <em>Allow public client flows</em> to <em>Yes</em>.</li>
+<li>Under <em>API permissions ▸ Microsoft Graph ▸ Delegated</em>, add the scopes listed above. An administrator must grant consent for the Intune and group scopes; a user can consent only to the basic sign-in scopes.</li>
+<li>In Packman, open <strong>Settings</strong>, choose <strong>Connection</strong> and <strong>Interactive sign-in</strong>, enter the <strong>Application (Client) ID</strong> and the <strong>Tenant ID</strong>, then press <strong>Sign in</strong>.</li>
+</ol>
+<p>Assign it to the packaging team under <em>Enterprise applications ▸ Packman ▸ Properties ▸ Assignment required</em> to limit who can sign in. The connection pill in the title bar turns green and reads <em>Connected</em> once signed in. Hover it for the tenant and account: <em>Connected to Microsoft Intune · tenant contoso · <a href="mailto:you@contoso.com">you@contoso.com</a></em> (the tenant is the domain label of the signed-in account, or for an app registration the tenant domain from Settings, else the tenant ID). On the pages that run jobs (Create package, Upload to Intune, an application's detail page), the <strong>Activity</strong> button sits beside it and opens the Activity panel.</p>
+<h3 id="code-signing-optional">Code signing (optional)</h3>
+<p>Switch code signing to <strong>Enabled</strong> to Authenticode-sign the deploy script (<code>Invoke-AppDeployToolkit.ps1</code>) and every other unsigned PowerShell file in the package (not the installer payload in <code>Files</code>) before the <code>.intunewin</code> is built. It is off by default, and a package publishes and installs without it on devices that do not enforce script signing. Turn it on when your devices run PowerShell under an <strong>AllSigned</strong> or <strong>RemoteSigned</strong> execution policy, when App Control for Business (WDAC) or AppLocker script rules only allow signed scripts, or when your organisation simply wants proof of who published a script and that nobody changed it afterwards.</p>
+<p>Packman signs with <strong>your own certificate</strong>. It does not issue one, does not use a signing service, and never sends the key or the scripts anywhere: the only network call signing makes is the timestamp request.</p>
+<h4 id="which-certificate-to-use">Which certificate to use</h4>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>Use it when</th>
+<th>Devices trust it when</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Your organisation's own CA</strong> (for example AD CS, with a <em>Code Signing</em> template)</td>
+<td>The packages stay inside your organisation. The usual choice.</td>
+<td>They trust your root CA, which domain or Intune-managed devices normally already do.</td>
+</tr>
+<tr class="even">
+<td><strong>A public CA</strong> (DigiCert, Sectigo, GlobalSign and others)</td>
+<td>You have no internal PKI, or scripts also go to devices outside your management.</td>
+<td>Always: the roots ship with Windows. Public code-signing keys must live on a hardware token or HSM, so the token has to be plugged in to the packaging computer during a publish.</td>
+</tr>
+<tr class="odd">
+<td><strong>A self-signed certificate</strong></td>
+<td>A lab or a first try.</td>
+<td>Only after you install that certificate on each device, in both <em>Trusted Root Certification Authorities</em> and <em>Trusted Publishers</em>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For a self-signed test certificate:</p>
+<pre class="powershell"><code>New-SelfSignedCertificate -Type CodeSigningCert -Subject &quot;CN=Packman test signing&quot; `
+    -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(2)</code></pre>
+<p>What Packman requires of the certificate, whatever its source:</p>
+<ul>
+<li>It is in the <strong>Personal</strong> store of the current user or of the computer (<code>Cert:\CurrentUser\My</code> or <code>Cert:\LocalMachine\My</code>). A <code>.pfx</code> file is not read directly: import it into the store first (double-click it, or <code>Import-PfxCertificate</code>), ideally marking the key as not exportable.</li>
+<li>Its <strong>private key</strong> is on this computer (or on a token or smart card that is plugged in).</li>
+<li>It is inside its validity period.</li>
+<li>Its Enhanced Key Usage includes <strong>Code Signing</strong> (or it has no usage restriction at all).</li>
+</ul>
+<p>A certificate that fails one of these is not offered for signing, and a publish stops with the reason, such as <em>has no private key on this computer</em>, <em>expired on …</em> or <em>is not issued for code signing</em>. Windows would happily sign with a wrong certificate and devices would then reject the script, so Packman checks first.</p>
+<h4 id="choosing-it-in-settings">Choosing it in Settings</h4>
+<p>Under Settings ▸ Packaging ▸ Code signing:</p>
+<ul>
+<li><strong>Select from store</strong> lists the certificates in both Personal stores that can sign code. Pick one and Packman remembers its thumbprint, name and subject.</li>
+<li><strong>Enter manually</strong> takes a thumbprint you paste, for a certificate that is added to the store later or sits on a token that is not plugged in right now. Spaces in the pasted value are ignored.</li>
+<li><strong>Timestamp server</strong> is an RFC 3161 address and defaults to <code>http://timestamp.digicert.com</code>. Packman always timestamps, so a signature stays valid after the certificate expires; an empty field stops the publish instead of signing without one. On a network that blocks that host, use your CA's own timestamp service. Signatures use SHA-256.</li>
+</ul>
+<p><strong>What to sign</strong> sets how far signing goes:</p>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Choice</th>
+<th>Signed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>All scripts</strong> (default)</td>
+<td>The deploy script and every other unsigned PowerShell file outside <code>Files</code>.</td>
+</tr>
+<tr class="even">
+<td><strong>Deploy script only</strong></td>
+<td><code>Invoke-AppDeployToolkit.ps1</code> and nothing else.</td>
+</tr>
+<tr class="odd">
+<td><strong>Selected files and folders</strong></td>
+<td>The deploy script plus the unsigned PowerShell files matching your list: one entry per line, relative to the package's <code>Application</code> folder. An entry is a file (<code>SupportFiles\Fix.ps1</code>), a folder (<code>PSAppDeployToolkit.Extensions</code>) or a wildcard (<code>*.psm1</code>). Scripts in the installer payload are signed only by an entry that starts with <code>Files</code>, such as <code>Files\Scripts</code> or <code>Files\*.ps1</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Only <code>.ps1</code>, <code>.psm1</code> and <code>.psd1</code> files are signed. The installer itself (the MSI or EXE) is never signed or changed: that is the vendor's file.</p>
+<h4 id="what-happens-during-a-publish">What happens during a publish</h4>
+<ol type="1">
+<li>The package's <code>Application</code> folder is copied to a private build folder under <code>%LocalAppData%\Packman\Build</code>. Signing and packing happen on that copy, so a file somebody changes on the share in the middle of a publish cannot end up signed with your certificate.</li>
+<li>The files in scope are signed in-process. No PowerShell is started and no temporary PFX is written. The upload log lists each file under <em>FILE SIGNING</em>.</li>
+<li>The <code>.intunewin</code> is built from the signed copy, and the signed scripts and the <code>.intunewin</code> are copied back to the package folder on the share. If the share cannot be written, the publish still goes ahead from the private copy and the result says what could not be copied back.</li>
+<li>The private copy is deleted when the publish ends.</li>
+</ol>
+<p>Files that already carry a valid signature are kept as they are. That covers the PSADT module files, which the PSADT project signs, and a script you signed in an earlier publish: on a republish the deploy script is signed again and the other files keep the signature they have. A script signed with your own self-signed certificate is accepted on a republish even though this computer does not trust its root.</p>
+<p>A file whose signature does <strong>not</strong> verify stops the publish in every choice, before anything is signed: it was changed after it was signed, or signed by somebody this computer does not trust. Restore it from the PSADT template, or, once you have reviewed it and want it under your own certificate, delete its signature block (from <code># SIG # Begin signature block</code> to the end of the file) and publish again. If signing is enabled and the certificate or the signing operation fails, publishing stops before building or uploading content.</p>
+<h4 id="making-devices-trust-the-signature">Making devices trust the signature</h4>
+<p>Signing only helps if the devices trust the signer:</p>
+<ul>
+<li>The certificate's <strong>root</strong> (and any intermediate CA) must be in the device's trusted root and intermediate stores. For an internal CA, deploy it with an Intune <em>Trusted certificate</em> profile if it is not there already.</li>
+<li>Under an <strong>AllSigned</strong> execution policy the signing certificate itself must also be in <strong>Trusted Publishers</strong>, otherwise PowerShell stops to ask whether to trust the publisher, which an install running as SYSTEM cannot answer. Deploy it with Group Policy, or from Intune with a custom profile for the <code>RootCATrustedCertificates</code> CSP (<code>TrustedPublisher</code> node).</li>
+<li>With App Control for Business, add the certificate as a signer in your policy.</li>
+</ul>
+<p>When the certificate is renewed, choose the new one in Settings. Packages already published stay valid because they are timestamped; new publishes use the new certificate, which the devices must trust in the same way.</p>
+<p>The certificate used here signs scripts. It is separate from the certificate an <a href="#authentication">app registration</a> signs in with, even if you keep both in the same store.</p>
+<h3 id="paths">Paths</h3>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Setting</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Intune applications path</strong></td>
+<td>Root folder where packages are written, typically a share.</td>
+</tr>
+<tr class="even">
+<td><strong>PSADT template path</strong></td>
+<td>Optional. Your own PSADT v4 folder — either the folder containing <code>Invoke-AppDeployToolkit.ps1</code> or the script path itself — or a zip of one, which <strong>Save</strong> unpacks into <code>%LocalAppData%\Packman\Templates</code> and replaces with the unpacked folder. Empty uses the bundled template.</td>
+</tr>
+<tr class="odd">
+<td><strong>IntuneWinAppUtil path</strong></td>
+<td>Optional. Full path to your own <code>IntuneWinAppUtil.exe</code>. Empty uses version 1.8.7, which Packman downloads from Microsoft on your first publish. Set it on a computer that cannot reach <code>raw.githubusercontent.com</code>.</td>
+</tr>
+<tr class="even">
+<td><strong>PSADT log folder</strong></td>
+<td>Read-only. <code>LogPath</code> from the template's <code>Config\config.psd1</code>. Suggested <code>/log</code> switches write here. Change it in the template.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Package generation is blocked until the Intune applications path is set.</p>
+<h3 id="remote-test">Remote test</h3>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Setting</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Test with</strong></td>
+<td><strong>WinRM</strong>, <strong>PsExec</strong> or <strong>Windows Sandbox</strong>: how every Remote test reaches the computer it runs on. See <a href="#remote-testing">Remote testing</a>.</td>
+</tr>
+<tr class="even">
+<td><strong>Staging folder on target</strong></td>
+<td>Optional. A local folder on Remote test targets, such as <code>D:\Staging</code>. Packman always stages in its own <code>Packman</code> subfolder there. Empty uses <code>C:\ProgramData</code>. Network paths and environment variables are refused. The folder and every folder above it must be changeable by administrators only (owned by Administrators or SYSTEM, with no delete or permission rights for anyone else); otherwise the run stops before anything is copied, because the package runs as SYSTEM from there.</td>
+</tr>
+<tr class="odd">
+<td><strong>PsExec path</strong></td>
+<td>Optional. Full path to your own <code>PsExec64.exe</code> or <code>PsExec.exe</code>, used by Remote test with <strong>PsExec</strong>. Empty looks for it in the folders on <code>PATH</code>. Packman does not include PsExec.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="logs">Logs</h3>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Setting</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Upload logs folder</strong></td>
+<td>Optional. Where upload and update logs go, for example a share for a team audit trail. Each log names the user and computer. If the folder can't be written during a publish, the log goes to the local folder and the console says so. <strong>Open logs folder</strong> opens it. Empty uses <code>%LocalAppData%\Packman\Logs</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="package-layout">Package layout</h3>
+<p>Every new package gets <code>Application</code> (the PSADT files and installer; only this folder is packed into the <code>.intunewin</code>) and <code>Intune</code> (the built <code>.intunewin</code> and <code>packman.id</code>). Three things are up to you:</p>
+<ul>
+<li><strong>Package folder name</strong> — how the app's folder under the Intune applications path is named. The default is <code>%vendor%_%appName%</code>; <code>%appName%</code> drops the vendor and <code>%vendor%\%appName%</code> gives each vendor a folder. Tokens are <code>%vendor%</code> and <code>%appName%</code>, with one <code>\</code> at most. Spaces in the names become underscores unless <strong>Keep spaces in names</strong> is on; with it, <code>%vendor% - %appName%</code> gives <code>Google - Chrome Enterprise</code>. A format without <code>%appName%</code> is refused. The version folder below has its own format: <code>%appVersion%</code> by default, or <code>%appVersion%_%arch%</code> for <code>131.0_x64</code>. It must include <code>%appVersion%</code>. Upgrade puts a new version beside the existing one whatever the application folder format is now.</li>
+<li><strong>Script author</strong> — written to <code>AppScriptAuthor</code> in each new package's script. Empty uses your Windows user name. The Package step can set another author for one package, and Upgrade keeps the author the package already has.</li>
+<li><strong>Icon</strong> (on by default) — keep the app icon in <code>Icon</code>. Off: the icon is extracted for the upload and not kept.</li>
+<li><strong>Extra folders</strong> — plain folder names (not <code>Application</code>, <code>Intune</code> or <code>Icon</code>; no <code>\</code> or <code>/</code>; no reserved Windows names) created empty in every new package. They are not packed into the <code>.intunewin</code>, and a new version made with Upgrade copies their contents forward.</li>
+</ul>
+<p>The setting applies to new packages only; existing packages are never changed. It is in Settings ▸ Packaging ▸ Package layout.</p>
+<h3 id="group-assignment">Group assignment</h3>
+<p>Defaults applied to every upload started from the <strong>Create</strong> wizard:</p>
+<ul>
+<li><strong>Create an install group for each package</strong> — auto-create (or reuse) an Entra security group named from a template, with a chosen intent (Available / Required). Tokens: <code>%vendor%</code>, <code>%appName%</code>, <code>%appVersion%</code>. A live preview shows how the name resolves.</li>
+<li><strong>Create an uninstall group for each package</strong> — same, always assigned with the <em>Uninstall</em> intent.</li>
+<li><strong>Always assign these existing groups</strong> — a list of group names, each with its own intent. These pre-fill the assignment picker on the wizard's Configure step, where you can still edit them per package.</li>
+</ul>
+<h3 id="intune-defaults">Intune defaults</h3>
+<ul>
+<li><strong>Install command</strong> and <strong>Uninstall command</strong> (default <code>Invoke-AppDeployToolkit.exe Install</code> / <code>Uninstall</code>).</li>
+<li><strong>Device restart behavior</strong> — the Intune <code>deviceRestartBehavior</code>: <em>based on return codes</em>, <em>app install may force a device restart</em> (the admin center default), <em>no specific action</em>, or <em>force</em>. PSADT packages usually map <code>3010</code> / <code>1641</code> to a soft reboot, so <em>based on return codes</em> lets the installer decide.</li>
+<li><strong>Maximum install time (minutes)</strong> (<code>maxRunTimeInMinutes</code>, 1–1440, default 60).</li>
+<li><strong>Wait for Intune processing (minutes)</strong> (1–120, default 10). After the content is uploaded, Intune processes it before it accepts supersedence and group assignments. If that takes longer than this, the publish stops with a warning that lists what was not done. Raise it for large packages. It is Packman's own setting and is not sent to Intune.</li>
+<li><strong>App title template</strong> for the app title in Intune — same <code>%vendor%</code> / <code>%appName%</code> / <code>%appVersion%</code> tokens, with a preview.</li>
+<li><strong>Device requirements</strong>: minimum operating system, free disk space, memory, processors, CPU speed.</li>
+<li><strong>Return codes</strong>: the Intune success/retry/failure mapping, with <strong>Restore standard codes</strong>.</li>
+<li><strong>Privacy URL</strong> and <strong>Information URL</strong> for Company Portal (sent only when set).</li>
+<li><strong>Owner</strong>, <strong>Developer</strong> and <strong>End-user notifications</strong>: starting values for each new package on Configure, where they can still be changed.</li>
+</ul>
+<h3 id="appearance">Appearance</h3>
+<p>Dark (default), Light, or System (follows the Windows app theme). Applied and saved on change.</p>
+<h3 id="about">About</h3>
+<p>The Packman version, the PSADT and Microsoft Graph versions it works with, and the .NET runtime it is running on. Quote the version when you report a problem.</p>
+<p>Only implemented settings are shown. Appearance saves immediately; other changes use <strong>Save settings</strong>. Save and error feedback stays below the settings content, next to the <strong>Unsaved changes</strong> marker.</p>
+<hr />
+<h2 id="creating-a-package">Creating a package</h2>
+<p><strong>Create</strong> in the sidebar opens the <strong>Create package</strong> page, a three-step wizard — <strong>Package</strong>, <strong>Configure</strong> and <strong>Review &amp; publish</strong> — with two optional side trips (<strong>Edit script</strong> and <strong>Remote test</strong>) available once the package exists. The primary button in the footer moves you on; <strong>Back</strong> steps back.</p>
+<p><img loading="lazy" width="1440" height="860" src="assets/docs/create-package-light.png" alt="Create package page on the Package step in the light theme, with the sample installer Contoso Reader 4.2.0 selected" /></p>
+<h3 id="step-1--package">Step 1 — Package</h3>
+<ol type="1">
+<li><p>Leave the mode toggle on <strong>Create new</strong>.</p>
+<p><strong>Generate package</strong> stays disabled until the source, application name, manufacturer and version are filled in and the output share is set in Settings; its tooltip names the first thing missing.</p></li>
+<li><p>Pick the source. <strong>File</strong> takes one installer (MSI or EXE) or a zip; <strong>Folder</strong> takes a whole folder, which is copied into the package's <code>Files</code> folder. Press <strong>Browse…</strong>, or drag the file or folder straight onto the <strong>Source</strong> field.</p>
+<ul>
+<li>A zip shows <strong>Unpack the zip</strong>, on by default: its content goes into <code>Files</code>. Turn it off to copy the archive as it is.</li>
+<li>A folder or an unpacked zip shows <strong>Installer to run</strong>, listing the MSI and EXE files found inside (up to three folders deep). The one you choose is read for the details below and named in the install command. With none inside, the package is still created and the install command is yours to write in <strong>Edit script</strong>.</li>
+<li><strong>Additional files</strong> takes anything else the install needs, such as a transform, a config file or a second installer: <strong>Add files…</strong>, <strong>Add folder…</strong>, or drop them on the list. Files land in <code>Files</code> itself; a folder keeps its name as a subfolder, and so does a zip with <strong>Unpack</strong> ticked.</li>
+<li><strong>Get the installer from WinGet</strong> searches the WinGet community repository instead: pick a result and press <strong>Download and use</strong>. Packman runs the <code>winget</code> client (<code>winget download</code>; it ships with Windows 10 and 11 and may need installing on Windows Server), which checks the file against the hash in the package manifest, for the architecture chosen on this page. The file lands in <code>%LocalAppData%\Packman\WinGet\&lt;package id&gt;</code> and is read like a browsed one. Downloading accepts the package's license terms; nothing is installed on this computer. Packages published only as MSIX are refused.</li>
+</ul>
+<p>What Packman reads depends on the installer's type:</p>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>You select</th>
+<th>Packman reads</th>
+<th>Fields it fills</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>.msi</code></td>
+<td>The MSI property table (<code>ProductName</code>, <code>Manufacturer</code>, <code>ProductVersion</code>, <code>ProductCode</code>, <code>UpgradeCode</code>)</td>
+<td>Application name, Manufacturer, Version — and it remembers the product code, which later becomes the default detection rule</td>
+</tr>
+<tr class="even">
+<td><code>.exe</code></td>
+<td>The file's version resource (product name, company, file version)</td>
+<td>Application name, Manufacturer, Version — whatever the resource actually contains</td>
+</tr>
+<tr class="odd">
+<td>Either</td>
+<td>The embedded application icon</td>
+<td>The icon shown on the card, archived into the package and uploaded to Intune with the app</td>
+</tr>
+</tbody>
+</table></div>
+<p>Picking another installer replaces the name, manufacturer and version the previous one filled in; anything you typed into those fields yourself is kept.</p>
+<p>While the file is read the right rail shows <strong>Reading installer…</strong>; a file that cannot be read shows a warning there instead. Nothing is ever run: the read is static.</p>
+<p>The installer panel at the bottom of the right rail depends on the file type:</p>
+<ul>
+<li>EXE — Packman looks at the PE headers, sections, resources and the data appended to the file and names the technology (Inno Setup, NSIS, WiX Burn, InstallShield, Advanced Installer, InstallAware, Wise, Setup Factory, Squirrel/Velopack, ClickOnce, 7-Zip/WinRAR SFX, MSIX/AppX bundle) with a High, Medium or Low confidence and the marker it matched, plus the setup program's architecture and whether the file is signed (the signature is not verified). The <strong>Install switches</strong> and <strong>Uninstall switches</strong> that type documents are listed with a one-line explanation; <strong>Add</strong> puts a switch into the <strong>Install arguments</strong> or <strong>Uninstall arguments</strong> field. If nothing matches, the type is <em>Unknown</em> and no switches are listed: Packman shows only what a recognised type documents, never guesses. The table lives in <code>src/Packman/Services/InstallerCatalog.cs</code>; a new installer type is a new entry there.</li>
+<li>MSI — a warning only where the MSI disagrees with the chosen architecture or install context (a different platform, a per-user MSI packaged as System, languages other than English). <strong>Installer options</strong> lists the public properties the MSI's own dialogs set (check boxes, choices, folders and text boxes) with their values and default; <strong>Add</strong> puts <code>NAME=value</code> into <strong>Install arguments</strong>. <strong>Features</strong> lists the Feature table with each feature's title and whether it installs by default; <strong>Add</strong> puts the feature into <code>ADDLOCAL</code>. Then the <strong>Key properties</strong> (<code>ALLUSERS</code>, the reboot properties and the install directories; the product code and upgrade code show in <strong>Package preview</strong>), then <strong>All properties</strong> with a <strong>Search MSI properties</strong> box. Public (uppercase) properties have an <strong>Add</strong> button that puts <code>NAME=value</code> into <strong>Install arguments</strong>. <code>.mst</code> transforms beside the MSI are listed; Packman copies only the MSI, so add the <code>.mst</code> to Files and use <code>-Transforms</code> in Edit script.</li>
+</ul>
+<p>If the EXE has no usable metadata, the app name falls back to a cleaned-up version of the file name. Only <strong>empty</strong> fields are filled — anything you already typed is left alone, so you can type the name first and drop the file second.</p></li>
+<li><p>Fix up the details yourself. <strong>Manufacturer</strong>, <strong>Application name</strong>, <strong>Version</strong> and <strong>Architecture</strong> (<strong>x64</strong> / <strong>x86</strong>) are all plain editable fields. Nothing here is locked: installer metadata is often wrong or ugly ("Acme Reader (x64) 24.1 MUI"), and what you type is what ends up in the script, in the folder name and — through the app title template — in the app title in Intune.</p></li>
+<li><p>Pick the <strong>Install context</strong>. This is written into the script as <code>RequireAdmin</code>:</p>
+<ul>
+<li><strong>System</strong> — installs for all users, elevated. The usual choice for managed apps.</li>
+<li><strong>User</strong> — installs for the current user only, without elevation.</li>
+</ul></li>
+<li><p><strong>Install arguments</strong> and <strong>Uninstall arguments</strong>. Two optional fields in the <strong>Command arguments</strong> section, filled by the rail's <strong>Add</strong> buttons (or typed). They are written into the generated script: an EXE's <code>-ArgumentList</code> and, for an MSI, <code>-AdditionalArgumentList</code>. Leave them empty and the EXE keeps the <code>&lt;silent flags&gt;</code> / <code>&lt;uninstall flags&gt;</code> placeholders. The uninstall line still runs the setup file; where the vendor's real uninstaller is a separate file the rail says so.</p></li>
+<li><p>Press <strong>Generate package</strong>.</p></li>
+</ol>
+<p>What generation does: Packman copies your PSADT template into</p>
+<pre class="text"><code>&lt;Intune applications path&gt;\&lt;Vendor&gt;_&lt;AppName&gt;\&lt;Version&gt;\
+    Application\      &lt;- the PSADT template; your installer lands in Application\Files\
+    Intune\           &lt;- the .intunewin is built here at upload time, plus packman.id linking it to its Intune app
+    Icon\             &lt;- the icon extracted from the installer</code></pre>
+<p>(<code>&lt;Vendor&gt;_&lt;AppName&gt;</code> is the default folder name; Settings ▸ Packaging ▸ Package layout can change it.)</p>
+<p>then rewrites <code>Invoke-AppDeployToolkit.ps1</code> — <code>AppVendor</code>, <code>AppName</code>, <code>AppVersion</code>, <code>AppArch</code>, <code>AppScriptDate</code>, <code>AppScriptAuthor</code>, <code>RequireAdmin</code> — and injects the deployment calls:</p>
+<ul>
+<li>MSI → <code>Start-ADTMsiProcess -Action 'Install' -FilePath "$($adtSession.DirFiles)\your.msi"</code>, and an uninstall by product code. Usually ready to run as generated.</li>
+<li>EXE → <code>Start-ADTProcess -FilePath "$($adtSession.DirFiles)\setup.exe" -ArgumentList '&lt;silent flags&gt;'</code>, and the same for uninstall with <code>'&lt;uninstall flags&gt;'</code>. Unless you filled <strong>Install arguments</strong> and <strong>Uninstall arguments</strong>, you must replace those two placeholders in the editor — they are literal text, not real switches.</li>
+</ul>
+<p>If that version folder already exists you are asked whether to replace it (<strong>Replace package</strong>); the prompt says that the folder's script edits go, and whether it is linked to an Intune app. Declining cancels without touching anything. A replacement is built beside the existing folder and swapped in only once it is complete, so a cancel or a failed copy leaves the existing package as it was.</p>
+<p>Once a package exists, <strong>Package actions</strong> at the top of the right-hand rail offers three actions — <strong>Edit script</strong>, <strong>Remote test</strong> and <strong>Open folder</strong> — and the primary button becomes <strong>Continue to configure</strong>. <strong>Start over</strong>, in the same place, clears the form at any time; a package folder already created is kept. Leaving the editor with unsaved changes asks whether to save them.</p>
+<hr />
+<h2 id="editing-the-deploy-script">Editing the deploy script</h2>
+<p><strong>Edit script</strong> opens the package in the built-in editor. It is optional — but for an EXE package it is where you replace <code>&lt;silent flags&gt;</code> and <code>&lt;uninstall flags&gt;</code> with the installer's real switches (unless you added them in step 1), point the uninstall line at a separate uninstaller, or add <code>-Transforms</code> for an MSI.</p>
+<ul>
+<li><p>The left rail lists <strong>Package files</strong>; the <strong>Search names and contents…</strong> box searches file names and contents and jumps to the matching line.</p></li>
+<li><p>Open files become tabs. A dot on a tab means unsaved changes. <strong>Save</strong> (or Ctrl+S) writes to the package on the share, preserving the file's original encoding and line endings.</p></li>
+<li><p>PowerShell files get PSADT v4 completions, hover documentation with an example, and signature help from the bundled catalog (type <code>Show-ADT…</code> or <code>-ADT</code>; <code>-</code> after a function name lists its parameters), a <strong>Functions</strong> button (Ctrl+Shift+I) that opens a searchable picker grouped by verb and inserts the call at the cursor, and functions that the package's PSADT version lacks are hidden from completion and marked in the picker.</p></li>
+<li><p>Completion also covers PowerShell's own commands and their parameters, the values a parameter accepts (after <code>-Action </code>, <code>-Icon </code>, <code>-WindowStyle </code> and the like), variables (<code>$</code> lists the script's own and PSADT's, such as <code>$envProgramFiles</code>; <code>$adtSession.</code> lists the session properties), and ready-made steps: type <code>psadt-</code> for close-apps-and-defer, MSI and EXE installs, registry values, shortcuts and prompts, or <code>if</code>, <code>foreach</code>, <code>try</code>, <code>function</code> for the blocks.</p></li>
+<li><p>Syntax errors are underlined in red and counted in the status bar. Yellow underlines are advice: PSADT 3 function names, functions and parameters this package's PSADT does not have, <code>-ArgumentList</code> on <code>Start-ADTMsiProcess</code>, <code>msiexec</code> through <code>Start-ADTProcess</code>, <code>Start-Process</code> without <code>-Wait</code>, and deferral without <code>-DeferRunInterval</code>. Ctrl+. on one offers the fix where there is one. Both checks only parse; they never run the script.</p></li>
+<li><p>Copy, cut and paste use the Windows clipboard directly. The editor has the usual shortcuts:</p>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Keys</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ctrl+S, Ctrl+Shift+S</td>
+<td>Save, save all open files</td>
+</tr>
+<tr class="even">
+<td>Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab</td>
+<td>Close the file, next file, previous file</td>
+</tr>
+<tr class="odd">
+<td>Ctrl+P, Ctrl+Shift+F</td>
+<td>Search the package's file names and contents</td>
+</tr>
+<tr class="even">
+<td>Ctrl+F, Ctrl+H, Ctrl+G</td>
+<td>Find, replace, go to line</td>
+</tr>
+<tr class="odd">
+<td>Ctrl+R, F12</td>
+<td>Outline of functions and sections, go to a function's definition</td>
+</tr>
+<tr class="even">
+<td>Ctrl+Shift+P or F1</td>
+<td>Every editor command</td>
+</tr>
+<tr class="odd">
+<td>Ctrl+/, Ctrl+K Ctrl+C, Ctrl+K Ctrl+U</td>
+<td>Toggle, add, remove a line comment</td>
+</tr>
+<tr class="even">
+<td>Shift+Alt+F, Ctrl+K Ctrl+D</td>
+<td>Re-indent the file</td>
+</tr>
+<tr class="odd">
+<td>Alt+Up/Down, Shift+Alt+Up/Down, Ctrl+Shift+D</td>
+<td>Move the line, copy it, duplicate it</td>
+</tr>
+<tr class="even">
+<td>Ctrl+D, Ctrl+Shift+L, Alt+Click</td>
+<td>Multi-cursor: next match, all matches, add a cursor</td>
+</tr>
+<tr class="odd">
+<td>Ctrl+Space, Ctrl+.</td>
+<td>Completion, quick fix</td>
+</tr>
+<tr class="even">
+<td>Alt+Z, Ctrl+mouse wheel</td>
+<td>Word wrap, zoom</td>
+</tr>
+</tbody>
+</table></div></li>
+<li><p>If a file changes on disk while it is open, a <strong>Changed on disk: reload</strong> button appears. <strong>Reload</strong> re-reads the file; <strong>Revert</strong> throws away your buffer and re-reads the file.</p></li>
+<li><p><strong>Open externally</strong> (toolbar) opens the active file — or the deploy script — in VS Code, PowerShell ISE, or the system default, in that order of preference.</p></li>
+<li><p><strong>Back to package</strong> returns to the wizard; <strong>Continue to configure</strong> goes straight on. The toolbar also offers <strong>Remote test</strong> and <strong>Open folder</strong>.</p></li>
+</ul>
+<p>If the WebView2 Runtime is missing the editor is replaced by a note that points to <strong>Open externally</strong>.</p>
+<h3 id="the-functions-picker">The Functions picker</h3>
+<p>PSADT v4 has about 140 public functions, and nobody remembers their parameters. <strong>Functions</strong> in the editor toolbar (Ctrl+Shift+I, or <strong>PSADT: Insert function</strong> in the command list) opens a picker over the editor so you can find one and insert a correct call without leaving the script.</p>
+<ul>
+<li>The list on the left holds every function, <strong>grouped by verb</strong> (Add, Close, Copy, Get, Install, Remove, Set, Show, Start and so on). Type in <strong>Search functions</strong> to narrow it: the search matches the function name and its one-line summary, so <code>shortcut</code>, <code>registry</code> or <code>reboot</code> finds the right function even when you do not know what it is called.</li>
+<li>The pane on the right describes the selected function: what it does, every parameter with its type and description (required ones first), an example from the PSADT help, and a <strong>Docs</strong> link to the function's page on the PSADT website.</li>
+<li><strong>Insert</strong> (or Enter) writes the call at the cursor with its required parameters as placeholders; Tab moves from one to the next. Up and Down move through the list, Esc closes the picker.</li>
+<li>Functions the package's PSADT version does not have are dimmed, marked <em>not in 4.1.8</em> (or whichever version the package has), and cannot be inserted. A package built on the included 4.1.8 template is not offered functions that only exist in 4.2, so the picker cannot write a call that fails on the device.</li>
+</ul>
+<p>The same catalog drives completion, hover and signature help while you type. It is built from the PSADT project's own function help (release 4.1.8 and the 4.2 development branch) and is included with Packman, so the editor works offline and nothing in the script is ever run to produce it.</p>
+<hr />
+<h2 id="remote-testing">Remote testing</h2>
+<p><strong>Remote test</strong> stages the package on a machine and runs it there, so you see the real install before Intune ever sees the package. It is optional.</p>
+<p><strong>Test with</strong>, under Settings ▸ Testing ▸ Remote test, picks how Packman reaches the computer the package runs on. It is set once and used for every test; the test rail shows it with a <strong>Change…</strong> button. All three run the same scheduled task, so what you see is the same; they differ in what the target must have.</p>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Use it when</th>
+<th>What it needs</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>WinRM</strong> (default)</td>
+<td>You have a test machine with PowerShell remoting, or want to test on this computer (<code>localhost</code>).</td>
+<td>WinRM enabled on the target (<code>Enable-PSRemoting</code>), the <code>C$</code> admin share and administrator rights there.</td>
+</tr>
+<tr class="even">
+<td><strong>PsExec</strong></td>
+<td>The test machine has no WinRM.</td>
+<td>Your own <code>PsExec64.exe</code> from Microsoft Sysinternals (see below), the admin shares (File and Printer Sharing) on the target and administrator rights there.</td>
+</tr>
+<tr class="odd">
+<td><strong>Windows Sandbox</strong></td>
+<td>You have no test machine, or want a clean Windows every time.</td>
+<td>The Windows Sandbox feature on this computer (Windows Pro, Enterprise or Education, with virtualization enabled).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="choosing-where-to-test">Choosing where to test</h3>
+<p>The three methods answer different questions, and the difference matters more than the transport:</p>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>You want to know</th>
+<th>Test on</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Will it install on <strong>our devices</strong>, the way they are really set up?</td>
+<td>A managed test machine, over <strong>WinRM</strong> or <strong>PsExec</strong></td>
+<td>It has your security baseline, endpoint protection, proxy, App Control or AppLocker rules, existing software and earlier versions of the app. This is the only test that matches production.</td>
+</tr>
+<tr class="even">
+<td>Does the package install <strong>cleanly at all</strong>, and what does it leave behind?</td>
+<td><strong>Windows Sandbox</strong></td>
+<td>A fresh Windows every time, nothing to clean up, no test machine needed. It has none of your policies, agents or software, so it cannot show a conflict with them.</td>
+</tr>
+<tr class="odd">
+<td>Does my script change do what I meant, right now?</td>
+<td><strong>This computer</strong> (<code>localhost</code>)</td>
+<td>The fastest loop, but it really installs the app on your workstation, which is rarely a typical device.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A practical order is the sandbox (or <code>localhost</code>) while you are still editing the script, then one run on a machine that looks like production before you publish. For an <strong>upgrade</strong>, test on a machine that still has the old version installed; a sandbox always starts without it. For a package that must close a running app or show a deferral prompt, test in <strong>User</strong> context or on a machine somebody is signed in to, because a sandbox or an unattended server has nobody to prompt.</p>
+<p>Choose between <strong>WinRM</strong> and <strong>PsExec</strong> by what the target allows, not by what the test shows: both copy the package over the admin share and both run the same scheduled task as SYSTEM.</p>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th></th>
+<th>WinRM</th>
+<th>PsExec</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Needs on the target</td>
+<td>PowerShell remoting (<code>Enable-PSRemoting</code>; TCP 5985 by default), the <code>C$</code> share</td>
+<td>File and Printer Sharing only (SMB, TCP 445): the <code>ADMIN$</code> and <code>C$</code> shares</td>
+</tr>
+<tr class="even">
+<td>Needs on this computer</td>
+<td>Nothing extra</td>
+<td>Your own <code>PsExec64.exe</code> from Microsoft Sysinternals</td>
+</tr>
+<tr class="odd">
+<td>Leaves on the target</td>
+<td>Nothing besides the staged package</td>
+<td>The <code>PSEXESVC</code> service while a run is in progress</td>
+</tr>
+<tr class="even">
+<td>Typical reason to pick it</td>
+<td>Remoting is already enabled for management</td>
+<td>Remoting is turned off by policy, as on many client devices</td>
+</tr>
+</tbody>
+</table></div>
+<p>Whichever you choose, your account must be an administrator on the target, and the staged copy is kept in a folder only SYSTEM and Administrators can change.</p>
+<p><strong>Testing with PsExec.</strong> Packman does not include PsExec, because the Sysinternals license does not allow redistributing it. Download PsTools from Microsoft Sysinternals and either set <strong>PsExec path</strong> under Settings ▸ Testing ▸ Remote test or put <code>PsExec64.exe</code> in a folder on <code>PATH</code>. Packman starts it with <code>-accepteula</code>, which records your acceptance of the Sysinternals license terms for your account on this computer, and with <code>-s</code>, so the staging and task scripts run on the target as SYSTEM. Because it runs with that much power, Packman only starts a PsExec that carries an intact signature from Microsoft; a renamed tool or a tampered copy is refused with a message. Each script is copied to the target's <code>Windows\Temp</code> over the <code>ADMIN$</code> share and is only run if its SHA-256 matches. The package itself is copied over the admin share exactly as with WinRM. PsExec installs its <code>PSEXESVC</code> service on the target while it runs; security software often flags that, so expect to allow it on test machines. A <code>localhost</code> target never uses PsExec: it runs through the administrator prompt described below.</p>
+<p><strong>Testing in Windows Sandbox.</strong> Packman copies the package to <code>%LocalAppData%\Packman\Sandbox</code>, opens a sandbox that maps that copy read-only, and has the sandbox stage the package in its own <code>C:\ProgramData\Packman</code> and run the scheduled task there. The output is read from a log file in a second mapped folder. Nothing is installed on a real device, and closing the sandbox window discards the test. <strong>Computer</strong> is not used. Two options appear: <strong>Close the sandbox after the run</strong> (off by default, so you can look at what the install did) and <strong>Let the sandbox use the network</strong> (off by default, because the package under test could otherwise reach everything this computer can, including the internal network; turn it on for an installer that downloads files). Windows runs one sandbox at a time, so close an open one first. <strong>User</strong> context runs as the sandbox's own signed-in account, <code>WDAGUtilityAccount</code>. A sandbox is a fresh Windows without your organisation's policies, agents or software, so it shows whether the package installs cleanly, not whether it behaves on your managed devices.</p>
+<p><strong>Testing on this computer.</strong> Enter <code>localhost</code> (or this computer's own name) as the target and no WinRM is needed. Packman asks for administrator rights once per run (a Windows prompt for Windows PowerShell) and that elevated helper stages the package and registers the same scheduled task, so the install still runs as SYSTEM, or as you for a <strong>User</strong> run. Declining the prompt runs nothing. It really installs the app on your workstation; a clean test machine is the better final check.</p>
+<p>WinRM, PsExec and the sandbox are only the transport — the install itself runs from a one-shot <strong>scheduled task</strong>, because a remote session runs as the connecting admin and would not match Intune's identity. The task runs the install or uninstall command line from Settings ▸ Intune defaults (by default <code>Invoke-AppDeployToolkit.exe Install</code>) from the staged <code>Application</code> folder, exactly as the Intune Management Extension does, so the launcher, PowerShell edition and module isolation match production.</p>
+<ol type="1">
+<li><p><strong>Package</strong> — pre-filled with the package the wizard just generated. On the standalone <strong>Remote test</strong> page (sidebar) there is no wizard package, so press <strong>Browse…</strong> and pick one built earlier; name and version are read back out of its script.</p></li>
+<li><p><strong>Test with</strong> — shows the method chosen in Settings (WinRM, PsExec or Windows Sandbox; see the table above). <strong>Change…</strong> opens Settings. <strong>Computer</strong> — for WinRM and PsExec, type a name or pick a recent one, then press the ping icon (tooltip <em>Check the computer is online (ping)</em>) to check reachability. The status reads <em>online</em> or <em>unreachable</em>.</p></li>
+<li><p><strong>Context</strong>:</p>
+<ul>
+<li><strong>System</strong> (default) — runs as <code>NT AUTHORITY\SYSTEM</code>, the identity the Intune Management Extension uses for a System-context deployment. SYSTEM has a different <code>%TEMP%</code> and HKCU, and reaches network shares as the <em>machine</em> account, so a package that works under your own login can still fail here.</li>
+<li><strong>User</strong> — runs in the logged-on user's session, so their profile and HKCU apply and the PSADT dialogs can be visible when the deployment mode permits interaction. Somebody must be logged on.</li>
+</ul>
+<p>Choose the context that matches the app’s configured Intune install behavior.</p></li>
+<li><p><strong>Deploy mode</strong> — Auto / Interactive / NonInteractive / Silent, appended to the command line as <code>-DeployMode</code> the same way the Configure step does it. Pick the mode you intend to publish with; the resulting install and uninstall commands are previewed underneath.</p></li>
+<li><p>Optionally tick <strong>Delete the staged package from the target after the run</strong> (off by default, so a re-run only copies what changed). The setting is remembered.</p></li>
+<li><p><strong>Install</strong> first checks the package as Review does and lists anything wrong as a warning (a leftover EXE placeholder, say); the run still goes ahead. It then makes sure the staging folder on the target (<code>C:\ProgramData\Packman</code> unless Settings ▸ Testing ▸ Remote test sets another parent) is owned by Administrators, with inheritance off and access for SYSTEM and Administrators only. A folder there that anyone else could change is renamed to <code>Packman.untrusted-&lt;timestamp&gt;</code> and a fresh one is created; if the folder still can't be secured, the run stops before anything is copied. It then copies the package there over the admin share (a <strong>User</strong> run also gives that user read access to this package's folder and write access to its console log, nothing more), registers the task with the install command line, and streams the PSADT log into the <strong>Output</strong> console as the toolkit writes it — the launcher itself prints nothing, so the log is the live view. Warnings and errors are colour-coded from the log entry's own severity. <strong>Uninstall</strong> does the same with the uninstall command line. The log folder comes from the package's <code>Config\config.psd1</code> (<code>Toolkit.LogPath</code>, falling back to <code>LogPathNoAdminRights</code> and the toolkit defaults); with <code>CompressLogs</code> enabled PSADT writes to a temp folder and zips at the end, so nothing streams. Set the detection rule yourself on the Configure step; Remote test does not suggest one.</p></li>
+</ol>
+<p><strong>Cancel</strong> stops the copy (robocopy and its workers are ended) or the deployment; a cancelled deployment also stops and removes the scheduled task on the target. Cancelling a sandbox test closes the sandbox.</p>
+<p>Exit codes <code>0</code>, <code>3010</code> and <code>1641</code> count as success (the latter two mean <em>reboot required</em>).</p>
+<hr />
+<h2 id="publishing-to-intune">Publishing to Intune</h2>
+<h3 id="step-2--configure">Step 2 — Configure</h3>
+<p>Nothing is sent to Intune from this step. It is where you decide how the app will land. The per-package decisions (name, deploy mode, detection, groups) come first and stay open. What Settings ▸ Intune defaults already defines is shown as a locked summary with <strong>Edit in Settings</strong>, and the optional sections (<strong>App information</strong>, <strong>Notifications and schedule</strong>, <strong>Supersedence</strong>) are folded under a one-line summary of what is in them: click the title to open one.</p>
+<ol type="1">
+<li><p><strong>Name in Intune</strong> — built from the <strong>App title template</strong> in Settings (<code>%vendor% %appName% %appVersion%</code> by default). The vendor is left out when the application name already starts with it. This is the title users and admins see; edit it freely, it does not change the folder or the script.</p></li>
+<li><p><strong>Detection rule</strong> — how Intune decides the app is installed. Pick <strong>File</strong>, <strong>Registry</strong>, <strong>MSI</strong> or <strong>Script</strong> along the top, then what the rule checks. Every choice is a chip, so the options are visible without opening a dropdown:</p>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Tab</th>
+<th>Checks</th>
+<th>You supply</th>
+<th>Pre-filled when</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>File</strong></td>
+<td>Exists, Version, Date modified, Date created</td>
+<td>path + file or folder name; for Version a version, for the dates a date and time</td>
+<td>non-MSI packages: Version with the package's version</td>
+</tr>
+<tr class="even">
+<td><strong>Registry</strong></td>
+<td>Key or value exists, Compare a value</td>
+<td>hive + key path + value name; to compare, read it as <strong>Version</strong>, <strong>Text</strong> or <strong>Integer</strong>, then a value</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td><strong>MSI</strong></td>
+<td>Product code</td>
+<td>the product code</td>
+<td>the package contains an MSI — Packman reads the code and selects this tab</td>
+</tr>
+<tr class="even">
+<td><strong>Script</strong></td>
+<td>PowerShell script</td>
+<td>a <code>.ps1</code> (32-bit and signature options)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p>Comparisons are chips showing the symbol and its meaning (<code>≥ at least</code>, <code>&lt; less than</code>, and for dates <code>≥ on or after</code>, <code>&lt; before</code>). File dates use the date picker described under step 5. Pick the <strong>Time zone</strong> the date is typed in: your local time (the default), UTC, or any other zone. Intune stores the date as UTC, so Packman converts it and shows the UTC time beside yours.</p>
+<p>Under the fields, the rule is read back as a sentence ("Installed when …\app.exe has version at least 8.7.1.") with the exact rule Intune receives. <strong>Check on this computer</strong> runs the rule against the PC Packman is on, without changing anything, and says whether it matches and what it found (the file's version or date, or the registry value). <strong>Use …</strong> copies what it found into the rule. Packman refuses to upload an incomplete rule — Intune would accept it and then never detect the app, so a Required assignment would reinstall forever.</p>
+<p><img loading="lazy" width="870" height="540" src="assets/docs/detection-editor-dark.png" alt="The detection editor in the dark theme: File tab, Date modified check, comparison chips, a date field and the rule read back as a sentence" /></p>
+<p><img loading="lazy" width="1212" height="745" src="assets/docs/detection-editor-date-picker-dark.png" alt="The date picker open over a file date rule: quick picks, a month calendar, hour and minute, and common times" /></p></li>
+<li><p><strong>PSADT deploy mode</strong> — how <code>Invoke-AppDeployToolkit.exe</code> runs on the device:</p>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Mode</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Auto</strong> (default)</td>
+<td>PSADT chooses from session state and toolkit configuration; behavior depends on the PSADT version.</td>
+</tr>
+<tr class="even">
+<td><strong>Interactive</strong></td>
+<td>For attended testing; do not rely on user interaction during an Intune installation.</td>
+</tr>
+<tr class="odd">
+<td><strong>NonInteractive</strong></td>
+<td>Does not wait for user input; progress may be shown when a suitable user session exists.</td>
+</tr>
+<tr class="even">
+<td><strong>Silent</strong></td>
+<td>No dialogs at all.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Anything other than <em>Auto</em> appends <code>-DeployMode &lt;mode&gt;</code> to <strong>both</strong> command lines; the result is shown in the locked <strong>From Settings ▸ Intune defaults</strong> summary under the picker, with the install context, restart behavior and maximum install time. A command that already sets <code>-DeployMode</code> in Settings is used as written. Hover the picker for what each mode does.</p></li>
+<li><p><strong>Requirements and return codes</strong> — minimum Windows release, disk, memory, processors, CPU speed, and the success/retry/failure return-code map. Locked to Settings ▸ Intune defaults and shown as a one-line summary ("Windows 10 1607 or later · x64 · no other minimums"). Saving new defaults in Settings updates it. <strong>Override for this app</strong> opens the fields for this package only and marks the section <em>Overridden</em>; <strong>Reset to Settings</strong> goes back to the saved defaults.</p></li>
+<li><p><strong>Assignments</strong> — who gets the app. Pre-filled with the groups from Settings ▸ Intune ▸ Group assignment (each resolved against Entra when the step opens). To change it: pick an intent — <strong>Required</strong> (installs it), <strong>Available</strong> (offers it in Company Portal) or <strong>Uninstall</strong> (removes it) — type at least part of a group name, and click a result to add it as a chip. Each row keeps its own intent, so one package can push to a pilot group as Required, offer itself to a wider group as Available, and remove itself from a third, all in one upload. Remove any row you do not want for this package. A default group that no longer exists in Entra is shown but skipped, with a note saying so.</p>
+<p><strong>Notifications and schedule</strong> (folded; its summary reads e.g. "Show all toast notifications · Available as soon as possible · deadline as soon as possible") holds <strong>End-user notifications</strong>, <strong>Available from</strong> and <strong>Deadline</strong>, which apply to every assignment the publish makes. The notifications choice starts from Settings ▸ Intune defaults. Type a date as <code>yyyy-MM-dd HH:mm</code>, or click the calendar button: it has quick picks (Now, Today at 17:00, Tomorrow morning, Next Monday, In a week), a month calendar, hour and minute, and common times of day. The line under each box reads the value back with its weekday and how far away it is ("Fri 12 Dec 2026, 17:00 UTC · in 2 days"), and turns amber for a time in the past or a value that is not a date. A deadline before the app becomes available blocks <strong>Publish</strong> until it is fixed.</p></li>
+<li><p><strong>App information</strong> (optional, folded) — description, owner, developer, notes and categories shown in Intune and Company Portal. <strong>Owner</strong> and <strong>Developer</strong> start from Settings ▸ Intune defaults.</p></li>
+<li><p><strong>Supersedence</strong> (optional, folded unless something is superseded) — search the connected tenant's Win32 apps in the <strong>Supersedes</strong> box and choose the ones this app supersedes, each as <strong>Update</strong> or <strong>Replace</strong>. Nothing is superseded unless you add it; the relationships are written in one call after upload.</p></li>
+</ol>
+<h3 id="step-3--review--publish">Step 3 — Review &amp; publish</h3>
+<p>A short read-only summary: the package (icon, name, version, architecture, context, size) and one line per Configure section (name in Intune, deploy mode, install behavior, detection, requirements and return codes, assignment with groups and schedule, app information, and supersedence when set). The exact command lines, with copy buttons, are under the folded <strong>Command lines</strong>. Per-package groups that will be created or reused are listed under Assignment. <strong>Edit package</strong>, <strong>Edit configuration</strong> and <strong>Run remote test</strong> return directly to the relevant task. Check it, confirm you are signed in and that the IntuneWinAppUtil path is set, then press <strong>Publish to Intune</strong>.</p>
+<p>Packman checks the staged <code>Application/</code> folder for the PSADT script, launcher and module manifest whenever you enter Configure or Review, and again when you close Edit script there. It parses the script without executing it and flags syntax errors and the generated EXE <code>&lt;silent flags&gt;</code> / <code>&lt;uninstall flags&gt;</code> placeholders. The rail's <strong>Package</strong> row reads <em>Checking…</em>, <em>Ready</em> or <em>Needs attention</em> with the first issue, Review lists every issue, and <strong>Publish to Intune</strong> stays disabled until the package is clean. The same check runs again before signing or building. This is a preflight check, not proof that the installer works: test both installation and removal on a representative device.</p>
+<p>Review also lists <strong>Suggestions</strong> from reading the script, the same advice the editor underlines in yellow. They never block publishing. When the script lets users defer and the deferral exit code (1602 unless <code>config.psd1</code> changes it) is not among the return codes as Retry, Intune would report every deferral as a failed install; <strong>Map it to Retry</strong> adds the code.</p>
+<p>Use <strong>Silent</strong> for unattended Intune deployment. Microsoft's Win32 guidance requires installation without user interaction. PSADT Auto behavior also depends on toolkit version and configuration; see <a href="https://learn.microsoft.com/en-us/intune/app-management/deployment/add-win32">Microsoft's Win32 app guidance</a> and <a href="https://psappdeploytoolkit.com/docs/explanation/deployment-modes">PSADT deployment modes</a>.</p>
+<p>Upload does the following, with a shared five-stage progress panel:</p>
+<ol type="1">
+<li><em>Signing with Authenticode</em>: copies the package to a private build folder and signs its PowerShell files there, if <a href="#code-signing-optional">code signing</a> is enabled in Settings.</li>
+<li><em>Building .intunewin package</em>: builds the <code>.intunewin</code> from that copy using <code>IntuneWinAppUtil.exe</code>, then copies it into the package's <code>Intune</code> folder.</li>
+<li><em>Registering Win32 app</em>: registers the app in your tenant with your detection rule, install/uninstall command lines, requirements, return codes, install context, icon, and the privacy/information URLs.</li>
+<li><em>Uploading to your tenant</em>: uploads the encrypted content to Azure blob storage, streamed straight out of the <code>.intunewin</code> in blocks, and commits it. See <a href="#how-the-content-upload-works-for-small-and-large-packages">How the content upload works</a>.</li>
+<li><em>Publishing and assigning</em>: publishes the app and assigns the groups listed on the Review step — and, if those options are on in Settings, creates (or reuses) the per-package install group and uninstall group from their name templates and assigns those too. A per-package group that already existed is reused, and the log says so: check who owns it and who is in it.</li>
+</ol>
+<h4 id="how-the-content-upload-works-for-small-and-large-packages">How the content upload works, for small and large packages</h4>
+<p>A 5 MB MSI and a 20 GB CAD suite go through the same steps. What changes with size is how long each step takes and which limits can come into play.</p>
+<ul>
+<li><strong>A private build copy.</strong> The package's <code>Application</code> folder is first copied to <code>%LocalAppData%\Packman\Build</code>, and the <code>.intunewin</code> is built there. That needs free space on the local disk of about twice the package size (the copy and the <code>.intunewin</code>), for the length of the publish. The copy is removed when the publish ends; one left behind by a crash is removed by a later publish once it is a day old.</li>
+<li><strong>Streaming, not loading.</strong> The encrypted content is read straight out of the <code>.intunewin</code> and sent in blocks, one at a time, through a single reused buffer. Memory use stays at a few megabytes whether the package is 5 MB or 50 GB, and nothing is unpacked to <code>%TEMP%</code>.</li>
+<li><strong>Block size.</strong> Content up to 5 GB is sent in 6 MB blocks; larger content in 4 MB blocks. A small package is a single block. Azure Storage allows 50,000 blocks per file, and Packman checks that before it sends anything, so a package that could never fit fails at once instead of after hours. (Intune's own limit for a Win32 app is far lower than that: 30 GB at the time of writing.)</li>
+<li><strong>Progress.</strong> The panel and the log read <em>Uploading chunk 37/412 (9%)</em>, so you can see a large upload moving and estimate what is left.</li>
+<li><strong>A lost connection.</strong> A block that fails or times out is sent again, up to five times, with a growing, randomised pause between attempts. Only that block is repeated, never the whole file. A block gets several minutes before it counts as timed out, which allows for slow links. An error that cannot succeed on a retry (Azure refusing the request) stops the upload at once with the status code.</li>
+<li><strong>Uploads longer than a few minutes.</strong> Intune hands out an upload address that expires. Packman asks for a fresh one every seven minutes, and earlier if the address is about to run out or Azure reports it as expired, then carries on with the same block. A large upload therefore does not fail halfway because of its length.</li>
+<li><strong>After the last block.</strong> Packman commits the block list, tells Intune the file is complete and waits for Intune to verify and process it (up to 10 minutes for the commit). Intune then publishes the app, which for a large package can take much longer than the upload did. <strong>Wait for Intune processing</strong> under Settings ▸ Intune ▸ Intune defaults (10 minutes by default, up to 120) is how long Packman waits for that before it stops with a warning listing the supersedence and assignments still to do. Raise it for packages of several gigabytes.</li>
+<li><strong>Cancel</strong> works at any point, including between blocks, and Packman then tries to remove the half-created app.</li>
+</ul>
+<p>For large packages it also helps to keep the packages folder on a fast share (the build copy reads every file once), to publish from a wired connection, and to raise <strong>Maximum install time</strong> in Settings if the install itself is long: Intune stops an install that runs past it. Devices download the content from Intune, not from your share, and Delivery Optimization settings on the devices decide how they share it with each other.</p>
+<p>If the package folder is already linked to an app in this tenant (<code>Intune\packman.id</code>), publishing asks first: publishing again creates a second app. To update the existing app, use <strong>Republish content</strong> on its page under Applications.</p>
+<p>When a publish is cancelled or fails before publication, Packman tries to remove the half-created app, and the result line says whether that worked. If no app ID was confirmed, check Intune before retrying.</p>
+<p>On success the status reads <em>Uploaded to Intune · App ID …</em>, <code>Intune\packman.id</code> (app ID, tenant ID, upload time, display name and version, <code>.intunewin</code> file name and size) is written into the package folder, and — if you chose apps in <strong>Supersedence</strong> on Configure — their <strong>supersedence</strong> relationships are written, each as <strong>Update</strong> or <strong>Replace</strong>, in one call.</p>
+<p>Packman waits for Intune to report the app as published before assigning groups. If final publication is uncertain, or later assignment or supersedence work fails or is cancelled, Packman retains the app and shows its ID with a warning. Review its content, publishing state and assignments in Intune before creating another copy; a lost response does not prove that the change failed.</p>
+<hr />
+<h2 id="upgrading-a-package-to-a-new-version">Upgrading a package to a new version</h2>
+<p>From <strong>Create Package</strong>, switch the mode toggle to <strong>Upgrade existing</strong>:</p>
+<ol type="1">
+<li>Press <strong>Browse…</strong> next to <strong>Existing package folder</strong> and pick the existing package folder. Packman reads its vendor, name, version and install context back out of the script.</li>
+<li>Select the <strong>New source file</strong> (the new MSI or EXE); <strong>New version</strong> is auto-filled from its metadata (edit it if you disagree).</li>
+<li>Press <strong>Upgrade package</strong>.</li>
+</ol>
+<p>The old package is copied forward — keeping your script edits and everything under <code>Files\</code> (transforms, config and licence files stay put) — only the package's installer is replaced by the new one: the file under the generated <code>## MSI Installation</code> / <code>## EXE Installation</code> heading, or else the first <code>.msi</code> or <code>.exe</code> the script runs from <code>Files\</code>. Prerequisites and helper scripts it also references are left alone, and the status line names them. The script metadata and MSI product code are refreshed (the script author stays as it was), and the icon is carried over. If the script names no installer, the old one is left next to the new one and the status line says so. Switching between MSI and EXE leaves the install and uninstall commands for you to rewrite; the status line says so, and an unknown product code is left as <code>{PRODUCT-CODE-PLACEHOLDER}</code>, which the preflight check flags. The wizard then continues exactly as for a new package. Nothing is superseded automatically: if the old package was published from Packman, Configure offers a one-click <strong>Supersede the previous version</strong> suggestion (identified by <code>Intune\packman.id</code> in the old package folder).</p>
+<p>Unlike Create, an upgrade <strong>fails</strong> rather than prompting if the target version folder already exists — delete it or pick a different version.</p>
+<hr />
+<h2 id="upload-to-intune-standalone">Upload to Intune (standalone)</h2>
+<p><strong>Upload</strong> in the sidebar opens the <strong>Upload to Intune</strong> page, which publishes a package that already exists on disk, without going through the wizard:</p>
+<ol type="1">
+<li>Press <strong>Browse…</strong> under <strong>Package folder</strong> and select the package folder (the one containing <code>Application\</code>). Packman checks for <code>Invoke-AppDeployToolkit.exe</code> and the deploy script, then reads the metadata and install context back out of the script.</li>
+<li>Edit the <strong>Name in Intune</strong> if needed.</li>
+<li>Review the <strong>Detection rules</strong> — a product-code rule is proposed from a staged MSI. Unlike the wizard you can add several rules here with <strong>Add rule</strong> (File, Registry or MSI); Intune requires all of them to match, and the upload refuses to start with none.</li>
+<li>Under <strong>Assignments</strong>, search and add Entra groups, each with an intent.</li>
+<li>Press <strong>Publish to Intune</strong>. The same five-stage overlay as the wizard tracks the publish and can be cancelled.</li>
+</ol>
+<p>The page takes the install/uninstall command lines, requirements and return codes from Settings ▸ Intune defaults, shown locked as on Configure; the <strong>PSADT deploy mode</strong> picker, <strong>Override for this app</strong> and <strong>Reset to Settings</strong> work as in Configure. The icon archived in the package's <code>Icon</code> folder is uploaded with the app, and you can pick another one here. This page has no <strong>Supersedes</strong> field: use the wizard for that.</p>
+<hr />
+<h2 id="applications--browsing-your-tenant">Applications — browsing your tenant</h2>
+<p><strong>Applications</strong> lists the Win32 LOB apps in your tenant. It requires being signed in; if you are not, the page offers a link to Settings instead. The list is fetched once and cached for the session — <strong>Refresh</strong> forces a re-fetch, and it reports progress while paging through Graph.</p>
+<h3 id="navigating-the-list">Navigating the list</h3>
+<ul>
+<li><strong>Search applications</strong> matches the display name and publisher.</li>
+<li><strong>Category</strong>, <strong>Publisher</strong> and <strong>Updated</strong> (Any time / Last 7 / 30 / 90 days) filters. The category and publisher lists are built from the apps actually returned.</li>
+<li>Click the <strong>Application</strong> or <strong>Updated</strong> column header to sort; click again to flip direction. The default is newest-updated first.</li>
+<li>50 apps per page, with previous/next and a "showing X–Y of Z" readout. Changing any filter resets you to page 1.</li>
+<li>A row whose publishing state is not <em>published</em> carries a pill — <em>Processing…</em> or <em>Upload incomplete</em>.</li>
+<li>A single click selects a row and fills the right rail; double-click it, or press Enter, to open its detail (<strong>Open details</strong> in the rail does the same). The <strong>Applications</strong> breadcrumb takes you back.</li>
+</ul>
+<p>The rail shows the selected app's publishing state and category, its <strong>Install status</strong> (a bar plus installed, pending, failed, not installed and not applicable counts), its <strong>Assignments</strong>, when it was last modified and its App ID with a copy button. These load when you select the app and are kept until the next <strong>Refresh</strong>. When another app in the tenant has the same name and version, a notice says so; <strong>Show</strong> narrows the list to that name. Under <strong>Actions</strong>, <strong>Republish</strong> opens the detail page and asks to republish the content, <strong>Open folder</strong> opens the package folder on the share, and <strong>View in Intune</strong> opens the app in the admin center. Republish and Open folder need a package folder linked through <code>packman.id</code>.</p>
+<h3 id="application-detail">Application detail</h3>
+<p>The header carries <strong>Republish content</strong>, <strong>Open folder</strong> and <strong>Edit script</strong> when the package folder's <code>Intune\packman.id</code> links it to this app in the connected tenant; otherwise they are hidden. The right rail shows <strong>Install status</strong>, the <strong>Assignments</strong> (read-only; <strong>Edit</strong> jumps to the Deployment tab) and <strong>Intune publishing</strong>, with <strong>View in Intune</strong> and the App ID with a copy action. Two tabs:</p>
+<p><strong>Overview</strong> — publisher, version, category and owner (dimmed when empty), size and install context; the description, unless it only repeats the app's name; <strong>App information</strong>, where <strong>Edit</strong> changes the name, description, publisher, owner, developer, notes and categories in Intune and <strong>Change icon…</strong> replaces the icon with a PNG or JPEG (both save to Intune straight away and need a sign-in that can publish); <strong>Relationships</strong> (one line when the app has no dependencies or supersedence); <strong>Devices</strong>; <strong>Package source</strong>; and the <strong>Danger zone</strong> with <strong>Delete from Intune</strong>.</p>
+<p><strong>Package source</strong> (on Overview) is where the app lives on your share. Packman searches the version folders (<code>&lt;Vendor&gt;_&lt;AppName&gt;\&lt;Version&gt;</code> or <code>&lt;Vendor&gt;\&lt;AppName&gt;\&lt;Version&gt;</code>) under the Intune Applications path for the one whose <code>Intune\packman.id</code> links it to this app and runs an integrity check. If more than one folder is linked to the same app, none is used — anyone who can write to the share can write a <code>packman.id</code>, so Packman will not guess — and the page lists the folders so you can delete the link from the wrong ones.</p>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Check</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Invoke-AppDeployToolkit.ps1</code></td>
+<td>deploy script present</td>
+</tr>
+<tr class="even">
+<td><code>*.intunewin</code></td>
+<td>present, and its size compared against what Intune reports (10% tolerance for encryption overhead)</td>
+</tr>
+<tr class="odd">
+<td><code>Icon\…</code></td>
+<td>icon archived with the package</td>
+</tr>
+</tbody>
+</table></div>
+<p>From here you can <strong>Copy</strong> the path or <strong>Open folder</strong>; <strong>Edit script</strong> in the header opens it in VS Code / ISE.</p>
+<p><strong>Deployment</strong> — the <strong>Command lines</strong> (with <strong>Copy</strong> buttons), editable <strong>Detection rules</strong>, <strong>Requirements</strong> and <strong>Assignment groups</strong>. The detection editor supports:</p>
+<ul>
+<li><strong>Add rule</strong> — MSI, File or Registry.</li>
+<li>Inline edit of path, file/folder or value name, detection type (exists, does not exist, version, string, integer, size in MB, modified date), operator and value, then <strong>Save rule</strong>.</li>
+<li>Delete a rule, with a warning that removing the last matching rule makes Intune think the app is not installed and reinstall it on Required assignments.</li>
+<li>Saving PATCHes the whole rule array back to Intune; devices re-evaluate at their next check-in.</li>
+<li>PowerShell script detection rules are shown but cannot be edited in Packman.</li>
+</ul>
+<p>Requirements show install context, restart behavior, maximum install time and disk space. The right rail shows the deployment rollup: targeted devices with an installed / pending / failed bar plus not-installed and not-applicable counts. The Overview's <strong>Devices</strong> section lists every device that reported, with the report's own status detail and the error code in hex and decimal; codes Microsoft documents (Windows Installer, Win32, Intune) also get their published meaning. <strong>Export CSV</strong> saves the rows on show as UTF-8 CSV, with formula-like values prefixed by <code>'</code> so Excel treats them as text. The report needs <code>DeviceManagementApps.Read.All</code>, which the <code>DeviceManagementApps.ReadWrite.All</code> permission above includes. Assignment actions include:</p>
+<ul>
+<li><strong>Add assignment</strong>: pick Required / Available / Uninstall, search Entra groups, press <strong>Add group</strong>.</li>
+<li>Remove an assignment.</li>
+<li>Press <strong>Manage members</strong> on a group to open the members panel, which takes the place of the app's details in the right-hand rail. A <strong>Users | Devices</strong> switch at the top sets both what the list shows and what the search finds; it opens on whichever the group mostly holds. <strong>Add user</strong> finds people by the start of their name, email, sign-in name or surname and shows the sign-in name under each result, so two people with the same name can be told apart. <strong>Add device</strong> finds devices by the start of their name and shows the operating system. Click a result to add it; the <strong>x</strong> on a member removes it after a confirmation. Nested groups are listed under both. The line at the bottom counts the members by kind, and says so when a group holds both users and devices: a user gets the app on every device they sign in to, a device gets it whoever signs in. Membership changes affect every app assigned to that group — the panel says so — and are saved to Entra ID immediately. Built-in targets (All Devices / All Users) have no member list.</li>
+<li><strong>Delete from Intune</strong> (in the <strong>Danger zone</strong>) removes the app and its assignments from the tenant after a confirmation. It cannot be undone; devices keep their installed copy.</li>
+</ul>
+<p><img loading="lazy" width="1440" height="1200" src="assets/docs/application-deployment-dark.png" alt="Deployment tab of the Contoso Reader application detail page in the dark theme, with command lines, a detection rule, requirements, assignment groups and sample deployment status" /></p>
+<hr />
+<h2 id="advanced--directory-tools">Advanced — directory tools</h2>
+<p>Three lookups the Intune portal does not offer directly. All require being signed in. Opening the screen asks for the directory scopes sign-in leaves out (<code>Group.Read.All</code>, <code>GroupMember.ReadWrite.All</code>, <code>Device.Read.All</code>, <code>User.ReadBasic.All</code>); if you decline, the tools stay hidden behind a <strong>Grant access</strong> button.</p>
+<ol type="1">
+<li><strong>Bulk add PCs to group</strong> — pick a <strong>Target group</strong> (you must select it from the results, so the name is known to exist), paste PC names separated by newlines, commas, semicolons, tabs or spaces, and press <strong>Add to group</strong>. Each name gets a row: <em>Added</em>, <em>Already a member</em>, <em>Not found</em> or <em>Failed</em>, plus a summary line. Re-enrolled machines that left several Entra device records are all added, so the live one is covered.</li>
+<li><strong>PC group membership</strong> — search a device by name and list the groups it is a direct member of, marked Assigned or Dynamic.</li>
+<li><strong>Apps assigned to group</strong> — search a group and list every app that targets it, with the intent and whether the target is an exclusion. Graph has no reverse index for this, so Packman walks the app list with assignments expanded and reports progress while it does.</li>
+</ol>
+<hr />
+<h2 id="where-things-live-on-disk">Where things live on disk</h2>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Settings</td>
+<td><code>%LocalAppData%\Packman\appsettings.json</code> (a legacy copy next to the executable is read once and migrated)</td>
+</tr>
+<tr class="even">
+<td>Upload logs</td>
+<td><code>&lt;Upload logs folder&gt;\Upload\&lt;App&gt;-&lt;date&gt;.log</code>; default <code>%LocalAppData%\Packman\Logs</code></td>
+</tr>
+<tr class="odd">
+<td>Update logs</td>
+<td><code>&lt;Upload logs folder&gt;\Update\&lt;App&gt;-&lt;date&gt;.log</code></td>
+</tr>
+<tr class="even">
+<td>Crash / error logs</td>
+<td><code>%LocalAppData%\Packman\Logs\Errors\error-&lt;date&gt;.log</code></td>
+</tr>
+<tr class="odd">
+<td>Sign-in token cache</td>
+<td><code>%LocalAppData%\Packman\msal.cache</code>, encrypted for your Windows account</td>
+</tr>
+<tr class="even">
+<td>Build copy for a publish</td>
+<td><code>%LocalAppData%\Packman\Build\</code>, removed when the publish ends</td>
+</tr>
+<tr class="odd">
+<td>Downloaded <code>IntuneWinAppUtil.exe</code></td>
+<td><code>%LocalAppData%\Packman\Tools\</code></td>
+</tr>
+<tr class="even">
+<td>WinGet downloads</td>
+<td><code>%LocalAppData%\Packman\WinGet\&lt;package id&gt;\</code></td>
+</tr>
+<tr class="odd">
+<td>Unpacked template zips</td>
+<td><code>%LocalAppData%\Packman\Templates\</code></td>
+</tr>
+<tr class="even">
+<td>Sandbox test sessions</td>
+<td><code>%LocalAppData%\Packman\Sandbox\</code></td>
+</tr>
+<tr class="odd">
+<td>Extracted icons</td>
+<td><code>%TEMP%\Packman\</code></td>
+</tr>
+<tr class="even">
+<td>Editor cache</td>
+<td><code>%LocalAppData%\Packman\WebView2\</code></td>
+</tr>
+<tr class="odd">
+<td>Packman itself, installed</td>
+<td><code>%LocalAppData%\Programs\Packman</code> (just for me) or <code>C:\Program Files\Packman</code> (all users)</td>
+</tr>
+<tr class="even">
+<td>Packages</td>
+<td><code>&lt;Intune applications path&gt;\&lt;Vendor&gt;_&lt;AppName&gt;\&lt;Version&gt;\</code> (the folder name follows Settings ▸ Packaging ▸ Package layout)</td>
+</tr>
+<tr class="odd">
+<td><code>packman.id</code> link file</td>
+<td><code>&lt;package&gt;\Intune\</code>, next to the <code>.intunewin</code>; written on a successful upload or republish</td>
+</tr>
+<tr class="even">
+<td>Staged test copy</td>
+<td><code>&lt;Staging Folder&gt;\Packman\...</code> on the target, default <code>C:\ProgramData\Packman</code> (SYSTEM and Administrators only)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Everything under <code>%LocalAppData%\Packman</code> belongs to the signed-in Windows user, also when Packman is installed for all users of a server. Each time it starts, Packman deletes logs older than 90 days from <code>%LocalAppData%\Packman\Logs</code>, and WinGet downloads and extracted icons older than 7 days. A logs folder you set yourself is never cleaned. Uninstalling Packman leaves <code>%LocalAppData%\Packman</code> in place.</p>
+<hr />
+<h2 id="what-packman-cannot-do">What Packman cannot do</h2>
+<p>Known limits, so you do not go looking:</p>
+<h3 id="scope">Scope</h3>
+<ul>
+<li>Windows only. There is no macOS, Linux or web build.</li>
+<li>Win32 LOB apps only. The Applications list filters on <code>win32LobApp</code>; store apps, LOB MSI, web links and iOS/Android apps are not shown and cannot be created.</li>
+<li>Packages must be PSADT v4 (templates from 4.0 to 4.2 are supported). Both the upgrade flow and the standalone upload refuse a folder without <code>Invoke-AppDeployToolkit.ps1</code> / <code>Invoke-AppDeployToolkit.exe</code>; PSADT v3 packages are not supported.</li>
+<li>You cannot upload a bare <code>.intunewin</code> or an arbitrary installer — the package must have the PSADT layout.</li>
+<li>A template path of your own must include the PSADT runtime. Without it the <code>.intunewin</code> build produces nothing, and a remote test refuses to start because <code>Invoke-AppDeployToolkit.exe</code> is missing. The bundled template includes it.</li>
+</ul>
+<h3 id="editing-published-apps">Editing published apps</h3>
+<ul>
+<li>Apps uploaded outside Packman can't be updated from Packman yet. Linking existing Intune apps is planned.</li>
+<li>On a published app you can edit the app information (name, description, publisher, owner, developer, notes, categories), the icon, detection rules and assignments. Command lines, requirements, return codes, restart behavior and install time cannot be changed from Packman: publish a new version, or edit those in the Intune admin center.</li>
+<li>Restart behavior and maximum install time are tenant-wide defaults from Settings, not editable per package in the wizard. The architecture requirement follows the package's <code>AppArch</code>; there is no ARM64-only choice in the wizard.</li>
+<li><strong>Republish content</strong> rebuilds the existing source folder and replaces the content served by the same Intune app. It preserves metadata, detection, commands and assignments, so review those separately when the installed application changes. For a new application version with supersedence, use <strong>Create</strong> and switch to <strong>Upgrade existing</strong>.</li>
+<li>PowerShell script detection rules can be viewed but not edited.</li>
+<li><strong>Delete from Intune</strong> deletes the app in the tenant. There is no soft-retire, archive or undo. Use an Uninstall assignment to remove an installed app from devices.</li>
+</ul>
+<h3 id="assignments">Assignments</h3>
+<ul>
+<li>Assignments target security groups only. Packman does not create <em>All Devices</em> / <em>All Users</em> assignments, exclusion targets, or assignment filters — it can display an exclusion found on a group (<strong>Apps assigned to group</strong> in Advanced) but not create one.</li>
+<li>Per-package groups are assigned security groups. Packman does not create dynamic groups, and membership of a dynamic group cannot be edited by hand.</li>
+<li>Group display names must resolve unambiguously — a default group name from Settings that does not match exactly one Entra group is skipped, with a warning in the log.</li>
+<li>Adding or removing members needs <code>GroupMember.ReadWrite.All</code>; without it the panel reports a permission error rather than failing silently.</li>
+</ul>
+<h3 id="wizard-and-testing">Wizard and testing</h3>
+<ul>
+<li>The remote test runs <strong>Install</strong> and <strong>Uninstall</strong> only — there is no Repair button.</li>
+<li>Remote testing needs WinRM enabled on the target (except a <code>localhost</code>, PsExec or Windows Sandbox run), firewall access, and administrative rights (the copy goes over <code>C$</code>). PsExec is not included; you supply it. The <strong>User</strong> context additionally needs somebody logged on.</li>
+<li>The wizard's Configure step takes one detection rule. Use the standalone <strong>Upload to Intune</strong> page when you need several.</li>
+<li>The standalone <strong>Upload to Intune</strong> page cannot set supersedence; use the wizard for that.</li>
+</ul>
+<h3 id="performance-and-scale">Performance and scale</h3>
+<ul>
+<li>The Applications list is loaded in full and then filtered, sorted and paged client-side. A very large tenant means a longer first load.</li>
+<li><strong>Apps assigned to group</strong> scans every app in the tenant. It reports progress, but it is slow by nature.</li>
+<li>Nothing is scheduled or automated: Packman has no CLI, no batch import, and no background sync.</li>
+</ul>
+<hr />
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="doc-table"><table>
+<thead>
+<tr class="header">
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><em>Set the Intune applications path in Settings first.</em></td>
+<td>Set it under Settings ▸ Packaging ▸ Paths.</td>
+</tr>
+<tr class="even">
+<td><em>PSADT template not found.</em></td>
+<td>The template path must be the folder containing <code>Invoke-AppDeployToolkit.ps1</code> (or that script's path).</td>
+</tr>
+<tr class="odd">
+<td><em>IntuneWinAppUtil finished but produced no .intunewin file.</em></td>
+<td>A template of your own needs the full PSADT v4 runtime, not just the script. Clear <strong>PSADT template path</strong> to use the bundled one.</td>
+</tr>
+<tr class="even">
+<td><em>Package version … already exists.</em></td>
+<td>Confirm the replace prompt (create), or delete the version folder / pick another version (upgrade).</td>
+</tr>
+<tr class="odd">
+<td><em>Sign in to Intune on the Settings page first.</em></td>
+<td>Sign in, then press <strong>Test connection</strong>, before uploading.</td>
+</tr>
+<tr class="even">
+<td>Connection test shows a failed read check</td>
+<td>Review the HTTP status, consent and tenant access for that service. The write checks run separately.</td>
+</tr>
+<tr class="odd">
+<td>Connection test reads <em>Read only: publishing will fail</em></td>
+<td>The sign-in lacks <code>DeviceManagementApps.ReadWrite.All</code>. Press <strong>Test connection</strong> again and accept the consent prompt, or grant the permission to the app registration with admin consent.</td>
+</tr>
+<tr class="even">
+<td>Connection test reads <em>Group creation not permitted</em></td>
+<td>Per-package groups are on but the token lacks <code>Group.ReadWrite.All</code> (or <code>Group.Create</code> for an app registration). Test the connection again and accept the prompt, grant it to the app registration, or turn the group options off.</td>
+</tr>
+<tr class="odd">
+<td>The connection test passes but a change is refused</td>
+<td>The test reads the permissions in the token and cannot see Entra roles or group ownership. Check the signed-in user's role for the operation.</td>
+</tr>
+<tr class="even">
+<td><em>Detection needs a path and a file name.</em></td>
+<td>The upload is blocked deliberately — Intune would accept an incomplete rule and then never detect the app.</td>
+</tr>
+<tr class="odd">
+<td>The app installs but Intune keeps reinstalling it</td>
+<td>The detection rule does not match reality. Remote-test the package, check where it installs, and fix the rule on the app's Deployment tab.</td>
+</tr>
+<tr class="even">
+<td>An EXE package "succeeds" but installs nothing</td>
+<td>The <code>&lt;silent flags&gt;</code> placeholder was never replaced. Open the script and put the installer's real silent switches in.</td>
+</tr>
+<tr class="odd">
+<td>The in-app editor shows a plain note instead of code</td>
+<td>The Edge WebView2 Runtime is missing. Install it, or use <strong>Open externally</strong>.</td>
+</tr>
+<tr class="even">
+<td>Remote test: <em>WinRM connection failed</em></td>
+<td>Run <code>Enable-PSRemoting -Force</code> on the target and allow WinRM through its firewall. To test on this computer, enter <code>localhost</code>: that needs no WinRM.</td>
+</tr>
+<tr class="odd">
+<td>Remote test: <em>PsExec was not found</em></td>
+<td>Download PsTools from Microsoft Sysinternals and set <strong>PsExec path</strong> under Settings ▸ Testing ▸ Remote test, or put <code>PsExec64.exe</code> in a folder on <code>PATH</code>.</td>
+</tr>
+<tr class="even">
+<td>Remote test: <em>Could not write to \\PC\ADMIN$</em> or <em>PsExec could not run the script</em></td>
+<td>The target needs File and Printer Sharing (the admin shares) reachable and your account must be an administrator there. Security software may block the <code>PSEXESVC</code> service PsExec installs.</td>
+</tr>
+<tr class="odd">
+<td>Remote test: <em>Windows Sandbox is not installed</em></td>
+<td>Turn on the <strong>Windows Sandbox</strong> Windows feature (Pro, Enterprise or Education; virtualization enabled in firmware) and restart.</td>
+</tr>
+<tr class="even">
+<td>Remote test: <em>Windows Sandbox is already open</em></td>
+<td>Close the open sandbox window. Windows runs one sandbox at a time.</td>
+</tr>
+<tr class="odd">
+<td>Remote test: <em>Windows Sandbox did not report back</em></td>
+<td>The sandbox did not start or its logon command did not run. Start Windows Sandbox by hand once to check it works, then run the test again.</td>
+</tr>
+<tr class="even">
+<td>Remote test: <em>The administrator prompt was declined</em></td>
+<td>A <code>localhost</code> test needs administrator rights to stage the package and run it as SYSTEM. Run it again and approve the Windows prompt.</td>
+</tr>
+<tr class="odd">
+<td>Remote test: the status reads <em>unreachable</em></td>
+<td>The target did not answer a ping — check the name and that it is powered on. Some networks block ICMP while WinRM still works; try the run anyway.</td>
+</tr>
+<tr class="even">
+<td>Remote test: <em>No user is logged on…</em></td>
+<td>A <strong>User</strong> context run needs somebody signed in to the target. Use <strong>System</strong>, or log on first.</td>
+</tr>
+<tr class="odd">
+<td>Upload failed partway</td>
+<td>Read the per-upload log under <code>&lt;Upload logs folder&gt;\Upload\</code> (default <code>%LocalAppData%\Packman\Logs</code>); its path is printed at the start of the run. Packman tries to delete a known half-created app. If publication was confirmed or is uncertain it keeps the app and shows its ID, so check Intune before retrying.</td>
+</tr>
+<tr class="even">
+<td>Publish warning: <em>Intune did not report it as published within … minutes</em></td>
+<td>The app and its content are in Intune, but Intune was still processing them. The warning lists the supersedence and group assignments that were not done; add them on the app's Deployment tab once the app reads <em>Published</em>. Raise <strong>Wait for Intune processing</strong> under Settings ▸ Intune defaults to wait longer next time.</td>
+</tr>
+<tr class="odd">
+<td>Group not assigned after upload</td>
+<td>The name did not resolve to an Entra group. The log names it under <em>GROUP ASSIGNMENT</em>.</td>
+</tr>
+<tr class="even">
+<td>Create: <em>Packman cannot create folders and files in …</em></td>
+<td>Your account can read the packages folder but not write to it. Ask for Modify rights on that folder, or set another one under Settings ▸ Packaging. The setup checklist on the Create page shows the same check.</td>
+</tr>
+<tr class="odd">
+<td>Publish result: <em>could not be copied back to …</em> or <em>packman.id could not be written</em></td>
+<td>The app is in Intune, signed, but the package folder was not writable: it keeps unsigned scripts and no <code>.intunewin</code>, and without <code>packman.id</code> Packman will not offer Republish content or Edit script for the app. Fix the access and republish.</td>
+</tr>
+<tr class="even">
+<td>Code signing: <em>is not in the CurrentUser or LocalMachine Personal store</em></td>
+<td>The certificate was removed, or its token is not plugged in. Import it or plug the token in, or choose another under Settings ▸ Packaging ▸ Code signing.</td>
+</tr>
+<tr class="odd">
+<td>Code signing: <em>has no private key on this computer</em>, <em>expired on …</em> or <em>is not issued for code signing</em></td>
+<td>The certificate cannot sign. Use one with its private key here, inside its validity period, with the Code Signing usage. See <a href="#which-certificate-to-use">Which certificate to use</a>.</td>
+</tr>
+<tr class="even">
+<td>Code signing: <em>Could not reach the timestamp server</em></td>
+<td>The packaging computer cannot reach the address in <strong>Timestamp server</strong>. Check the proxy or firewall, or enter your CA's timestamp service.</td>
+</tr>
+<tr class="odd">
+<td>Code signing: <em>carry a signature that does not verify</em></td>
+<td>A signed PowerShell file was edited after it was signed. Restore it from the PSADT template, or delete its signature block and publish again so it is signed with your certificate.</td>
+</tr>
+<tr class="even">
+<td>A signed package fails on devices with <em>is not digitally signed</em> or a publisher prompt</td>
+<td>The devices do not trust the certificate. Deploy its root, and under AllSigned the certificate itself to Trusted Publishers. See <a href="#making-devices-trust-the-signature">Making devices trust the signature</a>.</td>
+</tr>
+<tr class="odd">
+<td>Upload: <em>Failed to upload block … after 5 attempts</em></td>
+<td>The connection to Azure Storage (<code>*.blob.core.windows.net</code>) dropped repeatedly or is blocked. Check the proxy and firewall and publish again.</td>
+</tr>
+<tr class="even">
+<td>Upload: <em>Package is too large to upload</em></td>
+<td>The content would need more blocks than Azure Storage allows. Reduce the payload, or split the installer from data that can be delivered another way.</td>
+</tr>
+<tr class="odd">
+<td>Publish: not enough disk space while building</td>
+<td>The build needs about twice the package size free under <code>%LocalAppData%\Packman\Build</code> on the local disk. Free space and publish again.</td>
+</tr>
+<tr class="even">
+<td>Settings will not save</td>
+<td>Packman writes to <code>%LocalAppData%\Packman\</code>; the page reports the actual error under the <strong>Save settings</strong> button.</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="license-and-security-reporting">License and security reporting</h2>
+<p>Packman is released under the <a href="https://github.com/rsx7dev/Packman/blob/main/LICENSE">Apache License 2.0</a>. Bundled components keep their own terms; see the <a href="https://github.com/rsx7dev/Packman/blob/main/THIRD-PARTY-NOTICES.md">third-party notices</a>. Report vulnerabilities privately, as described in <a href="https://github.com/rsx7dev/Packman/blob/main/.github/SECURITY.md">SECURITY.md</a>; do not post secrets, tokens or tenant details in public issues.</p>
+
+<!-- manual:end -->
+    </article>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-row">
+    <div>
+      <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="22" height="22"><span>Packman</span></a>
+      <p class="fine">Built by <a href="https://techlake.be">Techlake</a>. Apache License 2.0. Copyright 2026 <a href="https://github.com/rsx7dev">rsx7dev</a>. Bundled components keep their own terms.</p>
+      <p class="fine">The recordings and screenshots show the app with sample data, not a live tenant.</p>
+      <p class="fine">Packman is an independent project and is not affiliated with Microsoft or PSAppDeployToolkit. Microsoft Intune and Windows are trademarks of the Microsoft group of companies.</p>
+    </div>
+    <nav aria-label="Project links">
+      <a href="https://github.com/rsx7dev/Packman/blob/main/docs/HOWTO.md">Quick start</a>
+      <a href="docs.html">Documentation</a>
+      <a href="https://github.com/rsx7dev/Packman/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/rsx7dev/Packman/blob/main/.github/SECURITY.md">Security</a>
+      <a href="https://github.com/rsx7dev/Packman/blob/main/THIRD-PARTY-NOTICES.md">Third-party notices</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="docs.js?v=1524caa2" defer></script>
+</body>
+</html>

@@ -1,10 +1,12 @@
 # Packman website
 
-The landing page for Packman: one static page, no build step and no dependencies.
+The landing page for Packman and its documentation page: static files with no dependencies.
 
 | File | What it is |
 |---|---|
 | `index.html` | The page |
+| `docs.html`, `docs.js` | The documentation page, built from `docs/MANUAL.md` on `main` |
+| `build-docs.py` | Rebuilds `docs.html` and copies the manual's pictures to `assets/docs/` |
 | `styles.css` | Styles; the colours and fonts mirror the app's dark and light themes |
 | `script.js` | The recordings, the theme switch and the download button |
 | `assets/shots/` | Screenshots as WebP and the recordings as WebM and MP4, in a dark and a light version |
@@ -18,6 +20,18 @@ python3 -m http.server 8080
 ```
 
 Then open `http://localhost:8080`.
+
+## Update the documentation page
+
+The documentation is written once, in `docs/MANUAL.md` on `main`. After it changes, rebuild the
+page (this needs [pandoc](https://pandoc.org)) and commit the result:
+
+```bash
+python3 build-docs.py path/to/main/docs
+```
+
+Only the text between the `contents` and `manual` markers in `docs.html` is replaced; the rest of
+that file is edited by hand.
 
 ## Publish it
 
