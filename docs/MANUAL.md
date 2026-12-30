@@ -13,10 +13,14 @@ they do not show a live tenant or a real deployment.
 - [First-run setup — the Settings page](#first-run-setup--the-settings-page)
   - [Authentication](#authentication)
   - [Dedicated app registration](#dedicated-app-registration)
+  - [Code signing](#code-signing-optional)
 - [Creating a package](#creating-a-package)
 - [Editing the deploy script](#editing-the-deploy-script)
+  - [The Functions picker](#the-functions-picker)
 - [Remote testing](#remote-testing)
+  - [Choosing where to test](#choosing-where-to-test)
 - [Publishing to Intune](#publishing-to-intune)
+  - [How the content upload works, for small and large packages](#how-the-content-upload-works-for-small-and-large-packages)
 - [Upgrading a package to a new version](#upgrading-a-package-to-a-new-version)
 - [Upload to Intune (standalone)](#upload-to-intune-standalone)
 - [Applications — browsing your tenant](#applications--browsing-your-tenant)
@@ -204,10 +208,57 @@ On the pages that run jobs (Create package, Upload to Intune, an application's d
 ### Code signing (optional)
 
 Switch code signing to **Enabled** to Authenticode-sign the deploy script (`Invoke-AppDeployToolkit.ps1`) and every other unsigned PowerShell file in the package (not the installer payload in `Files`) before the `.intunewin`
-is built. Pick the signing certificate from the store with **Select from store** (or use
-**Enter manually**) and set a **Timestamp server** (defaults to DigiCert). Signing runs in-process —
-no temporary PFX is written. If signing is enabled and the certificate or signing operation fails,
-publishing stops before building or uploading content.
+is built. It is off by default, and a package publishes and installs without it on devices that do
+not enforce script signing. Turn it on when your devices run PowerShell under an **AllSigned** or
+**RemoteSigned** execution policy, when App Control for Business (WDAC) or AppLocker script rules
+only allow signed scripts, or when your organisation simply wants proof of who published a script
+and that nobody changed it afterwards.
+
+Packman signs with **your own certificate**. It does not issue one, does not use a signing
+service, and never sends the key or the scripts anywhere: the only network call signing makes is
+the timestamp request.
+
+#### Which certificate to use
+
+| Source | Use it when | Devices trust it when |
+| --- | --- | --- |
+| **Your organisation's own CA** (for example AD CS, with a *Code Signing* template) | The packages stay inside your organisation. The usual choice. | They trust your root CA, which domain or Intune-managed devices normally already do. |
+| **A public CA** (DigiCert, Sectigo, GlobalSign and others) | You have no internal PKI, or scripts also go to devices outside your management. | Always: the roots ship with Windows. Public code-signing keys must live on a hardware token or HSM, so the token has to be plugged in to the packaging computer during a publish. |
+| **A self-signed certificate** | A lab or a first try. | Only after you install that certificate on each device, in both *Trusted Root Certification Authorities* and *Trusted Publishers*. |
+
+For a self-signed test certificate:
+
+```powershell
+New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Packman test signing" `
+    -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(2)
+```
+
+What Packman requires of the certificate, whatever its source:
+
+- It is in the **Personal** store of the current user or of the computer (`Cert:\CurrentUser\My` or
+  `Cert:\LocalMachine\My`). A `.pfx` file is not read directly: import it into the store first
+  (double-click it, or `Import-PfxCertificate`), ideally marking the key as not exportable.
+- Its **private key** is on this computer (or on a token or smart card that is plugged in).
+- It is inside its validity period.
+- Its Enhanced Key Usage includes **Code Signing** (or it has no usage restriction at all).
+
+A certificate that fails one of these is not offered for signing, and a publish stops with the
+reason, such as *has no private key on this computer*, *expired on …* or *is not issued for code
+signing*. Windows would happily sign with a wrong certificate and devices would then reject the
+script, so Packman checks first.
+
+#### Choosing it in Settings
+
+Under Settings ▸ Packaging ▸ Code signing:
+
+- **Select from store** lists the certificates in both Personal stores that can sign code. Pick one
+  and Packman remembers its thumbprint, name and subject.
+- **Enter manually** takes a thumbprint you paste, for a certificate that is added to the store
+  later or sits on a token that is not plugged in right now. Spaces in the pasted value are ignored.
+- **Timestamp server** is an RFC 3161 address and defaults to `http://timestamp.digicert.com`.
+  Packman always timestamps, so a signature stays valid after the certificate expires; an empty
+  field stops the publish instead of signing without one. On a network that blocks that host, use
+  your CA's own timestamp service. Signatures use SHA-256.
 
 **What to sign** sets how far signing goes:
 
@@ -217,8 +268,53 @@ publishing stops before building or uploading content.
 | **Deploy script only** | `Invoke-AppDeployToolkit.ps1` and nothing else. |
 | **Selected files and folders** | The deploy script plus the unsigned PowerShell files matching your list: one entry per line, relative to the package's `Application` folder. An entry is a file (`SupportFiles\Fix.ps1`), a folder (`PSAppDeployToolkit.Extensions`) or a wildcard (`*.psm1`). Scripts in the installer payload are signed only by an entry that starts with `Files`, such as `Files\Scripts` or `Files\*.ps1`. |
 
-Only `.ps1`, `.psm1` and `.psd1` files are signed. Files that already carry a valid signature are
-kept as they are, and one whose signature does not verify stops the publish in every choice.
+Only `.ps1`, `.psm1` and `.psd1` files are signed. The installer itself (the MSI or EXE) is never
+signed or changed: that is the vendor's file.
+
+#### What happens during a publish
+
+1. The package's `Application` folder is copied to a private build folder under
+   `%LocalAppData%\Packman\Build`. Signing and packing happen on that copy, so a file somebody
+   changes on the share in the middle of a publish cannot end up signed with your certificate.
+2. The files in scope are signed in-process. No PowerShell is started and no temporary PFX is
+   written. The upload log lists each file under *FILE SIGNING*.
+3. The `.intunewin` is built from the signed copy, and the signed scripts and the `.intunewin` are
+   copied back to the package folder on the share. If the share cannot be written, the publish
+   still goes ahead from the private copy and the result says what could not be copied back.
+4. The private copy is deleted when the publish ends.
+
+Files that already carry a valid signature are kept as they are. That covers the PSADT module
+files, which the PSADT project signs, and a script you signed in an earlier publish: on a republish
+the deploy script is signed again and the other files keep the signature they have. A script signed
+with your own self-signed certificate is accepted on a republish even though this computer does
+not trust its root.
+
+A file whose signature does **not** verify stops the publish in every choice, before anything is
+signed: it was changed after it was signed, or signed by somebody this computer does not trust.
+Restore it from the PSADT template, or, once you have reviewed it and want it under your own
+certificate, delete its signature block (from `# SIG # Begin signature block` to the end of the
+file) and publish again. If signing is enabled and the certificate or the signing operation fails,
+publishing stops before building or uploading content.
+
+#### Making devices trust the signature
+
+Signing only helps if the devices trust the signer:
+
+- The certificate's **root** (and any intermediate CA) must be in the device's trusted root and
+  intermediate stores. For an internal CA, deploy it with an Intune *Trusted certificate* profile
+  if it is not there already.
+- Under an **AllSigned** execution policy the signing certificate itself must also be in **Trusted
+  Publishers**, otherwise PowerShell stops to ask whether to trust the publisher, which an install
+  running as SYSTEM cannot answer. Deploy it with Group Policy, or from Intune with a custom
+  profile for the `RootCATrustedCertificates` CSP (`TrustedPublisher` node).
+- With App Control for Business, add the certificate as a signer in your policy.
+
+When the certificate is renewed, choose the new one in Settings. Packages already published stay
+valid because they are timestamped; new publishes use the new certificate, which the devices must
+trust in the same way.
+
+The certificate used here signs scripts. It is separate from the certificate an
+[app registration](#authentication) signs in with, even if you keep both in the same store.
 
 ### Paths
 
@@ -502,6 +598,29 @@ it is where you replace `<silent flags>` and `<uninstall flags>` with the instal
 
 If the WebView2 Runtime is missing the editor is replaced by a note that points to **Open externally**.
 
+### The Functions picker
+
+PSADT v4 has about 140 public functions, and nobody remembers their parameters. **Functions** in
+the editor toolbar (Ctrl+Shift+I, or **PSADT: Insert function** in the command list) opens a
+picker over the editor so you can find one and insert a correct call without leaving the script.
+
+- The list on the left holds every function, **grouped by verb** (Add, Close, Copy, Get, Install,
+  Remove, Set, Show, Start and so on). Type in **Search functions** to narrow it: the search
+  matches the function name and its one-line summary, so `shortcut`, `registry` or `reboot` finds
+  the right function even when you do not know what it is called.
+- The pane on the right describes the selected function: what it does, every parameter with its
+  type and description (required ones first), an example from the PSADT help, and a **Docs** link
+  to the function's page on the PSADT website.
+- **Insert** (or Enter) writes the call at the cursor with its required parameters as placeholders;
+  Tab moves from one to the next. Up and Down move through the list, Esc closes the picker.
+- Functions the package's PSADT version does not have are dimmed, marked *not in 4.1.8* (or
+  whichever version the package has), and cannot be inserted. A package built on the included 4.1.8 template is not offered
+  functions that only exist in 4.2, so the picker cannot write a call that fails on the device.
+
+The same catalog drives completion, hover and signature help while you type. It is built from the
+PSADT project's own function help (release 4.1.8 and the 4.2 development branch) and is included
+with Packman, so the editor works offline and nothing in the script is ever run to produce it.
+
 ---
 
 ## Remote testing
@@ -519,11 +638,42 @@ scheduled task, so what you see is the same; they differ in what the target must
 | **PsExec** | The test machine has no WinRM. | Your own `PsExec64.exe` from Microsoft Sysinternals (see below), the admin shares (File and Printer Sharing) on the target and administrator rights there. |
 | **Windows Sandbox** | You have no test machine, or want a clean Windows every time. | The Windows Sandbox feature on this computer (Windows Pro, Enterprise or Education, with virtualization enabled). |
 
+### Choosing where to test
+
+The three methods answer different questions, and the difference matters more than the transport:
+
+| You want to know | Test on | Why |
+| --- | --- | --- |
+| Will it install on **our devices**, the way they are really set up? | A managed test machine, over **WinRM** or **PsExec** | It has your security baseline, endpoint protection, proxy, App Control or AppLocker rules, existing software and earlier versions of the app. This is the only test that matches production. |
+| Does the package install **cleanly at all**, and what does it leave behind? | **Windows Sandbox** | A fresh Windows every time, nothing to clean up, no test machine needed. It has none of your policies, agents or software, so it cannot show a conflict with them. |
+| Does my script change do what I meant, right now? | **This computer** (`localhost`) | The fastest loop, but it really installs the app on your workstation, which is rarely a typical device. |
+
+A practical order is the sandbox (or `localhost`) while you are still editing the script, then one
+run on a machine that looks like production before you publish. For an **upgrade**, test on a
+machine that still has the old version installed; a sandbox always starts without it. For a
+package that must close a running app or show a deferral prompt, test in **User** context or on a
+machine somebody is signed in to, because a sandbox or an unattended server has nobody to prompt.
+
+Choose between **WinRM** and **PsExec** by what the target allows, not by what the test shows:
+both copy the package over the admin share and both run the same scheduled task as SYSTEM.
+
+| | WinRM | PsExec |
+| --- | --- | --- |
+| Needs on the target | PowerShell remoting (`Enable-PSRemoting`; TCP 5985 by default), the `C$` share | File and Printer Sharing only (SMB, TCP 445): the `ADMIN$` and `C$` shares |
+| Needs on this computer | Nothing extra | Your own `PsExec64.exe` from Microsoft Sysinternals |
+| Leaves on the target | Nothing besides the staged package | The `PSEXESVC` service while a run is in progress |
+| Typical reason to pick it | Remoting is already enabled for management | Remoting is turned off by policy, as on many client devices |
+
+Whichever you choose, your account must be an administrator on the target, and the staged copy is
+kept in a folder only SYSTEM and Administrators can change.
+
 **Testing with PsExec.** Packman does not include PsExec, because the Sysinternals license does not
 allow redistributing it. Download PsTools from Microsoft Sysinternals and either set **PsExec path**
 under Settings ▸ Testing ▸ Remote test or put `PsExec64.exe` in a folder on `PATH`. Packman starts it with
 `-accepteula`, which records your acceptance of the Sysinternals license terms for your account on
-this computer, and with `-s`, so the staging and task scripts run on the target as SYSTEM. Each
+this computer, and with `-s`, so the staging and task scripts run on the target as SYSTEM. Because
+it runs with that much power, Packman only starts a PsExec that carries an intact signature from
+Microsoft; a renamed tool or a tampered copy is refused with a message. Each
 script is copied to the target's `Windows\Temp` over the `ADMIN$` share and is only run if its
 SHA-256 matches. The package itself is copied over the admin share exactly as with WinRM. PsExec
 installs its `PSEXESVC` service on the target while it runs; security software often flags that,
@@ -705,18 +855,63 @@ Use **Silent** for unattended Intune deployment. Microsoft's Win32 guidance requ
 
 Upload does the following, with a shared five-stage progress panel:
 
-1. *Signing with Authenticode*: signs the deploy script, if code signing is enabled in Settings.
-2. *Building .intunewin package*: builds the `.intunewin` into the package's `Intune` folder using
-   `IntuneWinAppUtil.exe`.
+1. *Signing with Authenticode*: copies the package to a private build folder and signs its
+   PowerShell files there, if [code signing](#code-signing-optional) is enabled in Settings.
+2. *Building .intunewin package*: builds the `.intunewin` from that copy using
+   `IntuneWinAppUtil.exe`, then copies it into the package's `Intune` folder.
 3. *Registering Win32 app*: registers the app in your tenant with your detection rule,
    install/uninstall command lines, requirements, return codes, install context, icon, and the
    privacy/information URLs.
 4. *Uploading to your tenant*: uploads the encrypted content to Azure blob storage, streamed
-   straight out of the `.intunewin`, and commits it.
+   straight out of the `.intunewin` in blocks, and commits it. See
+   [How the content upload works](#how-the-content-upload-works-for-small-and-large-packages).
 5. *Publishing and assigning*: publishes the app and assigns the groups listed on the Review
    step — and, if those options are on in Settings, creates (or reuses) the per-package install
    group and uninstall group from their name templates and assigns those too. A per-package group
    that already existed is reused, and the log says so: check who owns it and who is in it.
+
+#### How the content upload works, for small and large packages
+
+A 5 MB MSI and a 20 GB CAD suite go through the same steps. What changes with size is how long
+each step takes and which limits can come into play.
+
+- **A private build copy.** The package's `Application` folder is first copied to
+  `%LocalAppData%\Packman\Build`, and the `.intunewin` is built there. That needs free space on
+  the local disk of about twice the package size (the copy and the `.intunewin`), for the length
+  of the publish. The copy is removed when the publish ends; one left behind by a crash is
+  removed by a later publish once it is a day old.
+- **Streaming, not loading.** The encrypted content is read straight out of the `.intunewin` and
+  sent in blocks, one at a time, through a single reused buffer. Memory use stays at a few
+  megabytes whether the package is 5 MB or 50 GB, and nothing is unpacked to `%TEMP%`.
+- **Block size.** Content up to 5 GB is sent in 6 MB blocks; larger content in 4 MB blocks. A
+  small package is a single block. Azure Storage allows 50,000 blocks per file, and Packman checks
+  that before it sends anything, so a package that could never fit fails at once instead of after
+  hours. (Intune's own limit for a Win32 app is far lower than that: 30 GB at the time of writing.)
+- **Progress.** The panel and the log read *Uploading chunk 37/412 (9%)*, so you can see a large
+  upload moving and estimate what is left.
+- **A lost connection.** A block that fails or times out is sent again, up to five times, with a
+  growing, randomised pause between attempts. Only that block is repeated, never the whole file.
+  A block gets several minutes before it counts as timed out, which allows for slow links. An
+  error that cannot succeed on a retry (Azure refusing the request) stops the upload at once with
+  the status code.
+- **Uploads longer than a few minutes.** Intune hands out an upload address that expires. Packman
+  asks for a fresh one every seven minutes, and earlier if the address is about to run out or
+  Azure reports it as expired, then carries on with the same block. A large upload therefore does
+  not fail halfway because of its length.
+- **After the last block.** Packman commits the block list, tells Intune the file is complete and
+  waits for Intune to verify and process it (up to 10 minutes for the commit). Intune then
+  publishes the app, which for a large package can take much longer than the upload did.
+  **Wait for Intune processing** under Settings ▸ Intune ▸ Intune defaults (10 minutes by default,
+  up to 120) is how long Packman waits for that before it stops with a warning listing the
+  supersedence and assignments still to do. Raise it for packages of several gigabytes.
+- **Cancel** works at any point, including between blocks, and Packman then tries to remove the
+  half-created app.
+
+For large packages it also helps to keep the packages folder on a fast share (the build copy reads
+every file once), to publish from a wired connection, and to raise **Maximum install time** in
+Settings if the install itself is long: Intune stops an install that runs past it. Devices
+download the content from Intune, not from your share, and Delivery Optimization settings on the
+devices decide how they share it with each other.
 
 If the package folder is already linked to an app in this tenant (`Intune\packman.id`), publishing
 asks first: publishing again creates a second app. To update the existing app, use **Republish
@@ -784,8 +979,9 @@ already exists on disk, without going through the wizard:
 
 The page takes the install/uninstall command lines, requirements and return codes from Settings ▸
 Intune defaults, shown locked as on Configure; the **PSADT deploy mode** picker, **Override for this
-app** and **Reset to Settings** work as in Configure. This page does not upload the package icon and has no **Supersedes** field: use the
-wizard for either.
+app** and **Reset to Settings** work as in Configure. The icon archived in the package's `Icon`
+folder is uploaded with the app, and you can pick another one here. This page has no **Supersedes**
+field: use the wizard for that.
 
 ---
 
@@ -825,7 +1021,10 @@ rail shows **Install status**, the **Assignments** (read-only; **Edit** jumps to
 **Intune publishing**, with **View in Intune** and the App ID with a copy action. Two tabs:
 
 **Overview** — publisher, version, category and owner (dimmed when empty), size and install context;
-the description, unless it only repeats the app's name; **Relationships** (one line when the app has no
+the description, unless it only repeats the app's name; **App information**, where **Edit** changes
+the name, description, publisher, owner, developer, notes and categories in Intune and
+**Change icon…** replaces the icon with a PNG or JPEG (both save to Intune straight away and need a
+sign-in that can publish); **Relationships** (one line when the app has no
 dependencies or supersedence); **Devices**; **Package source**; and the **Danger zone** with
 **Delete from Intune**.
 
@@ -953,10 +1152,10 @@ Known limits, so you do not go looking:
 ### Editing published apps
 
 - Apps uploaded outside Packman can't be updated from Packman yet. Linking existing Intune apps is planned.
-- On a published app you can edit detection rules and assignments only. Display name,
-  description, publisher, command lines, requirements, return codes, restart behavior, install time
-  and the icon cannot be changed from Packman — publish a new version, or edit those in the Intune
-  admin center.
+- On a published app you can edit the app information (name, description, publisher, owner,
+  developer, notes, categories), the icon, detection rules and assignments. Command lines,
+  requirements, return codes, restart behavior and install time cannot be changed from Packman:
+  publish a new version, or edit those in the Intune admin center.
 - Restart behavior and maximum install time are tenant-wide defaults from Settings, not editable per
   package in the wizard. The architecture requirement follows the package's `AppArch`; there is no
   ARM64-only choice in the wizard.
@@ -983,8 +1182,7 @@ Known limits, so you do not go looking:
   copy goes over `C$`). PsExec is not included; you supply it. The **User** context additionally needs somebody logged on.
 - The wizard's Configure step takes one detection rule. Use the standalone **Upload to Intune** page
   when you need several.
-- The standalone **Upload to Intune** page does not upload the package icon and cannot set
-  supersedence; use the wizard for those.
+- The standalone **Upload to Intune** page cannot set supersedence; use the wizard for that.
 
 ### Performance and scale
 
@@ -1027,6 +1225,14 @@ Known limits, so you do not go looking:
 | Group not assigned after upload | The name did not resolve to an Entra group. The log names it under *GROUP ASSIGNMENT*. |
 | Create: *Packman cannot create folders and files in …* | Your account can read the packages folder but not write to it. Ask for Modify rights on that folder, or set another one under Settings ▸ Packaging. The setup checklist on the Create page shows the same check. |
 | Publish result: *could not be copied back to …* or *packman.id could not be written* | The app is in Intune, signed, but the package folder was not writable: it keeps unsigned scripts and no `.intunewin`, and without `packman.id` Packman will not offer Republish content or Edit script for the app. Fix the access and republish. |
+| Code signing: *is not in the CurrentUser or LocalMachine Personal store* | The certificate was removed, or its token is not plugged in. Import it or plug the token in, or choose another under Settings ▸ Packaging ▸ Code signing. |
+| Code signing: *has no private key on this computer*, *expired on …* or *is not issued for code signing* | The certificate cannot sign. Use one with its private key here, inside its validity period, with the Code Signing usage. See [Which certificate to use](#which-certificate-to-use). |
+| Code signing: *Could not reach the timestamp server* | The packaging computer cannot reach the address in **Timestamp server**. Check the proxy or firewall, or enter your CA's timestamp service. |
+| Code signing: *carry a signature that does not verify* | A signed PowerShell file was edited after it was signed. Restore it from the PSADT template, or delete its signature block and publish again so it is signed with your certificate. |
+| A signed package fails on devices with *is not digitally signed* or a publisher prompt | The devices do not trust the certificate. Deploy its root, and under AllSigned the certificate itself to Trusted Publishers. See [Making devices trust the signature](#making-devices-trust-the-signature). |
+| Upload: *Failed to upload block … after 5 attempts* | The connection to Azure Storage (`*.blob.core.windows.net`) dropped repeatedly or is blocked. Check the proxy and firewall and publish again. |
+| Upload: *Package is too large to upload* | The content would need more blocks than Azure Storage allows. Reduce the payload, or split the installer from data that can be delivered another way. |
+| Publish: not enough disk space while building | The build needs about twice the package size free under `%LocalAppData%\Packman\Build` on the local disk. Free space and publish again. |
 | Settings will not save | Packman writes to `%LocalAppData%\Packman\`; the page reports the actual error under the **Save settings** button. |
 
 ---
