@@ -11,7 +11,10 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    # Set the repository variable BUILD_RUNNER to a self-hosted runner's label to build there; unset, or for a
+    # pull request from a fork, the job runs on GitHub's runner. A fork can edit this file in its own pull request,
+    # so the repository must also require approval before workflows from outside contributors run.
+    runs-on: ${{ vars.BUILD_RUNNER != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.BUILD_RUNNER || 'windows-latest' }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
