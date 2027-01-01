@@ -149,6 +149,19 @@ public sealed class PsadtScript
     public bool SetOrAddSessionBool(string key, bool value)
         => SetOrAddSessionLiteral(key, value ? "$true" : "$false");
 
+    /// <summary>
+    /// Fills AppProcessesToClose, which the 4.1 template hands to Show-ADTInstallationWelcome.
+    /// False when the template has no such entry or has one that is already filled in.
+    /// </summary>
+    public bool SetProcessesToClose(IEnumerable<(string Name, string Description)> processes)
+    {
+        if (GetSessionValue("AppProcessesToClose") != "@()") return false;
+        var items = processes.Select(p => string.IsNullOrWhiteSpace(p.Description)
+            ? $"'{PowerShellLiteral.SingleQuoted(OneLine(p.Name))}'"
+            : $"@{{ Name = '{PowerShellLiteral.SingleQuoted(OneLine(p.Name))}'; Description = '{PowerShellLiteral.SingleQuoted(OneLine(p.Description))}' }}");
+        return SetSessionLiteral("AppProcessesToClose", $"@({string.Join(", ", items)})");
+    }
+
     /// <summary>The PSADT version the template was written for (DeployAppScriptVersion), or null.</summary>
     public string? ToolkitVersion => GetSessionValue("DeployAppScriptVersion");
 
@@ -363,8 +376,11 @@ public sealed class PsadtScript
     /// The uninstall line. An EXE with a known app name is removed through the uninstaller Windows registered for it,
     /// because running an NSIS or Inno setup again does not uninstall. The arguments replace that command's switches.
     /// </summary>
-    public static string UninstallCommand(bool msi, string sourceFileName, string? productCode, string arguments = "", string appName = "") => msi
+    public static string UninstallCommand(bool msi, string sourceFileName, string? productCode, string arguments = "", string appName = "", string uninstallKey = "") => msi
         ? $"Start-ADTMsiProcess -Action 'Uninstall' -ProductCode '{PowerShellLiteral.SingleQuoted(string.IsNullOrWhiteSpace(productCode) ? ProductCodePlaceholder : productCode)}'{MsiArguments(arguments)}"
+        // A known Uninstall key names the app exactly; a display name can match its siblings too.
+        : !string.IsNullOrWhiteSpace(uninstallKey)
+            ? $"Uninstall-ADTApplication -FilterScript {{ $_.PSChildName -eq '{PowerShellLiteral.SingleQuoted(uninstallKey.Trim())}' }} -ApplicationType 'EXE' -ArgumentList '{ExeArguments(arguments, "<uninstall flags>")}'"
         : string.IsNullOrWhiteSpace(appName)
             ? $"Start-ADTProcess -FilePath \"$($adtSession.DirFiles)\\{PowerShellLiteral.DoubleQuoted(sourceFileName)}\" -ArgumentList '{ExeArguments(arguments, "<uninstall flags>")}'"
             : $"Uninstall-ADTApplication -Name '{PowerShellLiteral.SingleQuoted(EscapeWildcard(appName.Trim()))}*' -NameMatch 'Wildcard' -ApplicationType 'EXE' -ArgumentList '{ExeArguments(arguments, "<uninstall flags>")}'";

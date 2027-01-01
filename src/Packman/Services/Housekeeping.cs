@@ -9,7 +9,7 @@ public static class Housekeeping
     /// <summary>Upload, update and crash logs are kept this long.</summary>
     public static readonly TimeSpan LogAge = TimeSpan.FromDays(90);
 
-    /// <summary>WinGet downloads and temporary icons are only needed until their package is built.</summary>
+    /// <summary>WinGet and Catalog downloads and temporary icons are only needed until their package is built.</summary>
     public static readonly TimeSpan ScratchAge = TimeSpan.FromDays(7);
 
     public static void Run()
@@ -20,6 +20,7 @@ public static class Housekeeping
         // Only the local logs folder: one set in Settings may be a team's audit trail on a share.
         RemoveOldLogs(UploadLogger.DefaultFolder, LogAge);
         RemoveOldEntries(Path.Combine(local, "WinGet"), ScratchAge);
+        RemoveOldEntries(Path.Combine(CatalogService.CacheFolder, "Downloads"), ScratchAge);
         RemoveOldEntries(Path.Combine(temp, "Icons"), ScratchAge);
         RemoveOldEntries(temp, ScratchAge);
     }

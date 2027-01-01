@@ -7,6 +7,13 @@ All notable changes to Packman are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A **Catalog** page lists apps whose silent switches, uninstall and detection are already known,
+  from the public packman-catalog repository. **Download and use** fetches the installer, checks
+  its SHA-256 and starts a new package with those values filled in, including the processes to
+  close and the Intune detection rule.
+
 ## [1.3.0] - 2026-12-19
 
 ### Added

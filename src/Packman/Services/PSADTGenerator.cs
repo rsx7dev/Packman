@@ -238,6 +238,10 @@ public class PSADTGenerator
         // 4.2 passes $adtSession to Open-ADTSession, whose -RequireAdmin switch takes this entry.
         var userContext = appInfo.InstallContext.Equals("User", StringComparison.OrdinalIgnoreCase);
         noSession |= !script.SetOrAddSessionBool("RequireAdmin", !userContext);
+        if (appInfo.CloseProcesses.Count > 0
+            && !script.SetProcessesToClose(appInfo.CloseProcesses.Select(p => (p.Name, p.Description))))
+            warnings.Add("The template has no empty AppProcessesToClose entry, so the processes to close " +
+                         $"({string.Join(", ", appInfo.CloseProcesses.Select(p => p.Name))}) were not written. Add them in Edit script.");
         if (noSession)
             warnings.Add("The template has no $adtSession block, so the application details and install context were not written. Set them in Edit script.");
 
@@ -253,7 +257,7 @@ public class PSADTGenerator
             warnings.Add(PhaseNotFound("install"));
 
         if (script.InsertIntoPhase(PsadtScript.UninstallSection,
-                "", msi ? "## Uninstall MSI" : "## Uninstall EXE", PsadtScript.UninstallCommand(msi, installer, appInfo.MsiProductCode, appInfo.UninstallArguments, appInfo.Name)) == PhaseLayout.None)
+                "", msi ? "## Uninstall MSI" : "## Uninstall EXE", PsadtScript.UninstallCommand(msi, installer, appInfo.MsiProductCode, appInfo.UninstallArguments, appInfo.Name, appInfo.UninstallKey)) == PhaseLayout.None)
             warnings.Add(PhaseNotFound("uninstall"));
 
         script.Save();

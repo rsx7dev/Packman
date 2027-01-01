@@ -27,6 +27,12 @@ public class ApplicationInfo
     public string InstallArguments { get; set; } = "";
     public string UninstallArguments { get; set; } = "";
 
+    /// <summary>The name of the app's key under Windows' Uninstall registry key, when a Catalog recipe knows it.</summary>
+    public string UninstallKey { get; set; } = "";
+
+    /// <summary>Processes PSADT asks the user to close, written to AppProcessesToClose.</summary>
+    public List<CatalogProcess> CloseProcesses { get; set; } = [];
+
     private string _displayName = "";
 
     /// <summary>Title shown in Intune. Defaults to "Vendor Name Version" until overridden.</summary>

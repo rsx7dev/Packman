@@ -19,20 +19,6 @@
             <Setter Property="FontWeight" Value="Medium"/>
             <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
         </Style>
-        <Style x:Key="PlainHead" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="FontWeight" Value="Medium"/>
-            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-        <Style x:Key="CellText" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-            <Setter Property="Margin" Value="0,0,12,0"/>
-        </Style>
-
         <!-- Rail action tile: icon over a short label, three to a row. -->
         <Style x:Key="ActionTile" TargetType="Button" BasedOn="{StaticResource GhostButton}">
             <Setter Property="Height" Value="62"/>
@@ -41,35 +27,6 @@
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
-
-        <!-- Table row: hairline under, amber bar + soft amber wash when selected. -->
-        <Style x:Key="AppRow" TargetType="ListBoxItem">
-            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisualInset}"/>
-            <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="rb" Height="54" Background="Transparent" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
-                            <Grid>
-                                <Border x:Name="edge" Width="3" HorizontalAlignment="Left" Background="Transparent"/>
-                                <ContentPresenter Margin="12,0,12,0" VerticalAlignment="Center"/>
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="rb" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="rb" Property="Background" Value="{DynamicResource PrimarySoftBrush}"/>
-                                <Setter TargetName="edge" Property="Background" Value="{DynamicResource AccentMarkBrush}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
     </UserControl.Resources>
 
@@ -288,12 +245,16 @@
                     <!-- Rows: click selects, double click or Enter opens. -->
                     <ListBox x:Name="AppList" Grid.Row="1" ItemsSource="{Binding Page}" SelectionMode="Single"
                              SelectedItem="{Binding SelectedApp, Mode=TwoWay}"
-                             ItemContainerStyle="{StaticResource AppRow}"
                              AutomationProperties.Name="Applications"
                              MouseDoubleClick="AppList_MouseDoubleClick" KeyDown="AppList_KeyDown"
                              VirtualizingPanel.IsVirtualizing="True"
                              VirtualizingPanel.VirtualizationMode="Recycling"
                              VirtualizingPanel.ScrollUnit="Pixel">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource AppRow}">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}"/>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
                         <ListBox.Template>
                             <ControlTemplate TargetType="ListBox">
                                 <ScrollViewer CanContentScroll="True" Focusable="False"

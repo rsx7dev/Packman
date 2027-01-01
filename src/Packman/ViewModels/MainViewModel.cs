@@ -631,6 +631,18 @@ public sealed class MainViewModel : ObservableObject
         RaisePackageDependents();
     }
 
+    /// <summary>
+    /// Starts a new package from a Catalog download. False when a job is running or the user kept the
+    /// script editor open, and nothing changed.
+    /// </summary>
+    public async Task<bool> UseRecipeAsync(CatalogRecipe recipe, CatalogInstaller installer, string file)
+    {
+        if (IsJobRunning || !await Editor.PromptSaveAllAsync()) return false;
+        await StartNewPackageAsync();   // asks about the editor again, which now has nothing unsaved
+        await CreatePackage.ApplyRecipeAsync(recipe, installer, file);
+        return true;
+    }
+
     private async Task OnPrimaryAsync()
     {
         if (CurrentStepIndex == GenerateStep)
