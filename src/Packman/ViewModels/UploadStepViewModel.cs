@@ -1082,6 +1082,8 @@ public class UploadStepViewModel : PublishFormViewModel
             });
     }
 
+    private const string UninstallKeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\";
+
     /// <summary>
     /// Pre-fills detection from what the package actually carries. An MSI has a product
     /// code; anything else gets the version only, and the packager supplies the path.
@@ -1111,6 +1113,32 @@ public class UploadStepViewModel : PublishFormViewModel
             _detectionProductCode = productCode;
             _selectedDetectionMethod = DetectionMethod.MsiProductCode;
         }
+        else if (_create.RecipeInstaller is { IsUserScope: false, Detection: { Type: "uninstallKey", Key.Length: > 0 } uninstallKey })
+        {
+            // The app's own Uninstall key, as the Catalog recipe names it. A per-user install writes
+            // to HKCU, which an Intune rule cannot read, so that case keeps the file rule below.
+            _registryKeyPath = UninstallKeyPath + uninstallKey.Key;
+            if (DetectionInput.IsVersion(uninstallKey.Version))
+            {
+                _registryValueName = "DisplayVersion";
+                _registryCompareValue = uninstallKey.Version;
+                _registryComparison = RegistryComparison.All[0];
+                _registryOperator = DetectionOperator.All[uninstallKey.Operator == "==" ? 0 : 2];
+                _selectedDetectionMethod = DetectionMethod.RegistryValue;
+            }
+            else
+            {
+                _selectedDetectionMethod = DetectionMethod.RegistryKey;
+            }
+        }
+        else if (_create.RecipeInstaller is { Detection: { Type: "file", Path.Length: > 0, File.Length: > 0 } file })
+        {
+            _detectionPath = file.Path;
+            _detectionName = file.File;
+            _detectionValue = file.Version;
+            _fileOperator = DetectionOperator.All[file.Operator == "==" ? 0 : 2];
+            _selectedDetectionMethod = DetectionInput.IsVersion(file.Version) ? DetectionMethod.FileVersion : DetectionMethod.FileExists;
+        }
         else
         {
             // The version as typed: BuildApplicationInfo fills a blank one with a placeholder,
@@ -1124,7 +1152,8 @@ public class UploadStepViewModel : PublishFormViewModel
 
         RaiseAll(nameof(SelectedDetectionMethod), nameof(DetectionPath), nameof(DetectionName), nameof(DetectionValue),
                  nameof(RegistryKeyPath), nameof(RegistryValueName), nameof(SelectedRegistryHive), nameof(DetectionProductCode),
-                 nameof(RegistryCompareValue), nameof(ScriptPath), nameof(DetectionDate), nameof(SelectedFileOperator));
+                 nameof(RegistryCompareValue), nameof(ScriptPath), nameof(DetectionDate), nameof(SelectedFileOperator),
+                 nameof(SelectedRegistryComparison), nameof(SelectedRegistryOperator), nameof(RegistryOperators));
         RaiseAll(DetectionDependents);
     }
 }

@@ -238,6 +238,13 @@
                             <TextBlock Text="Applications" Margin="11,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </RadioButton>
+                    <RadioButton x:Name="CatalogNavBtn" Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Checked="CatalogNavBtn_Checked" AutomationProperties.Name="Catalog">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:LineIcon Data="{DynamicResource IconBook}" Width="18" Height="18" StrokeThickness="1.7"/>
+                            <TextBlock Text="Catalog" Margin="11,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
                     <RadioButton x:Name="AdvancedNavBtn" Style="{StaticResource NavItem}" GroupName="Nav"
                                  Checked="AdvancedNavBtn_Checked" AutomationProperties.Name="Advanced">
                         <StackPanel Orientation="Horizontal">
@@ -453,6 +460,7 @@
                 <views:UploadToIntuneView x:Name="UploadIntunePage" Visibility="Collapsed"/>
                 <views:ApplicationsView x:Name="ApplicationsPage" Visibility="Collapsed"/>
                 <views:ApplicationDetailView x:Name="AppDetailPage" Visibility="Collapsed"/>
+                <views:CatalogView x:Name="CatalogPage" Visibility="Collapsed"/>
                 <views:AdvancedView x:Name="AdvancedPage" Visibility="Collapsed"/>
             </Grid>
         </Grid>
@@ -479,6 +487,8 @@
                                  IsChecked="{Binding IsChecked, ElementName=RemoteTestNavBtn, Mode=TwoWay}"/>
                     <RadioButton Style="{StaticResource MenuBarItem}" Content="Applications" Tag="{DynamicResource IconLaptop}"
                                  IsChecked="{Binding IsChecked, ElementName=ApplicationsNavBtn, Mode=TwoWay}"/>
+                    <RadioButton Style="{StaticResource MenuBarItem}" Content="Catalog" Tag="{DynamicResource IconBook}"
+                                 IsChecked="{Binding IsChecked, ElementName=CatalogNavBtn, Mode=TwoWay}"/>
                     <RadioButton Style="{StaticResource MenuBarItem}" Content="Advanced" Tag="{DynamicResource IconList}"
                                  IsChecked="{Binding IsChecked, ElementName=AdvancedNavBtn, Mode=TwoWay}"/>
                     <RadioButton Style="{StaticResource MenuBarItem}" Content="Settings" Tag="{DynamicResource IconGear}"

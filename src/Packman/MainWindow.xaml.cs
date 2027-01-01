@@ -36,6 +36,14 @@ public partial class MainWindow : FluentWindow
         };
         ApplicationsPage.ConnectRequested += () => SettingsNavBtn.IsChecked = true;
 
+        // A Catalog download becomes a new package, shown on Create.
+        CatalogPage.ViewModel.Use = async (recipe, installer, file) =>
+        {
+            if (DataContext is not MainViewModel vm || !await vm.UseRecipeAsync(recipe, installer, file)) return false;
+            CreatePackageNavBtn.IsChecked = true;
+            return true;
+        };
+
         // The standalone Upload page publishes on its own; the wizard stepper waits for it too.
         UploadIntunePage.ViewModel.Publish.PropertyChanged += (_, e) =>
         {
@@ -206,7 +214,7 @@ public partial class MainWindow : FluentWindow
     private void ShowOnly(UIElement? page, string? screenTitle = null)
     {
         var opening = page is { Visibility: not Visibility.Visible };
-        foreach (var p in new UIElement?[] { CreatePackagePage, RemoteTestPage, SettingsPage, UploadIntunePage, ApplicationsPage, AppDetailPage, AdvancedPage })
+        foreach (var p in new UIElement?[] { CreatePackagePage, RemoteTestPage, SettingsPage, UploadIntunePage, ApplicationsPage, AppDetailPage, CatalogPage, AdvancedPage })
             if (p != null) p.Visibility = ReferenceEquals(p, page) ? Visibility.Visible : Visibility.Collapsed;
         if (opening) Packman.Helpers.Motion.Enter(page!);
 
@@ -240,6 +248,12 @@ public partial class MainWindow : FluentWindow
     {
         ShowOnly(ApplicationsPage, "Applications");
         ApplicationsPage.Load();
+    }
+
+    private void CatalogNavBtn_Checked(object sender, RoutedEventArgs e)
+    {
+        ShowOnly(CatalogPage, "Catalog");
+        CatalogPage.Load();
     }
 
     private void AdvancedNavBtn_Checked(object sender, RoutedEventArgs e)
@@ -333,7 +347,7 @@ public partial class MainWindow : FluentWindow
 
     private void MoveNavHighlight(bool animate)
     {
-        var item = new[] { CreatePackageNavBtn, UploadIntuneNavBtn, RemoteTestNavBtn, ApplicationsNavBtn, AdvancedNavBtn, SettingsNavBtn }
+        var item = new[] { CreatePackageNavBtn, UploadIntuneNavBtn, RemoteTestNavBtn, ApplicationsNavBtn, CatalogNavBtn, AdvancedNavBtn, SettingsNavBtn }
             .FirstOrDefault(r => r.IsChecked == true);
         NavHighlight.Visibility = item == null ? Visibility.Collapsed : Visibility.Visible;
         if (item == null) return;

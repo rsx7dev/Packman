@@ -1017,6 +1017,49 @@
         <Setter Property="TextElement.Foreground" Value="{DynamicResource Text2Brush}"/>
     </Style>
 
+    <!-- List pages (Applications, Catalog): column heads, cells and rows. -->
+    <Style x:Key="PlainHead" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="CellText" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Setter Property="Margin" Value="0,0,12,0"/>
+    </Style>
+
+    <!-- List page row: hairline under, amber bar + soft amber wash when selected. -->
+    <Style x:Key="AppRow" TargetType="{x:Type ListBoxItem}">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisualInset}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                    <Border x:Name="rb" Height="54" Background="Transparent" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+                        <Grid>
+                            <Border x:Name="edge" Width="3" HorizontalAlignment="Left" Background="Transparent"/>
+                            <ContentPresenter Margin="12,0,12,0" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="rb" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="rb" Property="Background" Value="{DynamicResource PrimarySoftBrush}"/>
+                            <Setter TargetName="edge" Property="Background" Value="{DynamicResource AccentMarkBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Rail key/value line: label left, value right, hairline under. -->
     <Style x:Key="KvRow" TargetType="{x:Type ContentControl}">
         <Setter Property="Focusable" Value="False"/>

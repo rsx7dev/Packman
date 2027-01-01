@@ -21,6 +21,7 @@ they do not show a live tenant or a real deployment.
   - [Choosing where to test](#choosing-where-to-test)
 - [Publishing to Intune](#publishing-to-intune)
   - [How the content upload works, for small and large packages](#how-the-content-upload-works-for-small-and-large-packages)
+- [Catalog — starting from a known app](#catalog--starting-from-a-known-app)
 - [Upgrading a package to a new version](#upgrading-a-package-to-a-new-version)
 - [Upload to Intune (standalone)](#upload-to-intune-standalone)
 - [Applications — browsing your tenant](#applications--browsing-your-tenant)
@@ -40,7 +41,7 @@ they do not show a live tenant or a real deployment.
 | **PSADT v4 template** | Included: PSADT 4.1.8 with its runtime, in `PSADT/` beside `Packman.exe`. Set a path in Settings only to use your own (PSADT 4.0 to 4.2) |
 | **Content prep tool** | `IntuneWinAppUtil.exe` 1.8.7 (Microsoft Win32 Content Prep Tool). Not included, because Microsoft's terms do not allow redistributing it: Packman downloads it from Microsoft's repository on your first publish and checks its SHA-256. Set a path in Settings only to use your own |
 | **Tenant** | An active Microsoft Intune license and Microsoft Graph permissions for the selected [authentication mode](#authentication). Needed to publish and manage apps; packaging works without signing in |
-| **Network** | `login.microsoftonline.com` and `graph.microsoft.com` to sign in and publish, Azure Blob Storage (`*.blob.core.windows.net`) for the content upload, and `raw.githubusercontent.com` once, for the content prep tool download |
+| **Network** | `login.microsoftonline.com` and `graph.microsoft.com` to sign in and publish, Azure Blob Storage (`*.blob.core.windows.net`) for the content upload, and `raw.githubusercontent.com` once, for the content prep tool download. The **Catalog** page also reads `raw.githubusercontent.com` and downloads installers from each publisher's own address |
 | **WinGet search (optional)** | The `winget` client (App Installer). Windows 10 and 11 include it; on Windows Server it may need installing. Only **Get the installer from WinGet** uses it |
 | **Remote test (optional)** | A test machine with WinRM enabled and reachable, and administrative rights on it (the package is staged over the `C$` admin share). Or this computer: enter `localhost`, no WinRM, one administrator prompt per run. Without WinRM on the target, use your own Sysinternals PsExec (not included). Without a test machine, use Windows Sandbox (Windows Pro, Enterprise or Education) |
 
@@ -934,6 +935,51 @@ the change failed.
 
 ---
 
+## Catalog — starting from a known app
+
+The **Catalog** page lists applications whose silent install switches, uninstall and detection
+are already known, so a package can start with those fields filled in. Each entry is a *recipe*:
+a small JSON file in the public [packman-catalog](https://github.com/rsx7dev/packman-catalog)
+repository. Recipes are generated once a day from the WinGet community repository, and only for
+apps where all three values are known. A recipe is data only. It never carries script, and the
+result is an ordinary PSADT package that you can read and change.
+
+1. Open **Catalog** and search by name, publisher or WinGet ID. **Curated** and **Verified**
+   narrow the list to recipes a person has improved or tested.
+2. Select an app. The panel on the right shows the installer type, the install switches, how it
+   uninstalls, how Intune detects it, the processes it asks users to close, where the installer
+   downloads from and its SHA-256. Beside each value is where it comes from: the WinGet manifest,
+   the installer type, or a curated correction.
+3. Choose **x64** or **x86** where the app has both, and press **Download and use**. Packman
+   downloads the installer from the publisher's address into
+   `%LocalAppData%\Packman\Catalog\Downloads`, and refuses a file whose SHA-256 is not the one
+   in the recipe. Nothing is installed on this computer.
+4. **Create** opens as a new package with the installer as its source and the recipe's values
+   filled in. Everything stays editable. Choosing another source drops the recipe.
+
+What the recipe adds to the package:
+
+| Recipe value | Where it goes |
+|---|---|
+| Install switches | **Install arguments** on Create |
+| Uninstall, EXE installers | **Uninstall arguments**, and an `Uninstall-ADTApplication` line that finds the app by its exact key under Windows' Uninstall registry key instead of by name |
+| Uninstall, MSI | The product code read from the MSI, as for any MSI |
+| Processes to close | `AppProcessesToClose` in the script, which PSADT's welcome prompt uses |
+| Detection | The detection rule on **Configure**: the MSI product code, or the app's Uninstall key with its `DisplayVersion` at or above the packaged version, or a file rule |
+
+| Label | Meaning |
+|---|---|
+| **Ready** | Generated from WinGet. The values are the documented ones and have not been tested |
+| **Curated** | Generated, then improved by hand, for example with the processes to close. Not tested |
+| **Verified** | Someone installed, detected and removed this version with the recipe |
+
+Treat a recipe as a head start, not as a tested package: run a [remote test](#remote-testing)
+before you assign it. An app that installs per user keeps the usual file rule for detection,
+because Intune cannot read a user's registry. Apps that WinGet offers only for ARM64 or as MSIX
+are not listed. An app that is missing can still be packaged from Create with **Get the
+installer from WinGet**. The list is stored on this computer, so the page opens offline with the
+last copy; **Refresh** fetches it again.
+
 ## Upgrading a package to a new version
 
 From **Create Package**, switch the mode toggle to **Upgrade existing**:
@@ -1114,6 +1160,7 @@ hidden behind a **Grant access** button.
 | Build copy for a publish | `%LocalAppData%\Packman\Build\`, removed when the publish ends |
 | Downloaded `IntuneWinAppUtil.exe` | `%LocalAppData%\Packman\Tools\` |
 | WinGet downloads | `%LocalAppData%\Packman\WinGet\<package id>\` |
+| Catalog list and downloads | `%LocalAppData%\Packman\Catalog\`, downloads under `Downloads\<app id>\` |
 | Unpacked template zips | `%LocalAppData%\Packman\Templates\` |
 | Sandbox test sessions | `%LocalAppData%\Packman\Sandbox\` |
 | Extracted icons | `%TEMP%\Packman\` |
@@ -1125,7 +1172,7 @@ hidden behind a **Grant access** button.
 
 Everything under `%LocalAppData%\Packman` belongs to the signed-in Windows user, also when Packman
 is installed for all users of a server. Each time it starts, Packman deletes logs older than 90
-days from `%LocalAppData%\Packman\Logs`, and WinGet downloads and extracted icons older than 7
+days from `%LocalAppData%\Packman\Logs`, and WinGet downloads, Catalog downloads and extracted icons older than 7
 days. A logs folder you set yourself is never cleaned. Uninstalling Packman leaves
 `%LocalAppData%\Packman` in place.
 

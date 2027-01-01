@@ -48,6 +48,7 @@ public class CreatePackageViewModel : ObservableObject
             _pickedInstaller = "";
             RaiseAll(nameof(IsZipSource), nameof(HasInstallerChoice), nameof(HasNoSourceInstallers),
                 nameof(SourceInstallers), nameof(SelectedInstaller));
+            RaiseRecipe();
             ResetInstaller();
         }
     }
@@ -612,6 +613,53 @@ public class CreatePackageViewModel : ObservableObject
         }
     }
 
+    // ── Catalog recipe ─────────────────────────────────────────────────────
+    private CatalogRecipe? _recipe;
+    private CatalogInstaller? _recipeInstaller;
+    private string _recipeSource = "";
+
+    /// <summary>The Catalog recipe behind the current source; gone as soon as another source is chosen.</summary>
+    public CatalogRecipe? Recipe => IsRecipeSource ? _recipe : null;
+    public CatalogInstaller? RecipeInstaller => IsRecipeSource ? _recipeInstaller : null;
+    private bool IsRecipeSource => _recipe != null && _recipeSource.Equals(CleanSourcePath, StringComparison.OrdinalIgnoreCase);
+
+    public bool HasRecipe => Recipe != null;
+    public string RecipeSummary => Recipe is not { } recipe ? "" :
+        $"From the Catalog: {recipe.Name} {recipe.Version} ({CatalogTier.Label(recipe.Tier).ToLowerInvariant()}). " +
+        (recipe.CloseProcesses.Count > 0 ? $"Asks users to close {string.Join(", ", recipe.CloseProcesses.Select(p => p.Name))}. " : "") +
+        "Its values are documented, not tested: run a remote test before you publish.";
+
+    private void RaiseRecipe() => RaiseAll(nameof(Recipe), nameof(RecipeInstaller), nameof(HasRecipe), nameof(RecipeSummary));
+
+    /// <summary>
+    /// Loads a Catalog download as the source and fills in what its recipe knows. The installer's own
+    /// details are read first; the recipe fills the blanks and supplies the switches.
+    /// </summary>
+    public async Task ApplyRecipeAsync(CatalogRecipe recipe, CatalogInstaller installer, string file)
+    {
+        Architecture = installer.Architecture;
+        UserInstall = installer.IsUserScope;
+        LoadSource(file);
+        if (installer.FileInArchive.Length > 0)
+        {
+            var inner = installer.FileInArchive.Replace('/', '\\');
+            var match = SourceInstallers.FirstOrDefault(s => s.Replace('/', '\\').Equals(inner, StringComparison.OrdinalIgnoreCase));
+            if (match != null) SelectedInstaller = match;
+        }
+        await InstallerRead;
+
+        Fill(ref _appName, recipe.Name, nameof(AppName), nameof(PreviewTitle));
+        Fill(ref _manufacturer, recipe.Publisher, nameof(Manufacturer));
+        Fill(ref _version, recipe.Version, nameof(Version), nameof(PreviewMeta));
+        if (!string.IsNullOrWhiteSpace(installer.Install.Arguments)) InstallArguments = installer.Install.Arguments.Trim();
+        if (installer.Uninstall.Method == "uninstallString") UninstallArguments = installer.Uninstall.Arguments.Trim();
+
+        _recipe = recipe;
+        _recipeInstaller = installer;
+        _recipeSource = CleanSourcePath;
+        RaiseRecipe();
+    }
+
     public ApplicationInfo BuildApplicationInfo()
     {
         var installContext = UserInstall ? "User" : "System";
@@ -631,6 +679,12 @@ public class CreatePackageViewModel : ObservableObject
             InstallArguments = InstallArguments.Trim(),
             UninstallArguments = UninstallArguments.Trim()
         };
+
+        if (Recipe is { } recipe)
+        {
+            info.CloseProcesses = recipe.CloseProcesses.Where(p => !string.IsNullOrWhiteSpace(p.Name)).ToList();
+            if (RecipeInstaller is { Uninstall.Method: "uninstallString" } installer) info.UninstallKey = installer.Uninstall.Key.Trim();
+        }
 
         if (CurrentMsiInfo?.IsValid == true)
         {
@@ -779,5 +833,9 @@ public class CreatePackageViewModel : ObservableObject
         InstallArguments = "";
         UninstallArguments = "";
         _autoFilled.Clear();
+        _recipe = null;
+        _recipeInstaller = null;
+        _recipeSource = "";
+        RaiseRecipe();
     }
 }
