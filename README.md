@@ -156,7 +156,8 @@ Release files are built from a version tag in this repository by the
 unless specifically requested by the user or the person installing or operating it. Packman
 connects to Microsoft sign-in, Microsoft Graph and Azure Blob Storage for the tenant you sign in
 to, and downloads Microsoft's content prep tool from GitHub on your first publish; a WinGet search
-or download runs the winget client on your computer. There is no telemetry.
+or download runs the winget client on your computer. There is no telemetry. The full policy is in
+[PRIVACY.md](PRIVACY.md).
 
 ## License
 
